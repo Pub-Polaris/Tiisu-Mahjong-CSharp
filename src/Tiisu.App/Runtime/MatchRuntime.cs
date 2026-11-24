@@ -800,11 +800,19 @@ public sealed class MatchRuntime
         }
 
         var kan = AiPlayer.DecideKan(observation);
-        if (kan is not null && player.IsCalled
-            && (kan.Type != MeldType.Ankan || !_engine.CallAllowsAnkan(player, kan.Tile, out _)))
+        if (kan is not null && player.IsCalled)
         {
-            // 报听后只允许「听牌形不变」的暗杠；加杠 / 会改听牌形的暗杠一律不尝试。
-            kan = null;
+            bool allowed = kan.Type switch
+            {
+                MeldType.Ankan => _engine.CallAllowsAnkan(player, kan.Tile, out _),
+                MeldType.Kakan => _engine.CallAllowsKakan(player, kan.Tile, out _),
+                _ => false,
+            };
+            if (!allowed)
+            {
+                // 报听后只允许「听牌形不变」的暗杠、加杠。
+                kan = null;
+            }
         }
 
         if (kan is not null)
@@ -2682,15 +2690,21 @@ public sealed class MatchRuntime
                 if (canSelfDraw)
                 {
                     var ankan = AiPlayer.CanAnkan(player.Hand);
+                    bool canKan = false;
                     if (ankan is not null)
                     {
                         // 报听：只有听牌形不变的暗杠可点。
-                        if (!player.IsCalled || _engine.CallAllowsAnkan(player, ankan.Value, out _))
-                        {
-                            actions |= HumanAction.Kan;
-                        }
+                        canKan = !player.IsCalled || _engine.CallAllowsAnkan(player, ankan.Value, out _);
                     }
-                    else if (!player.IsCalled && AiPlayer.CanKakan(ViewOf(player)) is not null)
+
+                    if (!canKan && AiPlayer.CanKakan(ViewOf(player)) is Tile kakan
+                        && (!player.IsCalled || _engine.CallAllowsKakan(player, kakan, out _)))
+                    {
+                        // 报听：只有听牌形不变的加杠可点；大明杠不在这个入口。
+                        canKan = true;
+                    }
+
+                    if (canKan)
                     {
                         actions |= HumanAction.Kan;
                     }

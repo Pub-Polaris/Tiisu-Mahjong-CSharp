@@ -131,7 +131,7 @@ public sealed class CallDeclarationTests
     }
 
     [Fact]
-    public void ChiPonMinkanKakan_AreForbidden_AfterCall()
+    public void ChiPonMinkan_AreForbidden_AfterCall()
     {
         var engine = NewRound(out var player);
         Assert.True(engine.DeclareCall(player));
@@ -139,15 +139,38 @@ public sealed class CallDeclarationTests
         Assert.False(engine.CallAllowsMeld(player, MeldType.Chi, out _));
         Assert.False(engine.CallAllowsMeld(player, MeldType.Pon, out _));
         Assert.False(engine.CallAllowsMeld(player, MeldType.Minkan, out _));
-        Assert.False(engine.CallAllowsMeld(player, MeldType.Kakan, out _));
 
         // 规则层硬拒绝：真的调副露会抛（Runtime 会先拦，这里是兜底）
         Assert.Throws<InvalidOperationException>(() =>
             engine.ApplyMeld(0, MeldType.Pon, new Tile(Suit.Man, 1), 1));
 
-        // 加杠被 DoKan 拒绝（返回 false，不改手牌）
+        // 加杠没有对应手牌时，DoKan 拒绝（返回 false，不改手牌）
         player.AddMeld(MeldType.Pon, new[] { new Tile(Suit.Honor, 5), new Tile(Suit.Honor, 5), new Tile(Suit.Honor, 5) });
         Assert.False(engine.DoKan(player, new Tile(Suit.Honor, 5), MeldType.Kakan));
+    }
+
+    [Fact]
+    public void Kakan_Allowed_WhenWaitsUnchanged()
+    {
+        var engine = new MahjongEngine();
+        var hands = new List<IReadOnlyList<Tile>>
+        {
+            Hand("1111m23m456m789m5z"),
+            Hand("1234m6789p12345s"),
+            Hand("6789m1234p6789s1z"),
+            Hand("2345m6789p2345s1z"),
+        };
+        engine.StartNewRound(new RoundDeal(0, 0, hands));
+        var player = engine.Players[0];
+        player.Reset();
+
+        // 碰 1m 后：1m + 234m + 567m + 789m + 单钓 5z
+        player.AddMeld(MeldType.Pon, Hand("111m"));
+        player.Hand.AddRange(Hand("1m234m567m789m5z"));
+        player.IsCalled = true;
+        player.CalledWaitMask = 1UL << new Tile(Suit.Honor, 5).Index;
+
+        Assert.True(engine.CallAllowsKakan(player, new Tile(Suit.Man, 1), out string? reason), reason);
     }
 
     [Fact]
