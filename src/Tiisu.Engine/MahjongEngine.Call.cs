@@ -242,7 +242,7 @@ public sealed partial class MahjongEngine
         return true;
     }
 
-    /// <summary>锁手校验（副露）：报听后禁止吃 / 碰 / 明杠 / 加杠。</summary>
+    /// <summary>锁手校验（副露）：报听后禁止吃 / 碰 / 大明杠；加杠另用 <see cref="CallAllowsKakan"/>。</summary>
     public bool CallAllowsMeld(Player player, MeldType type, out string? reason)
     {
         reason = null;
@@ -259,7 +259,7 @@ public sealed partial class MahjongEngine
                 reason = L.T("engine.reason.callBlocksMeld");
                 return false;
             case MeldType.Kakan:
-                reason = L.T("engine.reason.callBlocksKakan");
+                reason = L.T("engine.reason.kakanNeedsTileCheck");
                 return false;
             default:
                 // 暗杠要看听牌形（见 CallAllowsAnkan），这里只放行不判定。
@@ -312,6 +312,55 @@ public sealed partial class MahjongEngine
         if (mask != player.CalledWaitMask)
         {
             reason = L.T("engine.reason.ankanChangesWait");
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// 锁手校验（加杠）：报听后允许「听牌形不变」的加杠。
+    /// 加杠是明杠的一种（把已有碰升级为杠），与大明杠不同；大明杠仍禁止。
+    /// </summary>
+    public bool CallAllowsKakan(Player player, Tile tile, out string? reason)
+    {
+        reason = null;
+        if (!player.IsCalled)
+        {
+            return true;
+        }
+
+        if (player.Hand.Count + player.MeldTiles() != 14 + player.KongCount())
+        {
+            reason = L.T("engine.reason.kakanNeeds14");
+            return false;
+        }
+
+        var hand = new List<Tile>(player.Hand);
+        int handIndex = hand.IndexOf(tile);
+        if (handIndex < 0)
+        {
+            reason = L.T("engine.reason.noKakanTile");
+            return false;
+        }
+
+        hand.RemoveAt(handIndex);
+        var melds = new List<Meld>(player.Melds);
+        int ponIndex = melds.FindIndex(m =>
+            m.Type == MeldType.Pon && m.Tiles.Count > 0 && m.Tiles[0] == tile);
+        if (ponIndex < 0)
+        {
+            reason = L.T("engine.reason.noKakanPon");
+            return false;
+        }
+
+        var kakanTiles = new List<Tile>(melds[ponIndex].Tiles) { tile };
+        melds[ponIndex] = new Meld(MeldType.Kakan, kakanTiles);
+        ulong mask = WaitShapeMaskFor(
+            hand, melds, player.AnkanCount, player.MinkanCount + 1, player.SeatWind, player.FirstTurn);
+        if (mask != player.CalledWaitMask)
+        {
+            reason = L.T("engine.reason.kakanChangesWait");
             return false;
         }
 

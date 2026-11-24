@@ -766,10 +766,16 @@ public sealed partial class MahjongEngine
             throw new ArgumentOutOfRangeException(nameof(type), type, L.T("engine.err.doKanType"));
         }
 
-        // 报听：只允许「听牌形不变」的暗杠；加杠 / 明杠一律拒绝。
+        // 报听：允许「听牌形不变」的暗杠、加杠；吃碰和大明杠仍禁止。
         if (player.IsCalled)
         {
-            if (type != MeldType.Ankan || !CallAllowsAnkan(player, tile, out _))
+            bool allowed = type switch
+            {
+                MeldType.Ankan => CallAllowsAnkan(player, tile, out _),
+                MeldType.Kakan => CallAllowsKakan(player, tile, out _),
+                _ => false,
+            };
+            if (!allowed)
             {
                 return false;
             }

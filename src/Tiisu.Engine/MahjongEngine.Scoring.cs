@@ -211,12 +211,12 @@ public sealed partial class MahjongEngine
         ScheduleNextRound(2500);
     }
 
-    /// <summary>出岭（击飞，8.2）：分数跌破 0 → 记 −7000 点并立即终局。返回是否触发。</summary>
+    /// <summary>出岭（击飞，8.2）：分数跌到 −7000 或更低才出局；负分本身不立即结束。返回是否触发。</summary>
     public bool CheckDeungnyeong()
     {
         for (int i = 0; i < PlayerCount; i++)
         {
-            if (_scores[i] < 0)
+            if (_scores[i] <= -7000)
             {
                 _scores[i] = -7000;
                 MatchOver = true;

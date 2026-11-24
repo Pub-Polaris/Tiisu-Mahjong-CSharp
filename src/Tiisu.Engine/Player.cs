@@ -50,7 +50,7 @@ public sealed class Player
     /// <summary>本局第一张打出后是否已听牌（水滴石破）。</summary>
     public bool FirstTurnTenpai { get; set; }
 
-    /// <summary>已报听（叫胡）。报听后锁手、禁吃碰、只允许听牌形不变的暗杠。</summary>
+    /// <summary>已报听（叫胡）。报听后锁手、禁吃碰，只允许听牌形不变的暗杠、加杠。</summary>
     public bool IsCalled { get; set; }
 
     /// <summary>
