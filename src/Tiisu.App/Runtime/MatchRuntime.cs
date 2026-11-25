@@ -1814,9 +1814,15 @@ public sealed class MatchRuntime
 
         var player = _engine.Players[human];
         var ankan = AiPlayer.CanAnkan(player.Hand);
-        var kakan = ankan is null ? AiPlayer.CanKakan(ViewOf(player)) : null;
+        var kakan = AiPlayer.CanKakan(ViewOf(player));
+        bool ankanAllowed = requested == MeldType.Ankan
+            && ankan is Tile ankanTile
+            && (!player.IsCalled || _engine.CallAllowsAnkan(player, ankanTile, out _));
+        bool kakanAllowed = requested == MeldType.Kakan
+            && kakan is Tile kakanTile
+            && (!player.IsCalled || _engine.CallAllowsKakan(player, kakanTile, out _));
 
-        Tile? tile = requested == MeldType.Ankan ? ankan : kakan;
+        Tile? tile = ankanAllowed ? ankan : kakanAllowed ? kakan : null;
         if (tile is null)
         {
             Notify(requested == MeldType.Ankan
@@ -2270,21 +2276,16 @@ public sealed class MatchRuntime
         var robbers = CheckRobKan(tile, type, player.Index);
         if (robbers.Count > 0)
         {
-            if (robbers.Count >= 3)
-            {
-                _lastOutcome = MakeOutcome("special_flow", Array.Empty<int>(), "triple_ron_chankan");
-                _engine.DeclareSpecialFlow(L.T("app.runtime.msg.tripleRonChankan"));
-                return false;
-            }
-
             var winners = robbers
                 .Select(candidate => new RonWinner(candidate.PlayerIndex, EngineSettlement.From(candidate.Result)))
                 .ToList();
-            _lastOutcome = MakeOutcome("ron", winners.Select(w => w.PlayerIndex).ToArray(), null);
             int honba = _engine.Honba;
             int pot = _engine.PotPoints;
             _scoresBeforeWin = _engine.Scores.ToArray();
-            _engine.DeclareMultiRon(winners, player.Index);
+            // 三家抢杠例外：不触发三和子，按普通三家荣和结算。
+            _engine.DeclareMultiRon(winners, player.Index, chankan: true);
+            _lastOutcome = MakeOutcome(
+                "ron", _engine.LastRonMulti.Select(w => w.PlayerIndex).ToArray(), null);
             CaptureRonDetails(player.Index, honba, pot);
             return false;
         }
