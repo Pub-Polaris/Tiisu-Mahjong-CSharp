@@ -133,6 +133,7 @@ public sealed partial class MahjongEngine
 
             if (dealerSlot < 0)
             {
+                _lastRonMulti.Clear();
                 DeclareSpecialFlow(L.T("engine.flow.tripleRon"));
                 return;
             }
