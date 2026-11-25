@@ -1330,13 +1330,15 @@ public sealed class MatchRuntime
         // 与 AI 多家荣和同口径：按座位号升序结算，避免「谁先被问」影响结算顺序。
         winners.Sort((a, b) => a.PlayerIndex.CompareTo(b.PlayerIndex));
 
-        _lastOutcome = winners.Count >= 3
-            ? MakeOutcome("special_flow", Array.Empty<int>(), "triple_ron")
-            : MakeOutcome("ron", winners.Select(w => w.PlayerIndex).ToArray(), null);
+        bool tripleNoDealer = winners.Count >= 3
+            && winners.All(w => w.PlayerIndex != _engine.DealerIndex);
         int honba = _engine.Honba;
         int pot = _engine.PotPoints;
         _scoresBeforeWin = _engine.Scores.ToArray();
         _engine.DeclareMultiRon(winners, discarder);
+        _lastOutcome = tripleNoDealer
+            ? MakeOutcome("special_flow", Array.Empty<int>(), "triple_ron")
+            : MakeOutcome("ron", _engine.LastRonMulti.Select(w => w.PlayerIndex).ToArray(), null);
         CaptureRonDetails(discarder, honba, pot);
     }
 
@@ -2074,13 +2076,15 @@ public sealed class MatchRuntime
             winners.Add(new RonWinner(candidate.PlayerIndex, EngineSettlement.From(candidate.Result)));
         }
 
-        _lastOutcome = candidates.Count >= 3
-            ? MakeOutcome("special_flow", Array.Empty<int>(), "triple_ron")
-            : MakeOutcome("ron", winners.Select(w => w.PlayerIndex).ToArray(), null);
+        bool tripleNoDealer = candidates.Count >= 3
+            && candidates.All(c => c.PlayerIndex != _engine.DealerIndex);
         int honba = _engine.Honba;
         int pot = _engine.PotPoints;
         _scoresBeforeWin = _engine.Scores.ToArray();
         _engine.DeclareMultiRon(winners, discPlayer);
+        _lastOutcome = tripleNoDealer
+            ? MakeOutcome("special_flow", Array.Empty<int>(), "triple_ron")
+            : MakeOutcome("ron", _engine.LastRonMulti.Select(w => w.PlayerIndex).ToArray(), null);
         CaptureRonDetails(discPlayer, honba, pot);
     }
 
