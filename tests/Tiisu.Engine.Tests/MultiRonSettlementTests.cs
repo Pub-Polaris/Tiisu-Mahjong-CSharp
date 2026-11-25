@@ -34,6 +34,38 @@ public sealed class MultiRonSettlementTests
     }
 
     [Fact]
+    public void DoubleRon_ChildLarger_DealerCollects3500FromChild()
+    {
+        var engine = Engine(0, 49000, 49000, 49000, 49000);
+        engine.DeclareMultiRon(new[]
+        {
+            new RonWinner(0, Settlement(2)),
+            new RonWinner(1, Settlement(7)),
+        }, discarderIndex: 2);
+
+        // 庄家不和：+3500；子家付 3500，再从放铳者 2 收 7000；放铳者付 7000。
+        Assert.Equal(52500, engine.Scores[0]);
+        Assert.Equal(52500, engine.Scores[1]);
+        Assert.Equal(42000, engine.Scores[2]);
+        Assert.Single(engine.LastRonMulti);
+        Assert.Equal(1, engine.LastRonMulti[0].PlayerIndex);
+    }
+
+    [Fact]
+    public void DoubleRon_ChildEqualDealer_NoChildJump()
+    {
+        var engine = Engine(0, 49000, 49000, 49000, 49000);
+        engine.DeclareMultiRon(new[]
+        {
+            new RonWinner(0, Settlement(7)),
+            new RonWinner(1, Settlement(7)),
+        }, discarderIndex: 2);
+
+        Assert.Equal(2, engine.LastRonMulti.Count);
+        Assert.Equal(0, engine.DealerIndex);
+    }
+
+    [Fact]
     public void TripleRon_WithoutDealer_IsSpecialFlow()
     {
         var engine = Engine(0, 49000, 49000, 49000, 49000);

@@ -561,7 +561,7 @@ public sealed partial class MahjongEngine
         return false;
     }
 
-    /// <summary>特殊流局（四风连打 / 三家和牌 / 九种九牌等）：连庄、本场不变。</summary>
+    /// <summary>特殊流局（四风连打 / 不含庄家的三家和牌 / 九种九牌等）：连庄、本场不变。</summary>
     public void DeclareSpecialFlow(string reason)
     {
         State = EngineState.Ended;
