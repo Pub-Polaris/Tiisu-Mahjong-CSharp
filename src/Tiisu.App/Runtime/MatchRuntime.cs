@@ -1664,13 +1664,15 @@ public sealed class MatchRuntime
             winners.Add(new RonWinner(candidate.PlayerIndex, EngineSettlement.From(candidate.Result)));
         }
 
-        _lastOutcome = winners.Count >= 3
-            ? MakeOutcome("special_flow", Array.Empty<int>(), "triple_ron")
-            : MakeOutcome("ron", winners.Select(w => w.PlayerIndex).ToArray(), null);
+        bool tripleNoDealer = winners.Count >= 3
+            && winners.All(w => w.PlayerIndex != _engine.DealerIndex);
         int honba = _engine.Honba;
         int pot = _engine.PotPoints;
         _scoresBeforeWin = _engine.Scores.ToArray();
         _engine.DeclareMultiRon(winners, pending.Discarder);
+        _lastOutcome = tripleNoDealer
+            ? MakeOutcome("special_flow", Array.Empty<int>(), "triple_ron")
+            : MakeOutcome("ron", _engine.LastRonMulti.Select(w => w.PlayerIndex).ToArray(), null);
         CaptureRonDetails(pending.Discarder, honba, pot);
         return true;
     }
@@ -1872,13 +1874,15 @@ public sealed class MatchRuntime
             winners.Add(new RonWinner(candidate.PlayerIndex, EngineSettlement.From(candidate.Result)));
         }
 
-        _lastOutcome = candidates.Count >= 3
-            ? MakeOutcome("special_flow", Array.Empty<int>(), "triple_ron")
-            : MakeOutcome("ron", winners.Select(w => w.PlayerIndex).ToArray(), null);
+        bool tripleNoDealer = candidates.Count >= 3
+            && candidates.All(c => c.PlayerIndex != _engine.DealerIndex);
         int honba = _engine.Honba;
         int pot = _engine.PotPoints;
         _scoresBeforeWin = _engine.Scores.ToArray();
         _engine.DeclareMultiRon(winners, discPlayer);
+        _lastOutcome = tripleNoDealer
+            ? MakeOutcome("special_flow", Array.Empty<int>(), "triple_ron")
+            : MakeOutcome("ron", _engine.LastRonMulti.Select(w => w.PlayerIndex).ToArray(), null);
         CaptureRonDetails(discPlayer, honba, pot);
     }
 

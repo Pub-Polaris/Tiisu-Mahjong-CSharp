@@ -107,8 +107,10 @@ public sealed partial class MahjongEngine
     }
 
     /// <summary>
-    /// 多家荣和结算（engine.js <c>declareMultiRon</c>）：放铳者对每家各付全额；
-    /// 三家和牌 → 自动流局；双和子跳庄 → 子家手牌 ≥ 庄家时庄家放弃并付 3500。
+    /// 多家荣和结算（engine.js <c>declareMultiRon</c>）：放铳者对每家各付全额。
+    /// 三家和牌：不含庄家 → 自动流局；含庄家且庄家赋数低于至少一个子家 →
+    /// 庄家不和，向每个和牌子家各收 3500（子跳庄）；否则按正常多家荣和结算。
+    /// 两家荣和：子家与庄家同时荣和时，若子家手牌较大 → 庄家放弃和牌，并向该子家付 3500。
     /// </summary>
     public void DeclareMultiRon(IReadOnlyList<RonWinner> winners, int discarderIndex)
     {
@@ -119,8 +121,38 @@ public sealed partial class MahjongEngine
 
         if (winners.Count >= 3)
         {
-            DeclareSpecialFlow(L.T("engine.flow.tripleRon"));
-            return;
+            int dealerSlot = -1;
+            for (int i = 0; i < winners.Count; i++)
+            {
+                if (winners[i].PlayerIndex == DealerIndex)
+                {
+                    dealerSlot = i;
+                    break;
+                }
+            }
+
+            if (dealerSlot < 0)
+            {
+                DeclareSpecialFlow(L.T("engine.flow.tripleRon"));
+                return;
+            }
+
+            var dealerWinner = winners[dealerSlot];
+            var childWinners = winners.Where(w => w.PlayerIndex != DealerIndex).ToList();
+            bool dealerIsSmaller = childWinners.Any(w => dealerWinner.Result.TotalFu < w.Result.TotalFu);
+            if (dealerIsSmaller)
+            {
+                // 子跳庄：庄家的和牌不成立，改由庄家向每个和牌子家各收 3500。
+                foreach (var child in childWinners)
+                {
+                    _scores[DealerIndex] += 3500;
+                    _scores[child.PlayerIndex] -= 3500;
+                    _roundTransfers.Add(new ScoreTransfer(
+                        child.PlayerIndex, DealerIndex, 3500, "三和子跳庄"));
+                }
+
+                winners = childWinners;
+            }
         }
 
         State = EngineState.Ended;
