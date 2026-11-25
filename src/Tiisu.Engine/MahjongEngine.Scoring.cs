@@ -200,8 +200,9 @@ public sealed partial class MahjongEngine
         foreach (var winner in effective)
         {
             var player = _players[winner.PlayerIndex];
-            int maFu = winner.Result.ResolvedMaFu;
-            if (Ruleset != Ruleset.TuidaoHu && maFu == 0)
+            bool fourPairsSeven = winner.Result.ActiveYaku.Any(y => y.Name == "四子七对");
+            int maFu = fourPairsSeven ? 0 : winner.Result.ResolvedMaFu;
+            if (!fourPairsSeven && Ruleset != Ruleset.TuidaoHu && maFu == 0)
             {
                 maFu = ResolveMa(player, winner.Result);
                 if (maFu > 0)
@@ -361,6 +362,12 @@ public sealed partial class MahjongEngine
     public int ResolveMa(Player winner, WinSettlement result)
     {
         if (result.HandType == HandKind.HighYaku || result.SevenHonors)
+        {
+            return 0;
+        }
+
+        // 固定点数役（四子七对 / 人和等）按固定点数结算，不另算赐马。
+        if (result.ActiveYaku.Any(y => y.FixedPoints is not null))
         {
             return 0;
         }

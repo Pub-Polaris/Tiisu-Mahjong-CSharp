@@ -66,6 +66,24 @@ public sealed class MultiRonSettlementTests
     }
 
     [Fact]
+    public void FourPairsSeven_DoesNotAddMaInMultiRon()
+    {
+        var engine = Engine(0, 49000, 49000, 49000, 49000);
+        var settlement = new WinSettlement
+        {
+            TotalFu = 7,
+            HandType = HandKind.SevenPairs,
+            ResolvedMaFu = 2,
+        };
+        settlement.ActiveYaku.Add(new WinYaku { Name = "四子七对", Fu = 7, FixedPoints = 7000 });
+
+        engine.DeclareMultiRon(new[] { new RonWinner(1, settlement) }, discarderIndex: 2);
+
+        Assert.Equal(7, engine.LastRonMulti[0].TotalFu);
+        Assert.DoesNotContain(settlement.ActiveYaku, y => y.Name == "赐马");
+    }
+
+    [Fact]
     public void TripleChankan_NormalSettlement_NoChildJump()
     {
         var engine = Engine(0, 49000, 49000, 49000, 49000);
