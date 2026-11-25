@@ -14,6 +14,7 @@ By DSH
 | 三和子 | 任意三家荣和都流局 | 不含庄家流局；含庄家且庄家更小 → 庄家不和、向每个子家收 3500 | `MultiRonSettlementTests` |
 | 双和子 | 庄家向子家付 3500 | 庄家从子家收 3500 | `MultiRonSettlementTests` |
 | 三家抢杠 | 三家抢杠一律流局 | 三家都算和，按普通三家荣和结算，不做子跳庄 | `MultiRonSettlementTests` |
+| 报听后加杠按钮 | 暗杠存在时永远只发暗杠 | 暗杠被锁手拒绝时回退到加杠；`KanSelfCore` 分别校验 | build |
 
 同步改动：
 
