@@ -162,7 +162,8 @@ public sealed partial class MahjongEngine
         int pot = PotPoints;
         PotPoints = 0;
 
-        // 双和子跳庄（10.3）：子家与庄家同时荣和时，若子家手牌较大 → 庄家放弃和牌，并向该子家付 3500 点
+        // 双和子跳庄（10.3）：子家与庄家同时荣和时，若子家手牌较大 →
+        // 庄家不和，改为从该子家收 3500（与三和子同向）。
         var effective = winners.ToList();
         if (winners.Count == 2)
         {
@@ -182,11 +183,12 @@ public sealed partial class MahjongEngine
                 var childWinner = winners[childSlot];
                 // 推倒胡：不结算 3500 点。
                 if (Ruleset != Ruleset.TuidaoHu
-                    && childWinner.Result.TotalFu >= dealerWinner.Result.TotalFu)
+                    && childWinner.Result.TotalFu > dealerWinner.Result.TotalFu)
                 {
-                    _scores[DealerIndex] -= 3500;
-                    _scores[childWinner.PlayerIndex] += 3500;
-                    _roundTransfers.Add(new ScoreTransfer(DealerIndex, childWinner.PlayerIndex, 3500, "双和子跳庄"));
+                    _scores[childWinner.PlayerIndex] -= 3500;
+                    _scores[DealerIndex] += 3500;
+                    _roundTransfers.Add(new ScoreTransfer(
+                        childWinner.PlayerIndex, DealerIndex, 3500, "双和子跳庄"));
                     effective = new List<RonWinner> { childWinner };
                 }
             }

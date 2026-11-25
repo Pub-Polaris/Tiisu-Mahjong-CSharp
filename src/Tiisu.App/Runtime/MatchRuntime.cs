@@ -2362,10 +2362,10 @@ public sealed class MatchRuntime
 
             expected[detail.WinnerIndex] += detail.PotPoints;
 
-            // 结算阶段发生的转账（双和子跳庄 3500）不在 pre-win 快照里，要补进明细账。
+            // 结算阶段发生的转账（双和子 / 三和子跳庄 3500）不在 pre-win 快照里，要补进明细账。
             foreach (var transfer in result.Adjustments ?? Array.Empty<Tiisu.Engine.ScoreTransfer>())
             {
-                if (transfer.Reason == "双和子跳庄")
+                if (transfer.Reason is "双和子跳庄" or "三和子跳庄")
                 {
                     expected[transfer.From] -= transfer.Amount;
                     expected[transfer.To] += transfer.Amount;
