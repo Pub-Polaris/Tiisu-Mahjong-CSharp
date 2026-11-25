@@ -66,6 +66,22 @@ public sealed class MultiRonSettlementTests
     }
 
     [Fact]
+    public void TripleChankan_NormalSettlement_NoChildJump()
+    {
+        var engine = Engine(0, 49000, 49000, 49000, 49000);
+        engine.DeclareMultiRon(new[]
+        {
+            new RonWinner(0, Settlement(2)),
+            new RonWinner(1, Settlement(7)),
+            new RonWinner(2, Settlement(7)),
+        }, discarderIndex: 3, chankan: true);
+
+        Assert.Equal(3, engine.LastRonMulti.Count);
+        Assert.Equal(1, engine.Honba);
+        Assert.Equal(0, engine.DealerIndex);
+    }
+
+    [Fact]
     public void TripleRon_WithoutDealer_IsSpecialFlow()
     {
         var engine = Engine(0, 49000, 49000, 49000, 49000);

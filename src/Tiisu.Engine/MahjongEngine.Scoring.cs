@@ -110,16 +110,17 @@ public sealed partial class MahjongEngine
     /// 多家荣和结算（engine.js <c>declareMultiRon</c>）：放铳者对每家各付全额。
     /// 三家和牌：不含庄家 → 自动流局；含庄家且庄家赋数低于至少一个子家 →
     /// 庄家不和，向每个和牌子家各收 3500（子跳庄）；否则按正常多家荣和结算。
-    /// 两家荣和：子家与庄家同时荣和时，若子家手牌较大 → 庄家放弃和牌，并向该子家付 3500。
+    /// 三家抢杠（<paramref name="chankan"/>）例外：三家都算和，按普通三家荣和结算，不做子跳庄。
+    /// 两家荣和：子家与庄家同时荣和时，若子家手牌较大 → 庄家不和，改为从该子家收 3500。
     /// </summary>
-    public void DeclareMultiRon(IReadOnlyList<RonWinner> winners, int discarderIndex)
+    public void DeclareMultiRon(IReadOnlyList<RonWinner> winners, int discarderIndex, bool chankan = false)
     {
         if (winners.Count == 0)
         {
             return;
         }
 
-        if (winners.Count >= 3)
+        if (winners.Count >= 3 && !chankan)
         {
             int dealerSlot = -1;
             for (int i = 0; i < winners.Count; i++)

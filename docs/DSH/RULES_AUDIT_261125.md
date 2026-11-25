@@ -9,7 +9,11 @@ By DSH
 | 规则 | 旧行为 | 新行为 | 测试 |
 | --- | --- | --- | --- |
 | 报听后加杠 | 加杠一律禁止 | 不改变听牌形的**加杠**允许；大明杠仍禁止 | `CallDeclarationTests.Kakan_Allowed_WhenWaitsUnchanged` |
+| 报听后加杠 UI | 只有暗杠按钮可用 | `HasAnkan` / `HasKakan` 按锁手判定；UI 可发加杠 | `SnapshotBuilder` |
 | 出岭 | 分数 < 0 立即记 −7000 终局 | 分数可以继续为负；**跌到 −7000 或更低**才终局 | `BustRuleTests` |
+| 三和子 | 任意三家荣和都流局 | 不含庄家流局；含庄家且庄家更小 → 庄家不和、向每个子家收 3500 | `MultiRonSettlementTests` |
+| 双和子 | 庄家向子家付 3500 | 庄家从子家收 3500 | `MultiRonSettlementTests` |
+| 三家抢杠 | 三家抢杠一律流局 | 三家都算和，按普通三家荣和结算，不做子跳庄 | `MultiRonSettlementTests` |
 
 同步改动：
 
