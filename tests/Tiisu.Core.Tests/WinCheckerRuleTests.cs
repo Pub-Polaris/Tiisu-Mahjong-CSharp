@@ -221,13 +221,12 @@ public sealed class WinCheckerRuleTests
     }
 
     [Fact]
-    public void 可叠_缺门与清一色都计()
+    public void 结构性互斥_清一色不吃缺门()
     {
         var r = Check("123m 456m 789m 234m 99m");
         Assert.True(Has(r, "清一色"));
-        Assert.True(Has(r, "缺门"));
+        Assert.False(Has(r, "缺门"));
         Assert.Equal(14, Fu(r, "清一色"));
-        Assert.Equal(3, Fu(r, "缺门"));
     }
 
     [Fact]
@@ -512,6 +511,15 @@ public sealed class WinCheckerRuleTests
         Assert.DoesNotContain(r.ActiveYaku, y => y.Name.Contains("风东", StringComparison.Ordinal));
         // 只有四喜和本体 + 恒真的特例加计
         Assert.Equal(2, r.ActiveYaku.Count);
+    }
+
+    [Fact]
+    public void 小四喜_三风刻加风雀头_二十八赋()
+    {
+        var r = Check("111z 222z 333z 44z 456m");
+        Assert.True(Has(r, "小四喜"));
+        Assert.False(Has(r, "四喜和"));
+        Assert.Equal(28, Fu(r, "小四喜"));
     }
 
     // ═══════════════════════════════════════════════════════════

@@ -34,7 +34,7 @@ public sealed class MultiRonSettlementTests
     }
 
     [Fact]
-    public void DoubleRon_ChildLarger_DealerCollects3500FromChild()
+    public void DoubleRon_ChildLarger_SettlesBoth()
     {
         var engine = Engine(0, 49000, 49000, 49000, 49000);
         engine.DeclareMultiRon(new[]
@@ -43,12 +43,12 @@ public sealed class MultiRonSettlementTests
             new RonWinner(1, Settlement(7)),
         }, discarderIndex: 2);
 
-        // 庄家不和：+3500；子家付 3500，再从放铳者 2 收 7000；放铳者付 7000。
-        Assert.Equal(52500, engine.Scores[0]);
-        Assert.Equal(52500, engine.Scores[1]);
-        Assert.Equal(42000, engine.Scores[2]);
-        Assert.Single(engine.LastRonMulti);
-        Assert.Equal(1, engine.LastRonMulti[0].PlayerIndex);
+        Assert.Equal(2, engine.LastRonMulti.Count);
+        Assert.Contains(engine.LastRonMulti, w => w.PlayerIndex == 0);
+        Assert.Contains(engine.LastRonMulti, w => w.PlayerIndex == 1);
+        Assert.Equal(51100, engine.Scores[0]);
+        Assert.Equal(56000, engine.Scores[1]);
+        Assert.Equal(39900, engine.Scores[2]);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public sealed class MultiRonSettlementTests
     }
 
     [Fact]
-    public void TripleChankan_NormalSettlement_NoChildJump()
+    public void TripleRobKan_DealerSmaller_UsesChildJump()
     {
         var engine = Engine(0, 49000, 49000, 49000, 49000);
         engine.DeclareMultiRon(new[]
@@ -92,11 +92,11 @@ public sealed class MultiRonSettlementTests
             new RonWinner(0, Settlement(2)),
             new RonWinner(1, Settlement(7)),
             new RonWinner(2, Settlement(7)),
-        }, discarderIndex: 3, chankan: true);
+        }, discarderIndex: 3);
 
-        Assert.Equal(3, engine.LastRonMulti.Count);
-        Assert.Equal(1, engine.Honba);
-        Assert.Equal(0, engine.DealerIndex);
+        Assert.Equal(2, engine.LastRonMulti.Count);
+        Assert.DoesNotContain(engine.LastRonMulti, w => w.PlayerIndex == 0);
+        Assert.Equal(56000, engine.Scores[0]);
     }
 
     [Fact]
