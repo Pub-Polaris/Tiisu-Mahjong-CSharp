@@ -70,6 +70,7 @@
         { "id": "four_ankan", "name": "四暗杠", "fu": 70, "doubleYakuman": true },
 
         { "id": "four_kings", "name": "四喜和", "fu": 28, "tokurei": [{ "when": "four_wind_pungs", "bonus": 7000 }] },
+        { "id": "small_four_kings", "name": "小四喜", "fu": 28 },
         { "id": "big_three_dragons", "name": "大三元", "fu": 28 },
         { "id": "four_ankou", "name": "四暗刻", "fu": 28, "tokurei": [{ "when": "four_ankan", "bonus": 7000 }] },
         { "id": "all_green", "name": "绿一色", "fu": 28, "notIf": ["four_ankou"] },

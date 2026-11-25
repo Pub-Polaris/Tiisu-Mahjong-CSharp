@@ -147,7 +147,7 @@
   "result": {
    "success": true,
    "reason": null,
-   "totalFu": 29,
+   "totalFu": 26,
    "handType": "standard_hand",
    "specialPoints": null,
    "sevenHonors": false,
@@ -156,12 +156,6 @@
      "name": "清一色",
      "fu": 14,
      "id": "fully_flush",
-     "isBonus": false
-    },
-    {
-     "name": "缺门",
-     "fu": 3,
-     "id": "missing_suit",
      "isBonus": false
     },
     {
@@ -701,7 +695,7 @@
   "result": {
    "success": true,
    "reason": null,
-   "totalFu": 25,
+   "totalFu": 22,
    "handType": "standard_hand",
    "specialPoints": null,
    "sevenHonors": false,
@@ -710,12 +704,6 @@
      "name": "清一色",
      "fu": 14,
      "id": "fully_flush",
-     "isBonus": false
-    },
-    {
-     "name": "缺门",
-     "fu": 3,
-     "id": "missing_suit",
      "isBonus": false
     },
     {
@@ -798,7 +786,7 @@
   "result": {
    "success": true,
    "reason": null,
-   "totalFu": 23,
+   "totalFu": 20,
    "handType": "standard_hand",
    "specialPoints": null,
    "sevenHonors": false,
@@ -807,12 +795,6 @@
      "name": "清一色",
      "fu": 13,
      "id": "fully_flush",
-     "isBonus": false
-    },
-    {
-     "name": "缺门",
-     "fu": 3,
-     "id": "missing_suit",
      "isBonus": false
     },
     {
@@ -1832,7 +1814,7 @@
   "result": {
    "success": true,
    "reason": null,
-   "totalFu": 29,
+   "totalFu": 26,
    "handType": "standard_hand",
    "specialPoints": null,
    "sevenHonors": false,
@@ -1841,12 +1823,6 @@
      "name": "清一色",
      "fu": 14,
      "id": "fully_flush",
-     "isBonus": false
-    },
-    {
-     "name": "缺门",
-     "fu": 3,
-     "id": "missing_suit",
      "isBonus": false
     },
     {

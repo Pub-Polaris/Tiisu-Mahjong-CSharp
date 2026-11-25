@@ -689,6 +689,27 @@ public sealed partial class WinChecker
                 return true;
             }
 
+            case "small_four_kings":
+            {
+                var counts = TileCounts.Create(hand);
+                int windPungs = 0;
+                bool windPair = false;
+                for (int num = 1; num <= 4; num++)
+                {
+                    int count = counts[TileCounts.Index(Suit.Honor, num)];
+                    if (count >= 3)
+                    {
+                        windPungs++;
+                    }
+                    else if (count >= 2)
+                    {
+                        windPair = true;
+                    }
+                }
+
+                return windPungs == 3 && windPair;
+            }
+
             case "big_three_dragons":
             {
                 var counts = TileCounts.Create(hand);

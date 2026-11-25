@@ -107,20 +107,19 @@ public sealed partial class MahjongEngine
     }
 
     /// <summary>
-    /// 多家荣和结算（engine.js <c>declareMultiRon</c>）：放铳者对每家各付全额。
+    /// 多家荣和结算：放铳者对每家各付全额。
     /// 三家和牌：不含庄家 → 自动流局；含庄家且庄家赋数低于至少一个子家 →
     /// 庄家不和，向每个和牌子家各收 3500（子跳庄）；否则按正常多家荣和结算。
-    /// 三家抢杠（<paramref name="chankan"/>）例外：三家都算和，按普通三家荣和结算，不做子跳庄。
-    /// 两家荣和：子家与庄家同时荣和时，若子家手牌较大 → 庄家不和，改为从该子家收 3500。
+    /// 两家荣和按普通多家荣和结算；旧“双和子”称谓已移除。
     /// </summary>
-    public void DeclareMultiRon(IReadOnlyList<RonWinner> winners, int discarderIndex, bool chankan = false)
+    public void DeclareMultiRon(IReadOnlyList<RonWinner> winners, int discarderIndex)
     {
         if (winners.Count == 0)
         {
             return;
         }
 
-        if (winners.Count >= 3 && !chankan)
+        if (winners.Count >= 3)
         {
             int dealerSlot = -1;
             for (int i = 0; i < winners.Count; i++)
@@ -164,37 +163,7 @@ public sealed partial class MahjongEngine
         int pot = PotPoints;
         PotPoints = 0;
 
-        // 双和子跳庄（10.3）：子家与庄家同时荣和时，若子家手牌较大 →
-        // 庄家不和，改为从该子家收 3500（与三和子同向）。
         var effective = winners.ToList();
-        if (winners.Count == 2)
-        {
-            int dealerSlot = -1;
-            for (int i = 0; i < 2; i++)
-            {
-                if (winners[i].PlayerIndex == DealerIndex)
-                {
-                    dealerSlot = i;
-                }
-            }
-
-            if (dealerSlot != -1)
-            {
-                int childSlot = 1 - dealerSlot;
-                var dealerWinner = winners[dealerSlot];
-                var childWinner = winners[childSlot];
-                // 推倒胡：不结算 3500 点。
-                if (Ruleset != Ruleset.TuidaoHu
-                    && childWinner.Result.TotalFu > dealerWinner.Result.TotalFu)
-                {
-                    _scores[childWinner.PlayerIndex] -= 3500;
-                    _scores[DealerIndex] += 3500;
-                    _roundTransfers.Add(new ScoreTransfer(
-                        childWinner.PlayerIndex, DealerIndex, 3500, "双和子跳庄"));
-                    effective = new List<RonWinner> { childWinner };
-                }
-            }
-        }
 
         // 每个胜者各得全额（放铳者一家付所有胜者）；赐马只按胜者自己的手牌计
         foreach (var winner in effective)

@@ -40,6 +40,7 @@ public sealed partial class WinChecker
         ("same_color_double_old_young", "two_color_double_old_young"),
         ("triple_even_ko", "double_even_ko"),                    // 三双逢 ⊃ 双双逢
         ("mixed_terminals", "mixed_fully_terminal"),              // 混老头 ⊃ 混全带幺
+        ("fully_flush", "missing_suit"),                         // 清一色不吃缺门
     };
 
     private readonly YakuData _yakuData;
