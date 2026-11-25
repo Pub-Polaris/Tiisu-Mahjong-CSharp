@@ -17,15 +17,9 @@ public sealed class WinContext
 
     public string? RoundWind { get; init; }
 
-    public bool WaterDrop { get; init; }
-
     public bool RinshanGun { get; init; }
 
     public bool RinshanFlower { get; init; }
-
-    public bool KanRiichi { get; init; }
-
-    public bool Chankan { get; init; }
 
     public bool Renhe { get; init; }
 }

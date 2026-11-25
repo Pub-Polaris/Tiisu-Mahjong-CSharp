@@ -587,7 +587,6 @@ public sealed partial class MahjongEngine
         }
 
         bool renhe = !selfDraw && !player.IsDealer && !anyCalled && player.FirstTurn && player.LastDraw is null;
-        bool waterDrop = player.FirstTurnTenpai && (selfDraw ? player.HaiDei : Wall.Count == 0);
 
         return _checker.CheckWin(
             hand,
@@ -606,9 +605,7 @@ public sealed partial class MahjongEngine
                 LastTileVisible = visible,
                 RinshanFlower = selfDraw && player.RinshanDrawn,
                 RinshanGun = !selfDraw && KanThisTurn,
-                KanRiichi = KanThisTurn,
                 Renhe = renhe,
-                WaterDrop = waterDrop,
                 SeatWind = player.SeatWind.Wire(),
                 RoundWind = RoundWind.Wire(),
             });

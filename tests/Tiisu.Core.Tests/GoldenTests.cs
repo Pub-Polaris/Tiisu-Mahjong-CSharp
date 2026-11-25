@@ -76,10 +76,8 @@ public sealed class GoldenTests
                 LastTileVisible = record.Ctx.LastTileVisible,
                 SeatWind = record.Ctx.SeatWind,
                 RoundWind = record.Ctx.RoundWind,
-                WaterDrop = record.Ctx.WaterDrop,
                 RinshanGun = record.Ctx.RinshanGun,
                 RinshanFlower = record.Ctx.RinshanFlower,
-                KanRiichi = record.Ctx.KanRiichi,
                 Renhe = record.Ctx.Renhe,
             };
 
@@ -260,13 +258,9 @@ internal sealed class GoldenCtx
 
     public string? RoundWind { get; set; }
 
-    public bool WaterDrop { get; set; }
-
     public bool RinshanGun { get; set; }
 
     public bool RinshanFlower { get; set; }
-
-    public bool KanRiichi { get; set; }
 
     public bool Renhe { get; set; }
 }

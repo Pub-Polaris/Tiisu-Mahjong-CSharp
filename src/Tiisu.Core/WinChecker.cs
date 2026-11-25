@@ -802,7 +802,7 @@ public sealed partial class WinChecker
 
         int? specialPoints = null;
         var fixedPointsYaku = activeYaku.FirstOrDefault(y => y.FixedPoints is not null);
-        var additiveYaku = activeYaku.FirstOrDefault(y => y.Id is "chidaichi" or "water_drop");
+        var additiveYaku = activeYaku.FirstOrDefault(y => y.Id is "chidaichi");
         if (fixedPointsYaku is not null)
         {
             specialPoints = fixedPointsYaku.FixedPoints;
@@ -825,7 +825,7 @@ public sealed partial class WinChecker
         else if (additiveYaku is not null)
         {
             int otherFu = activeYaku
-                .Where(y => y.Id is not ("chidaichi" or "water_drop"))
+                .Where(y => y.Id is not "chidaichi")
                 .Sum(y => y.Fu);
             specialPoints = 14000 + otherFu * 700;
         }
