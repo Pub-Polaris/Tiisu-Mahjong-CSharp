@@ -61,6 +61,7 @@
         { "id": "all_pon", "name": "全碰刻", "fu": 2 },
         { "id": "rinshan_gun", "name": "岭上炮", "fu": 1 },
         { "id": "rinshan_flower", "name": "岭上花", "fu": 1 },
+        { "id": "chankan", "name": "抢杠", "fu": 1 },
         { "id": "kan_riichi", "name": "杠立", "fu": 1 },
         { "id": "renhe", "name": "人和", "fu": 7, "fixedPoints": 7000 }
     ],

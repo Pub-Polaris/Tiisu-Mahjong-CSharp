@@ -76,6 +76,31 @@ public sealed class WinCheckerRuleTests
     // ═══════════════════════════════════════════════════════════
 
     [Fact]
+    public void 二色同刻_存在两门同数刻_允许第三门别的刻子()
+    {
+        var r = Check("111m 111p 222s 456s 99z");
+        Assert.True(Has(r, "二色同刻"));
+        Assert.Equal(4, Fu(r, "二色同刻"));
+    }
+
+    [Fact]
+    public void 混老头_不吃混全带幺_但对对和暗刻仍计()
+    {
+        var r = Check("999p 111s 999s 11z", new[] { "pon:111m" });
+        Assert.True(Has(r, "混老头"), string.Join(",", r.ActiveYaku.Select(y => y.Name)));
+        Assert.False(Has(r, "混全带幺"), string.Join(",", r.ActiveYaku.Select(y => y.Name)));
+        Assert.True(Has(r, "对对和"), string.Join(",", r.ActiveYaku.Select(y => y.Name)));
+    }
+
+    [Fact]
+    public void 抢杠_加一赋()
+    {
+        var r = Check("123m 456m 789m 234m 99m", ctx: new WinContext { Chankan = true });
+        Assert.True(Has(r, "抢杠"));
+        Assert.Equal(1, Fu(r, "抢杠"));
+    }
+
+    [Fact]
     public void 排除表_三色同顺_吃掉二色同顺()
     {
         var r = Check("123m 789m 123p 123s 99s");

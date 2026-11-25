@@ -25,6 +25,8 @@ public sealed class WinContext
 
     public bool KanRiichi { get; init; }
 
+    public bool Chankan { get; init; }
+
     public bool Renhe { get; init; }
 }
 
