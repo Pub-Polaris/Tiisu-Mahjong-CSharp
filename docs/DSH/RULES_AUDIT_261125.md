@@ -62,6 +62,12 @@ By DSH
 - 庄家和牌，或流局时庄家听牌 → 连庄；否则过庄。
 - 当前实现保持。
 
+### G. 固定点数与赐马
+
+- 四子七对 / 人和等固定点数役按固定点数结算，不另算赐马；庄家仍 ×1.5。
+- 已实现：`ResolveMa` 对 `FixedPoints` 役返回 0；`DeclareMultiRon` 同步跳过。
+- 测试：`MultiRonSettlementTests.FourPairsSeven_DoesNotAddMaInMultiRon`。
+
 ## 三、当前高风险差异（待确认）
 
 ### A. 三和子 / 三家和
