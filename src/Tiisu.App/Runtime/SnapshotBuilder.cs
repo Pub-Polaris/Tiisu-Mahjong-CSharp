@@ -132,7 +132,8 @@ public static class SnapshotBuilder
                 continue;
             }
 
-            hasAnkan = AiPlayer.CanAnkan(player.Hand) is not null;
+            hasAnkan = AiPlayer.CanAnkan(player.Hand) is Tile ankan
+                && (!player.IsCalled || engine.CallAllowsAnkan(player, ankan, out _));
             if (!hasAnkan)
             {
                 var view = new AiPlayerView();
@@ -142,7 +143,8 @@ public static class SnapshotBuilder
                     view.Melds.Add(meld);
                 }
 
-                hasKakan = AiPlayer.CanKakan(view) is not null;
+                hasKakan = AiPlayer.CanKakan(view) is Tile kakan
+                    && (!player.IsCalled || engine.CallAllowsKakan(player, kakan, out _));
             }
 
             break;
