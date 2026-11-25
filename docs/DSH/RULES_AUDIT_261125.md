@@ -68,6 +68,16 @@ By DSH
 - 已实现：`ResolveMa` 对 `FixedPoints` 役返回 0；`DeclareMultiRon` 同步跳过。
 - 测试：`MultiRonSettlementTests.FourPairsSeven_DoesNotAddMaInMultiRon`。
 
+### H. 役种（261125 确认）
+
+- 二色同刻：改为「存在两门同数刻」，允许第三门还有别的刻子。
+- 混老头不吃混全带幺；对对和、暗刻仍可并计。
+- 抢杠：加 1 赋（新增 `chankan`）。
+- 小四喜：不补。
+- 龙七对：维持四子七对口径，不另改。
+- 缺门：维持「至少缺一门」。
+- 因 Web 版已停止维护，golden 语料以 .NET 当前判定重新生成；`Web` 不再作为规则真源。
+
 ## 三、当前高风险差异（待确认）
 
 ### A. 三和子 / 三家和

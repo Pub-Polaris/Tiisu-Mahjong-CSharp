@@ -2413,7 +2413,7 @@ public sealed class MatchRuntime
                 melds: ToCoreMelds(player.Melds),
                 firstTurn: player.FirstTurn,
                 winTile: tile,
-                context: BuildWinContext(pi, player.Hand, selfDraw: false, tile));
+                context: BuildWinContext(pi, player.Hand, selfDraw: false, tile, chankan: true));
 
             if (result.Success)
             {
@@ -3209,7 +3209,12 @@ public sealed class MatchRuntime
         _checker.SetOptionalEnabled(_settings.OptionalYaku);
     }
 
-    private WinContext BuildWinContext(int playerIndex, IReadOnlyList<Tile> effectiveHand, bool selfDraw, Tile? winTile)
+    private WinContext BuildWinContext(
+        int playerIndex,
+        IReadOnlyList<Tile> effectiveHand,
+        bool selfDraw,
+        Tile? winTile,
+        bool chankan = false)
     {
         int visible = 0;
         if (winTile is Tile target)
@@ -3256,6 +3261,7 @@ public sealed class MatchRuntime
             RinshanFlower = selfDraw && self.RinshanDrawn,
             RinshanGun = !selfDraw && _engine.KanThisTurn,
             KanRiichi = _engine.KanThisTurn,
+            Chankan = chankan,
             Renhe = renhe,
             WaterDrop = waterDrop,
             SeatWind = self.SeatWind.Wire(),

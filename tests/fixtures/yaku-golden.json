@@ -37,6 +37,8 @@
    "reason": null,
    "totalFu": 16,
    "handType": "highyaku",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "三国将",
@@ -50,9 +52,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -99,6 +99,8 @@
    "reason": null,
    "totalFu": 10,
    "handType": "highyaku",
+   "specialPoints": 7000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "三国将",
@@ -106,9 +108,7 @@
      "id": "three_kingdoms",
      "isBonus": false
     }
-   ],
-   "specialPoints": 7000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -149,6 +149,8 @@
    "reason": null,
    "totalFu": 29,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "清一色",
@@ -198,9 +200,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -241,6 +241,8 @@
    "reason": null,
    "totalFu": 12,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "一通（一条龙）",
@@ -278,9 +280,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -321,6 +321,8 @@
    "reason": null,
    "totalFu": 17,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "混一色",
@@ -358,9 +360,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -401,6 +401,8 @@
    "reason": null,
    "totalFu": 16,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "混一色",
@@ -438,9 +440,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -481,6 +481,8 @@
    "reason": null,
    "totalFu": 29,
    "handType": "highyaku",
+   "specialPoints": 35000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "大三元",
@@ -494,9 +496,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 35000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -537,6 +537,8 @@
    "reason": null,
    "totalFu": 18,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "混一色",
@@ -574,9 +576,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -623,6 +623,8 @@
    "reason": null,
    "totalFu": 14,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "混一色",
@@ -660,9 +662,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -703,6 +703,8 @@
    "reason": null,
    "totalFu": 25,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "清一色",
@@ -746,9 +748,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -800,6 +800,8 @@
    "reason": null,
    "totalFu": 23,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "清一色",
@@ -843,9 +845,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -886,6 +886,8 @@
    "reason": "no_yaku",
    "totalFu": 7,
    "handType": null,
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "断幺九",
@@ -911,9 +913,7 @@
      "id": "all_number_jin",
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -954,6 +954,8 @@
    "reason": null,
    "totalFu": 21,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "同高（一般高）",
@@ -1003,9 +1005,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -1046,6 +1046,8 @@
    "reason": null,
    "totalFu": 13,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "一色三节高",
@@ -1083,9 +1085,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -1126,6 +1126,8 @@
    "reason": null,
    "totalFu": 12,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "一通（一条龙）",
@@ -1163,9 +1165,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -1206,6 +1206,8 @@
    "reason": null,
    "totalFu": 14,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "一通（一条龙）",
@@ -1255,9 +1257,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -1298,6 +1298,8 @@
    "reason": null,
    "totalFu": 12,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "断幺九",
@@ -1335,9 +1337,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -1378,6 +1378,8 @@
    "reason": null,
    "totalFu": 18,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "混一色",
@@ -1415,9 +1417,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -1458,6 +1458,8 @@
    "reason": null,
    "totalFu": 11,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "缺门",
@@ -1495,9 +1497,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -1538,6 +1538,8 @@
    "reason": null,
    "totalFu": 11,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "二色同顺",
@@ -1575,9 +1577,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -1618,6 +1618,8 @@
    "reason": null,
    "totalFu": 24,
    "handType": "standard_hand",
+   "specialPoints": 20300,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "缺门",
@@ -1649,9 +1651,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 20300,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -1692,6 +1692,8 @@
    "reason": null,
    "totalFu": 11,
    "handType": "seven_pairs",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "缺门",
@@ -1711,9 +1713,7 @@
      "id": null,
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -1754,6 +1754,8 @@
    "reason": null,
    "totalFu": 17,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "混一色",
@@ -1791,9 +1793,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -1834,6 +1834,8 @@
    "reason": null,
    "totalFu": 29,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "清一色",
@@ -1883,9 +1885,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -1932,6 +1932,8 @@
    "reason": null,
    "totalFu": 11,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "缺门",
@@ -1963,9 +1965,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -2006,6 +2006,8 @@
    "reason": null,
    "totalFu": 15,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "三色同顺",
@@ -2043,9 +2045,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -2086,6 +2086,8 @@
    "reason": null,
    "totalFu": 30,
    "handType": "highyaku",
+   "specialPoints": 35000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "四暗刻",
@@ -2099,9 +2101,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 35000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -2163,6 +2163,8 @@
    "reason": null,
    "totalFu": 11,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "缺门",
@@ -2206,9 +2208,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -2265,6 +2265,8 @@
    "reason": null,
    "totalFu": 15,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "对对和",
@@ -2302,9 +2304,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -2362,15 +2362,23 @@
    "roundWind": "east"
   },
   "result": {
-   "success": false,
-   "reason": "no_yaku",
-   "totalFu": 7,
-   "handType": null,
+   "success": true,
+   "reason": null,
+   "totalFu": 11,
+   "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "对对和",
      "fu": 3,
      "id": "all_pungs",
+     "isBonus": false
+    },
+    {
+     "name": "二色同刻",
+     "fu": 3,
+     "id": "two_color_ko",
      "isBonus": false
     },
     {
@@ -2390,10 +2398,14 @@
      "fu": 2,
      "id": "all_pon",
      "isBonus": false
+    },
+    {
+     "name": "单钓",
+     "fu": 1,
+     "id": null,
+     "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -2455,6 +2467,8 @@
    "reason": null,
    "totalFu": 12,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "混一色",
@@ -2486,9 +2500,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -2529,6 +2541,8 @@
    "reason": null,
    "totalFu": 17,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "混一色",
@@ -2566,9 +2580,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -2610,6 +2622,8 @@
    "reason": null,
    "totalFu": 18,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "混一色",
@@ -2653,9 +2667,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -2697,6 +2709,8 @@
    "reason": null,
    "totalFu": 22,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "混一色",
@@ -2746,9 +2760,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -2790,6 +2802,8 @@
    "reason": null,
    "totalFu": 18,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "混一色",
@@ -2833,9 +2847,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -2877,6 +2889,8 @@
    "reason": null,
    "totalFu": 7,
    "handType": "standard_hand",
+   "specialPoints": 7000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "人和",
@@ -2884,9 +2898,7 @@
      "id": "renhe",
      "isBonus": false
     }
-   ],
-   "specialPoints": 7000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -2927,6 +2939,8 @@
    "reason": null,
    "totalFu": 14,
    "handType": "highyaku",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "水中月",
@@ -2934,9 +2948,7 @@
      "id": "moon_in_water",
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -2977,9 +2989,9 @@
    "reason": "not_formed",
    "totalFu": null,
    "handType": null,
-   "yaku": [],
    "specialPoints": null,
-   "sevenHonors": false
+   "sevenHonors": false,
+   "yaku": []
   }
  },
  {
@@ -3020,6 +3032,8 @@
    "reason": null,
    "totalFu": 70,
    "handType": "highyaku",
+   "specialPoints": 70000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "纯正水中月",
@@ -3027,9 +3041,7 @@
      "id": "pure_moon_in_water",
      "isBonus": false
     }
-   ],
-   "specialPoints": 70000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -3070,6 +3082,8 @@
    "reason": null,
    "totalFu": 14,
    "handType": "highyaku",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "镜中花",
@@ -3077,9 +3091,7 @@
      "id": "flower_in_mirror",
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -3120,9 +3132,9 @@
    "reason": "not_formed",
    "totalFu": null,
    "handType": null,
-   "yaku": [],
    "specialPoints": null,
-   "sevenHonors": false
+   "sevenHonors": false,
+   "yaku": []
   }
  },
  {
@@ -3163,6 +3175,8 @@
    "reason": null,
    "totalFu": 28,
    "handType": "highyaku",
+   "specialPoints": 35000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "国士无双",
@@ -3176,9 +3190,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 35000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -3219,6 +3231,8 @@
    "reason": null,
    "totalFu": 7,
    "handType": "seven_pairs",
+   "specialPoints": 7000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "四子七对",
@@ -3226,9 +3240,7 @@
      "id": "four_pairs_seven",
      "isBonus": false
     }
-   ],
-   "specialPoints": 7000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -3269,6 +3281,8 @@
    "reason": null,
    "totalFu": 25,
    "handType": "standard_hand",
+   "specialPoints": 21000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "缺门",
@@ -3306,9 +3320,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 21000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -3349,6 +3361,8 @@
    "reason": "no_yaku",
    "totalFu": 6,
    "handType": null,
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "一通（一条龙）",
@@ -3368,9 +3382,7 @@
      "id": "same_color_old_young",
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -3411,6 +3423,8 @@
    "reason": null,
    "totalFu": 16,
    "handType": "highyaku",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "南北通",
@@ -3430,9 +3444,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -3474,6 +3486,8 @@
    "reason": null,
    "totalFu": 29,
    "handType": "standard_hand",
+   "specialPoints": 23100,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "缺门",
@@ -3511,9 +3525,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 23100,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -3555,6 +3567,8 @@
    "reason": null,
    "totalFu": 15,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "缺门",
@@ -3586,9 +3600,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -3629,6 +3641,8 @@
    "reason": null,
    "totalFu": 28,
    "handType": "highyaku",
+   "specialPoints": 35000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "国士无双",
@@ -3642,9 +3656,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 35000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -3685,6 +3697,8 @@
    "reason": null,
    "totalFu": 28,
    "handType": "highyaku",
+   "specialPoints": 35000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "国士无双",
@@ -3698,9 +3712,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 35000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -3741,6 +3753,8 @@
    "reason": null,
    "totalFu": 28,
    "handType": "highyaku",
+   "specialPoints": null,
+   "sevenHonors": true,
    "yaku": [
     {
      "name": "字一色",
@@ -3748,9 +3762,7 @@
      "id": "all_honors",
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": true
+   ]
   }
  },
  {
@@ -3791,6 +3803,8 @@
    "reason": null,
    "totalFu": 70,
    "handType": "highyaku",
+   "specialPoints": 70000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "美人七对（镜中丽人）",
@@ -3798,9 +3812,7 @@
      "id": "beauty_seven_pairs",
      "isBonus": false
     }
-   ],
-   "specialPoints": 70000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -3841,6 +3853,8 @@
    "reason": null,
    "totalFu": 23,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "对对和",
@@ -3884,9 +3898,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -3927,6 +3939,8 @@
    "reason": null,
    "totalFu": 70,
    "handType": "highyaku",
+   "specialPoints": 70000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "纯正水中月",
@@ -3934,9 +3948,7 @@
      "id": "pure_moon_in_water",
      "isBonus": false
     }
-   ],
-   "specialPoints": 70000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -3977,6 +3989,8 @@
    "reason": null,
    "totalFu": 14,
    "handType": "highyaku",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "水中月",
@@ -3984,9 +3998,7 @@
      "id": "moon_in_water",
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -4027,6 +4039,8 @@
    "reason": null,
    "totalFu": 70,
    "handType": "highyaku",
+   "specialPoints": 70000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "美人七对（镜中丽人）",
@@ -4034,9 +4048,7 @@
      "id": "beauty_seven_pairs",
      "isBonus": false
     }
-   ],
-   "specialPoints": 70000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -4077,6 +4089,8 @@
    "reason": null,
    "totalFu": 30,
    "handType": "highyaku",
+   "specialPoints": 35000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "大三元",
@@ -4090,9 +4104,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 35000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -4133,6 +4145,8 @@
    "reason": null,
    "totalFu": 19,
    "handType": "highyaku",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "小于七",
@@ -4146,9 +4160,7 @@
      "id": null,
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -4189,6 +4201,8 @@
    "reason": null,
    "totalFu": 19,
    "handType": "highyaku",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "大于七",
@@ -4202,9 +4216,7 @@
      "id": null,
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -4245,6 +4257,8 @@
    "reason": null,
    "totalFu": 16,
    "handType": "seven_pairs",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "混一色",
@@ -4270,9 +4284,7 @@
      "id": null,
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -4313,6 +4325,8 @@
    "reason": null,
    "totalFu": 16,
    "handType": "seven_pairs",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "混一色",
@@ -4338,9 +4352,7 @@
      "id": null,
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -4379,8 +4391,10 @@
   "result": {
    "success": true,
    "reason": null,
-   "totalFu": 25,
+   "totalFu": 24,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "对对和",
@@ -4401,9 +4415,9 @@
      "isBonus": false
     },
     {
-     "name": "混全带幺",
-     "fu": 5,
-     "id": "mixed_fully_terminal",
+     "name": "二色同刻",
+     "fu": 4,
+     "id": "two_color_ko",
      "isBonus": false
     },
     {
@@ -4424,9 +4438,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -4467,6 +4479,8 @@
    "reason": null,
    "totalFu": 30,
    "handType": "highyaku",
+   "specialPoints": 35000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "字一色",
@@ -4480,9 +4494,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 35000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -4523,6 +4535,8 @@
    "reason": null,
    "totalFu": 15,
    "handType": "highyaku",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "三国将",
@@ -4536,9 +4550,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -4585,6 +4597,8 @@
    "reason": null,
    "totalFu": 11,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "对对和",
@@ -4616,9 +4630,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -4659,6 +4671,8 @@
    "reason": "no_yaku",
    "totalFu": 3,
    "handType": null,
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "二色同顺",
@@ -4666,9 +4680,7 @@
      "id": "two_color_straight",
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -4709,6 +4721,8 @@
    "reason": null,
    "totalFu": 18,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "混一色",
@@ -4746,9 +4760,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -4789,9 +4801,9 @@
    "reason": "no_yaku",
    "totalFu": 0,
    "handType": null,
-   "yaku": [],
    "specialPoints": null,
-   "sevenHonors": false
+   "sevenHonors": false,
+   "yaku": []
   }
  },
  {
@@ -4832,6 +4844,8 @@
    "reason": null,
    "totalFu": 24,
    "handType": "standard_hand",
+   "specialPoints": 20300,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "缺门",
@@ -4869,9 +4883,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 20300,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -4912,9 +4924,9 @@
    "reason": "no_yaku",
    "totalFu": 0,
    "handType": null,
-   "yaku": [],
    "specialPoints": null,
-   "sevenHonors": false
+   "sevenHonors": false,
+   "yaku": []
   }
  },
  {
@@ -4955,6 +4967,8 @@
    "reason": "no_yaku",
    "totalFu": 4,
    "handType": null,
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "二色同刻",
@@ -4962,9 +4976,7 @@
      "id": "two_color_ko",
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -5005,6 +5017,8 @@
    "reason": null,
    "totalFu": 9,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "缺门",
@@ -5024,9 +5038,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -5067,6 +5079,8 @@
    "reason": null,
    "totalFu": 21,
    "handType": "standard_hand",
+   "specialPoints": 18200,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "一通（一条龙）",
@@ -5098,9 +5112,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 18200,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -5141,6 +5153,8 @@
    "reason": null,
    "totalFu": 11,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "两暗刻",
@@ -5166,9 +5180,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -5209,6 +5221,8 @@
    "reason": null,
    "totalFu": 13,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "两暗刻",
@@ -5240,9 +5254,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -5283,6 +5295,8 @@
    "reason": "no_yaku",
    "totalFu": 4,
    "handType": null,
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "两暗刻",
@@ -5296,9 +5310,7 @@
      "id": "missing_seven",
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -5337,13 +5349,21 @@
   "result": {
    "success": true,
    "reason": null,
-   "totalFu": 14,
+   "totalFu": 18,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "两暗刻",
      "fu": 3,
      "id": "two_ankou",
+     "isBonus": false
+    },
+    {
+     "name": "二色同刻",
+     "fu": 4,
+     "id": "two_color_ko",
      "isBonus": false
     },
     {
@@ -5370,9 +5390,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -5413,6 +5431,8 @@
    "reason": null,
    "totalFu": 9,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "两暗刻",
@@ -5444,9 +5464,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -5485,13 +5503,21 @@
   "result": {
    "success": true,
    "reason": null,
-   "totalFu": 11,
+   "totalFu": 15,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "两暗刻",
      "fu": 3,
      "id": "two_ankou",
+     "isBonus": false
+    },
+    {
+     "name": "二色同刻",
+     "fu": 4,
+     "id": "two_color_ko",
      "isBonus": false
     },
     {
@@ -5512,9 +5538,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -5555,6 +5579,8 @@
    "reason": null,
    "totalFu": 12,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "三色同顺",
@@ -5580,9 +5606,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -5623,6 +5647,8 @@
    "reason": null,
    "totalFu": 22,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "混一色",
@@ -5660,9 +5686,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -5728,6 +5752,8 @@
    "reason": null,
    "totalFu": 29,
    "handType": "highyaku",
+   "specialPoints": 35000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "驷马越岭",
@@ -5747,9 +5773,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 35000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -5815,6 +5839,8 @@
    "reason": null,
    "totalFu": 29,
    "handType": "highyaku",
+   "specialPoints": 35000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "四杠子",
@@ -5828,9 +5854,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 35000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -5896,6 +5920,8 @@
    "reason": null,
    "totalFu": 71,
    "handType": "highyaku",
+   "specialPoints": 70000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "四明杠",
@@ -5909,9 +5935,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 70000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -5952,22 +5976,22 @@
    "reason": null,
    "totalFu": 71,
    "handType": "highyaku",
-   "yaku": [
-    {
-     "name": "三七之花",
-     "fu": 70,
-     "id": "three_seven_flower",
-     "isBonus": false
-    },
-    {
-     "name": "双碰",
-     "fu": 1,
-     "id": null,
-     "isBonus": true
-    }
-   ],
    "specialPoints": 70000,
-   "sevenHonors": false
+   "sevenHonors": false,
+   "yaku": [
+    {
+     "name": "三七之花",
+     "fu": 70,
+     "id": "three_seven_flower",
+     "isBonus": false
+    },
+    {
+     "name": "双碰",
+     "fu": 1,
+     "id": null,
+     "isBonus": true
+    }
+   ]
   }
  },
  {
@@ -6008,6 +6032,8 @@
    "reason": null,
    "totalFu": 71,
    "handType": "highyaku",
+   "specialPoints": 35000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "三七之花",
@@ -6021,9 +6047,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 35000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -6064,6 +6088,8 @@
    "reason": null,
    "totalFu": 71,
    "handType": "highyaku",
+   "specialPoints": 35000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "三七之花",
@@ -6077,9 +6103,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 35000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -6129,9 +6153,9 @@
    "reason": "not_formed",
    "totalFu": null,
    "handType": null,
-   "yaku": [],
    "specialPoints": null,
-   "sevenHonors": false
+   "sevenHonors": false,
+   "yaku": []
   }
  },
  {
@@ -6172,6 +6196,8 @@
    "reason": null,
    "totalFu": 17,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "三色同刻",
@@ -6209,9 +6235,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -6252,6 +6276,8 @@
    "reason": null,
    "totalFu": 29,
    "handType": "highyaku",
+   "specialPoints": 35000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "四暗刻",
@@ -6265,9 +6291,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 35000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -6308,6 +6332,8 @@
    "reason": null,
    "totalFu": 8,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "五门齐",
@@ -6327,9 +6353,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -6374,8 +6398,10 @@
   "result": {
    "success": true,
    "reason": null,
-   "totalFu": 17,
+   "totalFu": 16,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "对对和",
@@ -6396,9 +6422,9 @@
      "isBonus": false
     },
     {
-     "name": "混全带幺",
-     "fu": 4,
-     "id": "mixed_fully_terminal",
+     "name": "二色同刻",
+     "fu": 3,
+     "id": "two_color_ko",
      "isBonus": false
     },
     {
@@ -6413,9 +6439,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -6456,6 +6480,8 @@
    "reason": "no_yaku",
    "totalFu": 4,
    "handType": null,
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "同高（一般高）",
@@ -6463,9 +6489,7 @@
      "id": "same_high",
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -6506,6 +6530,8 @@
    "reason": "no_yaku",
    "totalFu": 4,
    "handType": null,
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "二色同顺",
@@ -6519,9 +6545,7 @@
      "id": "kachi_7",
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -6562,6 +6586,8 @@
    "reason": null,
    "totalFu": 23,
    "handType": "standard_hand",
+   "specialPoints": 18900,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "一通（一条龙）",
@@ -6599,9 +6625,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 18900,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -6642,6 +6666,8 @@
    "reason": null,
    "totalFu": 23,
    "handType": "standard_hand",
+   "specialPoints": 18900,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "一通（一条龙）",
@@ -6679,9 +6705,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 18900,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -6722,6 +6746,8 @@
    "reason": null,
    "totalFu": 23,
    "handType": "standard_hand",
+   "specialPoints": 18900,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "一通（一条龙）",
@@ -6759,9 +6785,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 18900,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -6802,6 +6826,8 @@
    "reason": null,
    "totalFu": 25,
    "handType": "standard_hand",
+   "specialPoints": 20300,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "一通（一条龙）",
@@ -6839,9 +6865,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 20300,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -6882,6 +6906,8 @@
    "reason": null,
    "totalFu": 22,
    "handType": "standard_hand",
+   "specialPoints": 18200,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "一通（一条龙）",
@@ -6913,9 +6939,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 18200,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -6956,6 +6980,8 @@
    "reason": null,
    "totalFu": 29,
    "handType": "highyaku",
+   "specialPoints": 35000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "九莲宝灯",
@@ -6975,9 +7001,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 35000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -7018,6 +7042,8 @@
    "reason": null,
    "totalFu": 16,
    "handType": "highyaku",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "南北通",
@@ -7037,9 +7063,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -7080,6 +7104,8 @@
    "reason": null,
    "totalFu": 15,
    "handType": "seven_pairs",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "混一色",
@@ -7099,9 +7125,7 @@
      "id": null,
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -7158,6 +7182,8 @@
    "reason": null,
    "totalFu": 11,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "对对和",
@@ -7189,9 +7215,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -7232,6 +7256,8 @@
    "reason": null,
    "totalFu": 17,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "二色同顺",
@@ -7269,9 +7295,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -7328,6 +7352,8 @@
    "reason": "no_yaku",
    "totalFu": 7,
    "handType": null,
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "缺七",
@@ -7347,9 +7373,7 @@
      "id": null,
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -7406,6 +7430,8 @@
    "reason": "no_yaku",
    "totalFu": 5,
    "handType": null,
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "缺门",
@@ -7419,9 +7445,7 @@
      "id": "missing_seven",
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -7478,9 +7502,9 @@
    "reason": "no_yaku",
    "totalFu": 0,
    "handType": null,
-   "yaku": [],
    "specialPoints": null,
-   "sevenHonors": false
+   "sevenHonors": false,
+   "yaku": []
   }
  },
  {
@@ -7537,6 +7561,8 @@
    "reason": "no_yaku",
    "totalFu": 3,
    "handType": null,
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "缺七",
@@ -7550,9 +7576,7 @@
      "id": "double_even_ko",
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -7609,6 +7633,8 @@
    "reason": "no_yaku",
    "totalFu": 7,
    "handType": null,
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "缺七",
@@ -7628,9 +7654,7 @@
      "id": null,
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -7671,6 +7695,8 @@
    "reason": "no_yaku",
    "totalFu": 2,
    "handType": null,
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "四归一",
@@ -7678,9 +7704,7 @@
      "id": "four_same",
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -7728,6 +7752,8 @@
    "reason": "no_yaku",
    "totalFu": 4,
    "handType": null,
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "四归一",
@@ -7747,9 +7773,7 @@
      "id": null,
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -7803,6 +7827,8 @@
    "reason": "no_yaku",
    "totalFu": 4,
    "handType": null,
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "四归一",
@@ -7816,9 +7842,7 @@
      "id": "two_kan",
      "isBonus": false
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -7878,6 +7902,8 @@
    "reason": null,
    "totalFu": 11,
    "handType": "standard_hand",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "对对和",
@@ -7909,9 +7935,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -7952,6 +7976,8 @@
    "reason": null,
    "totalFu": 30,
    "handType": "highyaku",
+   "specialPoints": 35000,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "南北自通",
@@ -7965,9 +7991,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": 35000,
-   "sevenHonors": false
+   ]
   }
  },
  {
@@ -8008,6 +8032,8 @@
    "reason": null,
    "totalFu": 16,
    "handType": "highyaku",
+   "specialPoints": null,
+   "sevenHonors": false,
    "yaku": [
     {
      "name": "南北通",
@@ -8027,9 +8053,7 @@
      "id": null,
      "isBonus": true
     }
-   ],
-   "specialPoints": null,
-   "sevenHonors": false
+   ]
   }
  }
 ]

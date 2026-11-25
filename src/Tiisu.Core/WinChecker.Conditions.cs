@@ -210,28 +210,18 @@ public sealed partial class WinChecker
                     return false;
                 }
 
-                var pungs = Pungs(groups);
+                var pungs = Pungs(groups)
+                    .Where(p => !p.First.IsHonor)
+                    .ToList();
                 if (pungs.Count < 2)
                 {
                     return false;
                 }
 
-                var suits = new HashSet<Suit>();
-                var nums = new List<int>();
-                foreach (var pung in pungs)
-                {
-                    var tile = pung.First;
-                    // JS 侧字牌 num 是字符串，与数牌 num 严格不等；含字牌刻子时二色同刻必不成立。
-                    if (tile.IsHonor)
-                    {
-                        return false;
-                    }
-
-                    suits.Add(tile.Suit);
-                    nums.Add(tile.Num);
-                }
-
-                return suits.Count == 2 && nums.All(n => n == nums[0]);
+                // 定义改为「存在两门同数刻」：允许第三门还有别的刻子。
+                return pungs
+                    .GroupBy(p => p.First.Num)
+                    .Any(g => g.Select(p => p.First.Suit).Distinct().Count() >= 2);
             }
 
             case "three_color_ko":
@@ -657,6 +647,9 @@ public sealed partial class WinChecker
 
             case "rinshan_flower":
                 return _winCtx?.RinshanFlower == true;
+
+            case "chankan":
+                return _winCtx?.Chankan == true;
 
             case "kan_riichi":
                 return _winCtx?.KanRiichi == true;
