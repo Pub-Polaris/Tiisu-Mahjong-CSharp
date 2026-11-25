@@ -93,11 +93,16 @@ public sealed class WinCheckerRuleTests
     }
 
     [Fact]
-    public void 抢杠_加一赋()
+    public void 已移除三役_不在役种数据里()
     {
-        var r = Check("123m 456m 789m 234m 99m", ctx: new WinContext { Chankan = true });
-        Assert.True(Has(r, "抢杠"));
-        Assert.Equal(1, Fu(r, "抢杠"));
+        var data = YakuData.LoadDefault();
+        var ids = data.Yaku.Select(y => y.Id)
+            .Concat(data.HighYaku.Select(y => y.Id))
+            .ToHashSet(StringComparer.Ordinal);
+
+        Assert.DoesNotContain("water_drop", ids);
+        Assert.DoesNotContain("chankan", ids);
+        Assert.DoesNotContain("kan_riichi", ids);
     }
 
     [Fact]

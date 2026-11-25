@@ -639,20 +639,11 @@ public sealed partial class WinChecker
             case "chidaichi":
                 return IsChidaichi(hand);
 
-            case "water_drop":
-                return _winCtx?.WaterDrop == true;
-
             case "rinshan_gun":
                 return _winCtx?.RinshanGun == true;
 
             case "rinshan_flower":
                 return _winCtx?.RinshanFlower == true;
-
-            case "chankan":
-                return _winCtx?.Chankan == true;
-
-            case "kan_riichi":
-                return _winCtx?.KanRiichi == true;
 
             case "renhe":
                 return _winCtx?.Renhe == true;

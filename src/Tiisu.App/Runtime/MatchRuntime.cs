@@ -2413,7 +2413,7 @@ public sealed class MatchRuntime
                 melds: ToCoreMelds(player.Melds),
                 firstTurn: player.FirstTurn,
                 winTile: tile,
-                context: BuildWinContext(pi, player.Hand, selfDraw: false, tile, chankan: true));
+                context: BuildWinContext(pi, player.Hand, selfDraw: false, tile));
 
             if (result.Success)
             {
@@ -3213,8 +3213,7 @@ public sealed class MatchRuntime
         int playerIndex,
         IReadOnlyList<Tile> effectiveHand,
         bool selfDraw,
-        Tile? winTile,
-        bool chankan = false)
+        Tile? winTile)
     {
         int visible = 0;
         if (winTile is Tile target)
@@ -3250,7 +3249,6 @@ public sealed class MatchRuntime
 
         var self = _engine.Players[playerIndex];
         bool renhe = !selfDraw && !self.IsDealer && !anyCalled && self.FirstTurn && self.LastDraw is null;
-        bool waterDrop = self.FirstTurnTenpai && (selfDraw ? self.HaiDei : _engine.Wall.Count == 0);
 
         return new WinContext
         {
@@ -3260,10 +3258,7 @@ public sealed class MatchRuntime
             LastTileVisible = visible,
             RinshanFlower = selfDraw && self.RinshanDrawn,
             RinshanGun = !selfDraw && _engine.KanThisTurn,
-            KanRiichi = _engine.KanThisTurn,
-            Chankan = chankan,
             Renhe = renhe,
-            WaterDrop = waterDrop,
             SeatWind = self.SeatWind.Wire(),
             RoundWind = _engine.RoundWind.Wire(),
         };

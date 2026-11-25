@@ -157,10 +157,8 @@ internal static class RegenYakuFixtures
                 LastTileVisible = ReadInt(ctx, "lastTileVisible"),
                 SeatWind = ReadString(ctx, "seatWind"),
                 RoundWind = ReadString(ctx, "roundWind"),
-                WaterDrop = ReadBool(ctx, "waterDrop"),
                 RinshanGun = ReadBool(ctx, "rinshanGun"),
                 RinshanFlower = ReadBool(ctx, "rinshanFlower"),
-                KanRiichi = ReadBool(ctx, "kanRiichi"),
                 Renhe = ReadBool(ctx, "renhe"),
             };
         }

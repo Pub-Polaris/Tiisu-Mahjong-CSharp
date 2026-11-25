@@ -2800,7 +2800,7 @@
   "result": {
    "success": true,
    "reason": null,
-   "totalFu": 18,
+   "totalFu": 17,
    "handType": "standard_hand",
    "specialPoints": null,
    "sevenHonors": false,
@@ -2827,12 +2827,6 @@
      "name": "同色老少",
      "fu": 1,
      "id": "same_color_old_young",
-     "isBonus": false
-    },
-    {
-     "name": "杠立",
-     "fu": 1,
-     "id": "kan_riichi",
      "isBonus": false
     },
     {
@@ -3484,9 +3478,9 @@
   "result": {
    "success": true,
    "reason": null,
-   "totalFu": 29,
+   "totalFu": 15,
    "handType": "standard_hand",
-   "specialPoints": 23100,
+   "specialPoints": null,
    "sevenHonors": false,
    "yaku": [
     {
@@ -3505,12 +3499,6 @@
      "name": "同色老少",
      "fu": 1,
      "id": "same_color_old_young",
-     "isBonus": false
-    },
-    {
-     "name": "水滴石破",
-     "fu": 14,
-     "id": "water_drop",
      "isBonus": false
     },
     {

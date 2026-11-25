@@ -760,7 +760,6 @@ public static class AiPlayer
         bool riverFish = !selfDraw && obs.WallCount == 0;
         bool rinshanFlower = selfDraw && self.RinshanDrawn;
         bool rinshanGun = !selfDraw && obs.KanThisTurn;
-        bool waterDrop = self.FirstTurnTenpai && (selfDraw ? self.HaiDei : obs.WallCount == 0);
 
         return new WinContext
         {
@@ -770,10 +769,8 @@ public static class AiPlayer
             LastTileVisible = visible,
             SeatWind = self.SeatWind.Wire(),
             RoundWind = obs.RoundWind.Wire(),
-            WaterDrop = waterDrop,
             RinshanGun = rinshanGun,
             RinshanFlower = rinshanFlower,
-            KanRiichi = obs.KanThisTurn,
             Renhe = renhe,
         };
     }
