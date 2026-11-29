@@ -1243,21 +1243,33 @@
       },
       "tutorial": {
         "title": "Tutorial",
-        "pageIndicator": "Three steps · Page {current} / {total}",
+        "pageIndicator": "Five steps · Page {current} / {total}",
         "page1": {
           "title": "Step 1 · Discard",
           "line1": "On your turn, click a tile in the bottom hand row.",
           "line2": "The drawn tile sits at the far right; click it or any other tile.",
           "line3": "Not sure what to discard? Check the tenpai hint and remaining count first."
         },
+        "page4": {
+          "title": "Step 2 · Seven Fu Minimum",
+          "line1": "A winning hand needs at least 7 fu: add up all yaku values.",
+          "line2": "Common small yaku: all simples 2, missing suit 3, same-high 4; double same-high 7, half-flush 5.",
+          "line3": "Below 7 fu, build a yaku or change your wait instead of declaring a win."
+        },
+        "page5": {
+          "title": "Step 3 · Calls & Melds",
+          "line1": "Chi may only take the previous player's discard; pon and open kan may take any player's.",
+          "line2": "Calling opens your hand and may break concealed-only yaku; after calling riichi you cannot chi, pon, or open-kan.",
+          "line3": "A concealed kan is allowed if it keeps your wait; added kan must also keep it."
+        },
         "page2": {
-          "title": "Step 2 · Call",
+          "title": "Step 4 · Riichi Call",
           "line1": "When your hand reaches tenpai, click Call.",
           "line2": "After calling, your hand locks: you cannot change the wait, except a concealed kan that keeps the wait shape.",
           "line3": "Calling adds no fu; a win below 7 fu is a misfire."
         },
         "page3": {
-          "title": "Step 3 · Win & Settlement",
+          "title": "Step 5 · Win & Settlement",
           "line1": "Click Win on self-draw, or Ron when someone discards your winning tile.",
           "line2": "The settlement page lists yaku, score changes, and round adjustments.",
           "line3": "Click Next Round to continue; return to the menu after the match."
@@ -1608,6 +1620,11 @@
         },
         "tuidaoHu": "Tuidao Hu",
         "pageIndicator": "Page {current} / {total}",
+        "why": "Why?",
+        "whyClose": "Hide",
+        "whyLine1": "This hand has {total} fu; the Seven Mahjong minimum is 7 fu.",
+        "whyLine2": "Yaku values must add up to at least 7; fixed-point yaku settle at their fixed points.",
+        "whyFixed": "This is a fixed-point yaku: it settles at fixed points, not the 7-fu threshold.",
         "footer": {
           "matchOver": "Esc for settings",
           "multi": "← / → or Next to switch winner · Next Round to continue · Esc for settings",

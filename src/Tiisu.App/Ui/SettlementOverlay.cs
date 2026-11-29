@@ -73,12 +73,21 @@ public sealed class SettlementOverlay
     private RectF _nextButton;
     private RectF _nextRoundButton;
 
-    /// <summary>本客户端能否推进下一局（联机客机 false：只由 Host 统一推进）。</summary>
-    private bool _canAdvanceRound = true;
-
     /// <summary>上一帧画出的「下一局」按钮矩形（命中测试 / 自检用）。</summary>
     public RectF NextRoundBounds => _nextRoundButton;
     private bool _nextRoundHover;
+
+    /// <summary>Polaris：房主未允许继续时禁用下一局。</summary>
+    private bool _canAdvanceRound = true;
+
+    /// <summary>上一帧画出的「为什么和？」按钮矩形（命中测试 / 自检用）。</summary>
+    public RectF WhyButtonBounds => _whyButton;
+    private RectF _whyButton;
+    private bool _whyHover;
+
+    /// <summary>「为什么和？」解释是否展开。</summary>
+    public bool WhyVisible => _whyVisible;
+    private bool _whyVisible;
 
     private bool _nextHover;
 
@@ -129,12 +138,24 @@ public sealed class SettlementOverlay
         }
 
         _index = ((_index + delta) % count + count) % count;
+        _whyVisible = false;
         return true;
     }
 
     /// <summary>点击「下一个」按钮 → 切到下一页。</summary>
     /// <summary>鼠标命中「下一局」按钮。</summary>
     public bool HitNextRound(float x, float y) => _nextRoundButton.W > 0f && _nextRoundButton.Contains(x, y);
+
+    /// <summary>鼠标命中「为什么和？」按钮。</summary>
+    public bool HitWhy(float x, float y) => _whyButton.W > 0f && _whyButton.Contains(x, y);
+
+    public void ToggleWhy() => _whyVisible = !_whyVisible;
+
+    public bool SetWhyPointer(float x, float y)
+    {
+        _whyHover = HitWhy(x, y);
+        return _whyHover;
+    }
 
     public bool SetNextRoundPointer(float x, float y)
     {
@@ -152,7 +173,8 @@ public sealed class SettlementOverlay
     public bool SetPointer(float x, float y, RoundResult result)
     {
         _nextHover = HitNextButton(x, y, result);
-        return _nextHover;
+        _whyHover = HitWhy(x, y);
+        return _nextHover || _whyHover;
     }
 
     private void Sync(RoundResult result)
@@ -161,6 +183,7 @@ public sealed class SettlementOverlay
         {
             _synced = result;
             _index = 0;
+            _whyVisible = false;
             _nextHover = false;
         }
 
@@ -276,13 +299,15 @@ public sealed class SettlementOverlay
         }
 
         _canAdvanceRound = vm.CanAdvanceRound;
-        DrawFooter(c, details.Count, matchOver, panel);
+        DrawFooter(c, details.Count, matchOver, panel, simplified || flow || penaltyPage ? null : detail);
         c.Restore();
+
         // 命中矩形原本按设计坐标算出；整块放大过就换算回画布坐标，指针命中才对得上。
         if (scale != 1f || offsetX != 0f || offsetY != 0f)
         {
             _nextButton = ToCanvas(_nextButton, scale, offsetX, offsetY);
             _nextRoundButton = ToCanvas(_nextRoundButton, scale, offsetX, offsetY);
+            _whyButton = ToCanvas(_whyButton, scale, offsetX, offsetY);
         }
     }
 
@@ -361,7 +386,7 @@ public sealed class SettlementOverlay
     }
 
     /// <summary>结算屏底部提示：翻页 / 下一局 / 回菜单。</summary>
-    private void DrawFooter(ICanvas c, int winnerCount, bool matchOver, RectF panel)
+    private void DrawFooter(ICanvas c, int winnerCount, bool matchOver, RectF panel, SettlementDetail? whyDetail)
     {
         string footer = matchOver
             ? L.T("app.ui.settlement.footer.matchOver")
@@ -370,6 +395,20 @@ public sealed class SettlementOverlay
                 : winnerCount > 1
                     ? L.T("app.ui.settlement.footer.multi")
                     : L.T("app.ui.settlement.footer.single");
+
+        _whyButton = default;
+        if (whyDetail is not null)
+        {
+            var why = new RectF(panel.X + 32f, panel.Bottom - 52f, 116f, 26f);
+            _whyButton = why;
+            c.FillRoundRect(why, 8f, _whyHover ? Color.Rgb(52, 76, 62) : Color.Rgb(30, 42, 36));
+            c.StrokeRoundRect(why, 8f, _whyHover ? GoldBright : Gold, 1f);
+            c.DrawText(
+                L.T(_whyVisible ? "app.ui.settlement.whyClose" : "app.ui.settlement.why"),
+                why,
+                _whyVisible || _whyHover ? GoldBright : Gold,
+                new TextStyle(13, Center: true));
+        }
 
         // 鼠标「下一局」按钮：不依赖键盘。
         _nextRoundButton = default;
@@ -383,6 +422,24 @@ public sealed class SettlementOverlay
                 new TextStyle(17, Bold: true, Center: true));
         }
 
+        if (_whyVisible && whyDetail is not null)
+        {
+            float textX = panel.X + 160f;
+            float textW = panel.W - 192f;
+            c.DrawText(
+                L.T("app.ui.settlement.whyLine1", ("total", whyDetail.TotalFu)),
+                new RectF(textX, panel.Bottom - 56f, textW, 22f),
+                TextColor,
+                new TextStyle(13, Center: false));
+            bool fixedPoints = whyDetail.Yaku.Any(y => y.Flag == SettlementYakuFlag.FixedPoints);
+            c.DrawText(
+                L.T(fixedPoints ? "app.ui.settlement.whyFixed" : "app.ui.settlement.whyLine2"),
+                new RectF(textX, panel.Bottom - 34f, textW, 22f),
+                Muted,
+                new TextStyle(13, Center: false));
+            return;
+        }
+
         c.DrawText(footer, new RectF(panel.X + 32f, panel.Bottom - 52f, panel.W - 64f, 28), Muted,
             new TextStyle(15, Center: true));
     }
@@ -393,7 +450,7 @@ public sealed class SettlementOverlay
 
     private static float MeasureWinnerHand(TableViewModel vm, SettlementDetail detail)
     {
-        var seat = SeatIndexMap.ByAbsolute(vm, detail.WinnerIndex);
+        var seat = vm.Seats.FirstOrDefault(s => s.Index == detail.WinnerIndex);
         int handCount = seat?.Hand.Count ?? 0;
         int rows = handCount == 0 ? 0 : (handCount + TilesPerRow - 1) / TilesPerRow;
         float h = HandHeaderH;
@@ -417,7 +474,7 @@ public sealed class SettlementOverlay
     /// </summary>
     private static void DrawWinnerHand(ICanvas c, TableViewModel vm, SettlementDetail detail, RectF zone)
     {
-        var seat = SeatIndexMap.ByAbsolute(vm, detail.WinnerIndex);
+        var seat = vm.Seats.FirstOrDefault(s => s.Index == detail.WinnerIndex);
         var hand = seat?.Hand ?? Array.Empty<TileView>();
         var melds = (seat?.Melds ?? Array.Empty<MeldView>()).Where(m => m.Tiles.Count > 0).ToList();
 
@@ -606,7 +663,7 @@ public sealed class SettlementOverlay
     private void DrawWinnerInfo(ICanvas c, RoundResult result, TableViewModel vm, SettlementDetail detail,
         RectF zone, bool matchOver)
     {
-        var seat = SeatIndexMap.ByAbsolute(vm, detail.WinnerIndex);
+        var seat = vm.Seats.FirstOrDefault(s => s.Index == detail.WinnerIndex);
         // 199 号规则：门风随庄轮转（庄家=东），所以显示按门风，而不是固定座次名。
         string who = SeatName(vm, detail.WinnerIndex);
         if (seat is { IsDealer: true })
@@ -899,14 +956,15 @@ public sealed class SettlementOverlay
         c.DrawText(L.T("app.ui.settlement.scoreChanges"), new RectF(x, y, width, 24), Muted, new TextStyle(14, Center: false));
         y += 26f;
 
-        for (int i = 0; i < result.Scores.Length; i++)
+        for (int i = 0; i < vm.Seats.Count && i < result.Scores.Length; i++)
         {
+            var seat = vm.Seats[i];
             int after = result.Scores[i];
             int before = result.ScoresBefore is { } scoresBefore && i < scoresBefore.Count
                 ? scoresBefore[i]
                 : after;
 
-            c.DrawText(SeatName(vm, i), new RectF(x, y, 100, 26), TextColor, new TextStyle(16, Center: false));
+            c.DrawText(SeatName(vm, seat.Index), new RectF(x, y, 100, 26), TextColor, new TextStyle(16, Center: false));
             c.DrawText(before.ToString(CultureInfo.InvariantCulture) + " → " +
                        after.ToString(CultureInfo.InvariantCulture),
                 new RectF(x + 104, y, 200, 26), TextColor, new TextStyle(16, Center: false));
@@ -955,7 +1013,7 @@ public sealed class SettlementOverlay
     /// <summary>显示名用门风（庄家=东），不用固定座次名。</summary>
     private static string SeatName(TableViewModel vm, int index)
     {
-        var seat = SeatIndexMap.ByAbsolute(vm, index);
+        var seat = vm.Seats.FirstOrDefault(s => s.Index == index);
         if (seat is null)
         {
             return L.T("app.ui.settlement.playerFallback", ("index", index));

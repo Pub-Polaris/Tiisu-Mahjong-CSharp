@@ -679,6 +679,13 @@ public sealed class TableScreen : Screen
 
         if (_snapshot().Phase is "round_end" or "match_over")
         {
+            // 「为什么和？」：只切换结算 footer 的解释，不影响下一家/下一局。
+            if (_settlement is { } whyResult && !_settlementHidden && _overlay.HitWhy(x, y))
+            {
+                _overlay.ToggleWhy();
+                return true;
+            }
+
             // 多人和牌：点右上角「下一家 ▶」翻到下一位的和牌详情。
             if (_settlement is { } settled && !_settlementHidden && _overlay.HitNextButton(x, y, settled))
             {
