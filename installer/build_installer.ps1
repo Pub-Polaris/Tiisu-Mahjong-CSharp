@@ -26,6 +26,8 @@ $netRoot = Split-Path -Parent $PSScriptRoot        # ...\NET
 $dist = Join-Path $netRoot 'dist'
 $pub = Join-Path $dist 'publish'
 $setup = Join-Path $dist 'TiisuMahjong-Setup.exe'
+$codenamePath = Join-Path $netRoot 'tools\codename.txt'
+$codename = if (Test-Path -LiteralPath $codenamePath) { ([IO.File]::ReadAllText($codenamePath, [Text.Encoding]::UTF8)).Trim() } else { '' }
 
 $nsisCandidates = @(
     'G:\Program Files (x86)\NSIS\makensis.exe',
@@ -65,8 +67,9 @@ if (-not (Test-Path $exe)) {
 }
 
 # version.json：替换式更新用它记录版本/更新时间
+$semanticVersion = if ($codename) { $codename } else { '0.1.0' }
 $version = @{
-    version   = '0.1.0'
+    version   = $semanticVersion
     buildTime = (Get-Date).ToString('s')
     app       = $AppExe
 } | ConvertTo-Json -Compress
@@ -81,7 +84,7 @@ Write-Host "   publish: $pub ($sizeMb MB, $files files)"
 # 版本标签：yymmdd-<shortcommit>（与 GitHub Release 标签同口径）
 $shortHash = (git -C $netRoot rev-parse --short HEAD 2>$null)
 if (-not $shortHash) { $shortHash = "local" }
-$versionTag = (Get-Date).ToString("yyMMdd") + "-" + $shortHash
+$versionTag = if ($codename) { $codename } else { (Get-Date).ToString("yyMMdd") + "-" + $shortHash }
 Write-Host "   version: $versionTag"
 
 Write-Host "== 4/4 makensis =="
