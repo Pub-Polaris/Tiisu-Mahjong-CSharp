@@ -9,6 +9,7 @@ using Xunit;
 
 namespace Tiisu.App.Tests;
 
+[Collection("Network")]
 public sealed class HostCommandTests
 {
     [Fact]
@@ -28,14 +29,30 @@ public sealed class HostCommandTests
 
             for (int i = 0; i < 3; i++)
             {
-                clients.Add(await PeerClient.ConnectAsync("127.0.0.1", "C" + i, "test", host.Port));
+                PeerClient? client = null;
+                Exception? lastError = null;
+                for (int attempt = 0; attempt < 3 && client is null; attempt++)
+                {
+                    try
+                    {
+                        client = await PeerClient.ConnectAsync("127.0.0.1", "C" + i, "test", host.Port);
+                    }
+                    catch (Exception ex)
+                    {
+                        lastError = ex;
+                        await Task.Delay(100 * (attempt + 1));
+                    }
+                }
+
+                if (client is null)
+                {
+                    throw new InvalidOperationException($"client {i} connect failed", lastError);
+                }
+
+                clients.Add(client);
             }
 
-            var deadline = DateTime.UtcNow.AddSeconds(3);
-            while (host.Lobby.Count < 4 && DateTime.UtcNow < deadline)
-            {
-                await Task.Delay(20);
-            }
+            await WaitUntilAsync(() => host.Lobby.Count >= 4, TimeSpan.FromSeconds(10), "lobby full");
 
             var latest = new SnapshotMessage?[clients.Count];
             for (int i = 0; i < clients.Count; i++)
@@ -45,11 +62,7 @@ public sealed class HostCommandTests
             }
 
             host.StartMatch(1);
-            var started = DateTime.UtcNow.AddSeconds(5);
-            while (DateTime.UtcNow < started && latest.All(s => s is null))
-            {
-                await Task.Delay(20);
-            }
+            await WaitUntilAsync(() => latest.All(s => s is not null), TimeSpan.FromSeconds(10), "first snapshots");
 
             Assert.All(latest, Assert.NotNull);
             Console.WriteLine($"host start phase={host.Phase} actions={host.LatestSnapshot.Actions} rev={host.LatestSnapshot.Revision}");
@@ -62,7 +75,8 @@ public sealed class HostCommandTests
 
             string? sentSeat = null;
             string debug = string.Empty;
-            for (int attempt = 0; attempt < 40 && sentSeat is null; attempt++)
+            var commandDeadline = DateTime.UtcNow.AddSeconds(10);
+            while (sentSeat is null && DateTime.UtcNow < commandDeadline)
             {
                 await Task.Delay(50);
                 var current = new List<string>();
@@ -107,7 +121,10 @@ public sealed class HostCommandTests
                     string hash = Hash(message.Snapshot);
                     long before = host.LatestSnapshot.Revision;
                     await clients[i].SendCommandAsync(command, message.Revision, index: 0, snapshotHash: hash);
-                    await Task.Delay(300);
+                    await WaitUntilAsync(
+                        () => host.LatestSnapshot.Revision > before || host.Phase != MatchPhase.HumanDiscard,
+                        TimeSpan.FromSeconds(5),
+                        "command applied");
                     Assert.True(!host.MatchCancelled, host.LastError ?? "cancelled");
                     Assert.True(host.LatestSnapshot.Revision > before || host.Phase != MatchPhase.HumanDiscard);
                     if (command == "discard")
@@ -131,6 +148,20 @@ public sealed class HostCommandTests
                 await client.DisposeAsync();
             }
             SynchronizationContext.SetSynchronizationContext(previousContext);
+        }
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition, TimeSpan timeout, string what)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (!condition())
+        {
+            if (DateTime.UtcNow >= deadline)
+            {
+                throw new TimeoutException($"{what} timed out after {timeout.TotalSeconds:0.#}s");
+            }
+
+            await Task.Delay(25);
         }
     }
 

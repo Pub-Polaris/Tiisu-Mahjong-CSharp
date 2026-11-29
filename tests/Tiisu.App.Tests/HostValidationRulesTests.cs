@@ -6,6 +6,7 @@ using Xunit;
 namespace Tiisu.App.Tests;
 
 /// <summary>Host 指令白名单的纯逻辑回归（不启动端口 / 引擎）。</summary>
+[Collection("Network")]
 public sealed class HostValidationRulesTests
 {
     private static bool Allowed(GameCommand command, HumanAction actions) =>

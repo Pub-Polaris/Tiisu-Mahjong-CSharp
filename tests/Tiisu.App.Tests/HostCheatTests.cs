@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Tiisu.App.Tests;
 
+[Collection("Network")]
 public sealed class HostCheatTests
 {
     [Fact]
