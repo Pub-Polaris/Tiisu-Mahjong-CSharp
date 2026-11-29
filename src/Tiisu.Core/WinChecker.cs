@@ -210,21 +210,52 @@ public sealed partial class WinChecker
 
         int meldCount = melds.Count;
         int need = 4 - meldCount;
-        bool special = meldCount == 0 && (IsSevenPairs(hand) || IsKokushi13(hand));
-        if (special || need < 0 || hand.Count != need * 3 + 2)
+        bool sevenPairs = meldCount == 0 && IsSevenPairs(hand);
+        if (meldCount == 0 && IsKokushi13(hand))
         {
             return CheckOne(hand, selfDraw, hasCalled, ankanCount, minkanCount, melds, winTile, context);
         }
 
-        var all = SplitStandardAll(hand);
-        if (all.Count <= 1)
+        if (need < 0 || hand.Count != need * 3 + 2)
         {
             return CheckOne(hand, selfDraw, hasCalled, ankanCount, minkanCount, melds, winTile, context);
         }
 
-        WinResult? best = null;
-        int bestFu = -1;
-        int bestCount = -1;
+        // 七对子现在可以叠标准形役（二同高/同高/断幺等）。
+        // 先单独算七对候选；四子七对、大七星、小于七/大于七等特殊形保持原有优先权，不参与复合。
+        WinResult? sevenOnly = null;
+        if (sevenPairs)
+        {
+            _forcedGroups = null;
+            sevenOnly = CheckOne(hand, selfDraw, hasCalled, ankanCount, minkanCount, melds, winTile, context);
+            if (!IsPlainSevenPairs(sevenOnly))
+            {
+                _forcedGroups = null;
+                return sevenOnly;
+            }
+        }
+
+        var all = sevenPairs
+            ? SplitStandard(hand) is var split && split.Success
+                ? new List<List<Group>> { split.Groups }
+                : new List<List<Group>>()
+            : SplitStandardAll(hand);
+        if (!sevenPairs && all.Count <= 1)
+        {
+            _forcedGroups = null;
+            return CheckOne(hand, selfDraw, hasCalled, ankanCount, minkanCount, melds, winTile, context);
+        }
+
+        if (all.Count == 0)
+        {
+            _forcedGroups = null;
+            return sevenOnly ?? CheckOne(hand, selfDraw, hasCalled, ankanCount, minkanCount, melds, winTile, context);
+        }
+
+        var sevenPairsYaku = sevenPairs ? FindYaku("seven_pairs") : null;
+        WinResult? best = sevenOnly;
+        int bestFu = sevenOnly is { Success: true } ? sevenOnly.TotalFu ?? 0 : -1;
+        int bestCount = sevenOnly is { Success: true } ? sevenOnly.ActiveYaku.Count : -1;
         foreach (var groups in all)
         {
             _forcedGroups = groups;
@@ -237,6 +268,11 @@ public sealed partial class WinChecker
             {
                 // 某种拆分下判役抛错：按「未成立」处理，但别吞掉 OOM（审计 P3-10）。
                 result = null;
+            }
+
+            if (sevenPairs && sevenOnly is not null)
+            {
+                result = AddSevenPairsToStandard(result, sevenPairsYaku);
             }
 
             if (result is { Success: true })
@@ -261,6 +297,44 @@ public sealed partial class WinChecker
 
         _forcedGroups = null;
         return best ?? CheckOne(hand, selfDraw, hasCalled, ankanCount, minkanCount, melds, winTile, context);
+    }
+
+    private static bool IsPlainSevenPairs(WinResult? result) =>
+        result is { Success: true, HandType: HandKind.SevenPairs }
+        && !result.SevenHonors
+        && result.ActiveYaku.Any(y => y.Id == "seven_pairs" || y.Name == "七对子")
+        && !result.ActiveYaku.Any(y => y.FixedPoints is not null);
+
+    /// <summary>
+    /// 七对子作为描述性役，叠到标准形结果上；标准形已完成同高/二同高、断幺等判定。
+    /// 特殊形（高役、固定点数、四子七对）不叠。
+    /// </summary>
+    private static WinResult? AddSevenPairsToStandard(WinResult? result, YakuDefinition? sevenPairs)
+    {
+        if (result is null || result.Reason == "not_formed"
+            || result.HandType == HandKind.HighYaku
+            || result.ActiveYaku.Any(y => y.FixedPoints is not null)
+            || result.ActiveYaku.Any(y => y.Id == "seven_pairs"))
+        {
+            return result;
+        }
+
+        int fu = sevenPairs?.Fu ?? 7;
+        var yaku = sevenPairs is null
+            ? new YakuResult { Name = "七对子", Fu = fu, Id = "seven_pairs" }
+            : YakuResult.Normal(sevenPairs);
+        var active = new List<YakuResult>(result.ActiveYaku) { yaku };
+        return new WinResult
+        {
+            Success = true,
+            Reason = null,
+            TotalFu = (result.TotalFu ?? 0) + fu,
+            ThresholdFu = result.ThresholdFu + fu,
+            HandType = HandKind.SevenPairs,
+            ActiveYaku = active,
+            SpecialPoints = result.SpecialPoints,
+            SevenHonors = result.SevenHonors,
+        };
     }
 
     private WinResult CheckOne(
@@ -330,7 +404,7 @@ public sealed partial class WinChecker
         HandKind? handKind = null;
         int baseFu = 0;
         List<Group>? groups = null;
-        if (meldCount == 0 && IsSevenPairs(fullHand))
+        if (meldCount == 0 && _forcedGroups is null && IsSevenPairs(fullHand))
         {
             handKind = HandKind.SevenPairs;
             baseFu = GetYakuFu("seven_pairs");

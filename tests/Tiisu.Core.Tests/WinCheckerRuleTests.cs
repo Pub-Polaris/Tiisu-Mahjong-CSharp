@@ -241,6 +241,19 @@ public sealed class WinCheckerRuleTests
     }
 
     [Fact]
+    public void 可复合_七对子与二同高及断幺九()
+    {
+        var r = Check("334455m 22p 445566s");
+        Assert.Equal(HandKind.SevenPairs, r.HandType);
+        Assert.True(Has(r, "七对子"), string.Join(",", r.ActiveYaku.Select(y => y.Name)));
+        Assert.True(Has(r, "二同高"), string.Join(",", r.ActiveYaku.Select(y => y.Name)));
+        Assert.False(Has(r, "同高"));
+        Assert.True(Has(r, "断幺九"));
+        Assert.Equal(7, Fu(r, "七对子"));
+        Assert.Equal(7, Fu(r, "二同高"));
+    }
+
+    [Fact]
     public void 可叠_七对子与断幺九及门前自摸都计()
     {
         var r = Check("223344m 556677p 88s", selfDraw: true);

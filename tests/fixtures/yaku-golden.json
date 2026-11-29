@@ -1672,14 +1672,20 @@
   "result": {
    "success": true,
    "reason": null,
-   "totalFu": 11,
+   "totalFu": 21,
    "handType": "seven_pairs",
    "specialPoints": null,
    "sevenHonors": false,
    "yaku": [
     {
+     "name": "二同高",
+     "fu": 7,
+     "id": "double_same_high",
+     "isBonus": false
+    },
+    {
      "name": "缺门",
-     "fu": 3,
+     "fu": 4,
      "id": "missing_suit",
      "isBonus": false
     },
@@ -1690,9 +1696,15 @@
      "isBonus": false
     },
     {
+     "name": "单钓",
+     "fu": 2,
+     "id": null,
+     "isBonus": true
+    },
+    {
      "name": "七对子",
      "fu": 7,
-     "id": null,
+     "id": "seven_pairs",
      "isBonus": false
     }
    ]
@@ -7066,7 +7078,7 @@
   "result": {
    "success": true,
    "reason": null,
-   "totalFu": 15,
+   "totalFu": 31,
    "handType": "seven_pairs",
    "specialPoints": null,
    "sevenHonors": false,
@@ -7078,15 +7090,39 @@
      "isBonus": false
     },
     {
+     "name": "二同高",
+     "fu": 7,
+     "id": "double_same_high",
+     "isBonus": false
+    },
+    {
      "name": "缺门",
-     "fu": 3,
+     "fu": 4,
      "id": "missing_suit",
      "isBonus": false
     },
     {
+     "name": "混全带幺",
+     "fu": 5,
+     "id": "mixed_fully_terminal",
+     "isBonus": false
+    },
+    {
+     "name": "同色双老少",
+     "fu": 2,
+     "id": "same_color_double_old_young",
+     "isBonus": false
+    },
+    {
+     "name": "筋和",
+     "fu": 1,
+     "id": null,
+     "isBonus": true
+    },
+    {
      "name": "七对子",
      "fu": 7,
-     "id": null,
+     "id": "seven_pairs",
      "isBonus": false
     }
    ]
