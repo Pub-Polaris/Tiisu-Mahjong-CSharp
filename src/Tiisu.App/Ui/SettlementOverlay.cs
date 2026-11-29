@@ -77,6 +77,15 @@ public sealed class SettlementOverlay
     public RectF NextRoundBounds => _nextRoundButton;
     private bool _nextRoundHover;
 
+    /// <summary>上一帧画出的「为什么和？」按钮矩形（命中测试 / 自检用）。</summary>
+    public RectF WhyButtonBounds => _whyButton;
+    private RectF _whyButton;
+    private bool _whyHover;
+
+    /// <summary>「为什么和？」解释是否展开。</summary>
+    public bool WhyVisible => _whyVisible;
+    private bool _whyVisible;
+
     private bool _nextHover;
 
     /// <summary>和牌者人数（0 = 流局；&gt;1 = 多家和牌）。</summary>
@@ -126,12 +135,24 @@ public sealed class SettlementOverlay
         }
 
         _index = ((_index + delta) % count + count) % count;
+        _whyVisible = false;
         return true;
     }
 
     /// <summary>点击「下一个」按钮 → 切到下一页。</summary>
     /// <summary>鼠标命中「下一局」按钮。</summary>
     public bool HitNextRound(float x, float y) => _nextRoundButton.W > 0f && _nextRoundButton.Contains(x, y);
+
+    /// <summary>鼠标命中「为什么和？」按钮。</summary>
+    public bool HitWhy(float x, float y) => _whyButton.W > 0f && _whyButton.Contains(x, y);
+
+    public void ToggleWhy() => _whyVisible = !_whyVisible;
+
+    public bool SetWhyPointer(float x, float y)
+    {
+        _whyHover = HitWhy(x, y);
+        return _whyHover;
+    }
 
     public bool SetNextRoundPointer(float x, float y)
     {
@@ -149,7 +170,8 @@ public sealed class SettlementOverlay
     public bool SetPointer(float x, float y, RoundResult result)
     {
         _nextHover = HitNextButton(x, y, result);
-        return _nextHover;
+        _whyHover = HitWhy(x, y);
+        return _nextHover || _whyHover;
     }
 
     private void Sync(RoundResult result)
@@ -158,6 +180,7 @@ public sealed class SettlementOverlay
         {
             _synced = result;
             _index = 0;
+            _whyVisible = false;
             _nextHover = false;
         }
 
@@ -272,7 +295,7 @@ public sealed class SettlementOverlay
             DrawWinnerInfo(c, result, vm, detail!, infoZone, matchOver);
         }
 
-        DrawFooter(c, details.Count, matchOver, panel);
+        DrawFooter(c, details.Count, matchOver, panel, simplified || flow || penaltyPage ? null : detail);
         c.Restore();
 
         // 命中矩形原本按设计坐标算出；整块放大过就换算回画布坐标，指针命中才对得上。
@@ -280,6 +303,7 @@ public sealed class SettlementOverlay
         {
             _nextButton = ToCanvas(_nextButton, scale, offsetX, offsetY);
             _nextRoundButton = ToCanvas(_nextRoundButton, scale, offsetX, offsetY);
+            _whyButton = ToCanvas(_whyButton, scale, offsetX, offsetY);
         }
     }
 
@@ -358,13 +382,27 @@ public sealed class SettlementOverlay
     }
 
     /// <summary>结算屏底部提示：翻页 / 下一局 / 回菜单。</summary>
-    private void DrawFooter(ICanvas c, int winnerCount, bool matchOver, RectF panel)
+    private void DrawFooter(ICanvas c, int winnerCount, bool matchOver, RectF panel, SettlementDetail? whyDetail)
     {
         string footer = matchOver
             ? L.T("app.ui.settlement.footer.matchOver")
             : winnerCount > 1
                 ? L.T("app.ui.settlement.footer.multi")
                 : L.T("app.ui.settlement.footer.single");
+
+        _whyButton = default;
+        if (whyDetail is not null)
+        {
+            var why = new RectF(panel.X + 32f, panel.Bottom - 52f, 116f, 26f);
+            _whyButton = why;
+            c.FillRoundRect(why, 8f, _whyHover ? Color.Rgb(52, 76, 62) : Color.Rgb(30, 42, 36));
+            c.StrokeRoundRect(why, 8f, _whyHover ? GoldBright : Gold, 1f);
+            c.DrawText(
+                L.T(_whyVisible ? "app.ui.settlement.whyClose" : "app.ui.settlement.why"),
+                why,
+                _whyVisible || _whyHover ? GoldBright : Gold,
+                new TextStyle(13, Center: true));
+        }
 
         // 鼠标「下一局」按钮：不依赖键盘。
         _nextRoundButton = default;
@@ -376,6 +414,24 @@ public sealed class SettlementOverlay
             c.StrokeRoundRect(button, 10f, _nextRoundHover ? GoldBright : Gold, 1.5f);
             c.DrawText(L.T("app.ui.settlement.nextRound"), button, _nextRoundHover ? GoldBright : Gold,
                 new TextStyle(17, Bold: true, Center: true));
+        }
+
+        if (_whyVisible && whyDetail is not null)
+        {
+            float textX = panel.X + 160f;
+            float textW = panel.W - 192f;
+            c.DrawText(
+                L.T("app.ui.settlement.whyLine1", ("total", whyDetail.TotalFu)),
+                new RectF(textX, panel.Bottom - 56f, textW, 22f),
+                TextColor,
+                new TextStyle(13, Center: false));
+            bool fixedPoints = whyDetail.Yaku.Any(y => y.Flag == SettlementYakuFlag.FixedPoints);
+            c.DrawText(
+                L.T(fixedPoints ? "app.ui.settlement.whyFixed" : "app.ui.settlement.whyLine2"),
+                new RectF(textX, panel.Bottom - 34f, textW, 22f),
+                Muted,
+                new TextStyle(13, Center: false));
+            return;
         }
 
         c.DrawText(footer, new RectF(panel.X + 32f, panel.Bottom - 52f, panel.W - 64f, 28), Muted,

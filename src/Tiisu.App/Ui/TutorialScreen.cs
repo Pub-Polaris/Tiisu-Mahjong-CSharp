@@ -6,7 +6,7 @@ using Color = Tiisu.App.Rendering.Color;
 
 namespace Tiisu.App.Ui;
 
-/// <summary>菜单「新手引导」：出牌 / 报听 / 和牌三步，最后一页可直接开一局。</summary>
+/// <summary>菜单「新手引导」：出牌 / 7赋起和 / 吃碰杠 / 报听 / 和牌五步，最后一页可直接开一局。</summary>
 public sealed class TutorialScreen : Screen
 {
     private static readonly (string Title, string[] Lines)[] Pages =
@@ -16,6 +16,18 @@ public sealed class TutorialScreen : Screen
             "app.ui.tutorial.page1.line1",
             "app.ui.tutorial.page1.line2",
             "app.ui.tutorial.page1.line3",
+        }),
+        ("app.ui.tutorial.page4.title", new[]
+        {
+            "app.ui.tutorial.page4.line1",
+            "app.ui.tutorial.page4.line2",
+            "app.ui.tutorial.page4.line3",
+        }),
+        ("app.ui.tutorial.page5.title", new[]
+        {
+            "app.ui.tutorial.page5.line1",
+            "app.ui.tutorial.page5.line2",
+            "app.ui.tutorial.page5.line3",
         }),
         ("app.ui.tutorial.page2.title", new[]
         {
@@ -43,6 +55,12 @@ public sealed class TutorialScreen : Screen
     private bool _nextHover;
     private bool _backHover;
     private bool _startHover;
+
+    /// <summary>当前页数（自检/测试用）。</summary>
+    internal int PageCount => Pages.Length;
+
+    /// <summary>当前页索引（0 基，自检/测试用）。</summary>
+    internal int CurrentPage => _page;
 
     public TutorialScreen(Action back, Action start, Action? openRules = null) : base("tutorial")
     {
@@ -88,6 +106,8 @@ public sealed class TutorialScreen : Screen
         {
             0 => L.T("app.ui.tutorial.tryRound"),
             1 => L.T("app.ui.tutorial.viewRules"),
+            2 => L.T("app.ui.tutorial.tryRound"),
+            3 => L.T("app.ui.tutorial.viewRules"),
             _ => L.T("app.ui.tutorial.startRound"),
         };
         DrawButton(c, _startButton, actionLabel, _startHover, true);
@@ -127,19 +147,23 @@ public sealed class TutorialScreen : Screen
 
         if (_startButton.Contains(x, y))
         {
-            if (_page == 1)
-            {
-                _openRules();
-            }
-            else
-            {
-                _start();
-            }
-
+            ActivateAction();
             return true;
         }
 
         return false;
+    }
+
+    private void ActivateAction()
+    {
+        if (_page is 1 or 3)
+        {
+            _openRules();
+        }
+        else
+        {
+            _start();
+        }
     }
 
     public override bool OnPointerMove(float x, float y)
@@ -176,7 +200,7 @@ public sealed class TutorialScreen : Screen
                 {
                     _openRules();
                 }
-                else
+                else if (_page == Pages.Length - 1)
                 {
                     _start();
                 }
