@@ -14,7 +14,7 @@
 
 ## 当前状态
 
-- 规则、判役、引擎与桌面玩法已可完整对局；全量测试 **307** 条。
+- 规则、判役、引擎与桌面玩法已可完整对局；全量测试 **main 420 / Polaris 448** 条。
 - 已支持：报听/错和/场供、鼠标「下一局」、新手引导、战绩统计、成就、牌谱回看、和牌/报听二次确认、报牌语音独立开关、大字号界面、中英日核心导航/对局动作/结算/规则/许可/Markdown 文档切换、全桌 AI 难度快捷入口、F11 全屏、规则速查、开源许可与参考鸣谢页。
 - UI 已嵌入文渊圆体子集（重命名为 `Tiisu Rounded SC`，遵守 OFL 保留字体名）。
 - 报牌语音不随包分发，首次使用时用本机 Windows SAPI 生成。
@@ -23,9 +23,9 @@
 ## 已实现
 
 **规则与引擎**
-- 判役：50 普通役 + 20 高役；`yaku-golden` 语料 0 差异
+- 判役：49 普通役 + 23 高役；`yaku-golden` 语料 0 差异
 - 引擎状态机：回放事件逐字段 0 差异（吃碰杠/抢杠/多家和/流局/连庄）
-- 计分：赋 → 阈值锚点 → 点数；庄家 1.5、本场 700/根、场赏 700×连庄、双和子、赐马
+- 计分：赋 → 阈值锚点 → 点数；庄家 1.5、本场 700/根、场赏 700×连庄、赐马
 - 七对特殊形：四子七对（固定 7000）；九莲副露降级清一色
 - 场供池：结算按 350 蓝筹取整，自摸余数进场供
 
@@ -87,7 +87,7 @@ NET\
 
 ```powershell
 dotnet build Tiisu.slnx     # 0 警告 0 错误
-dotnet test  Tiisu.slnx     # 270 条：Updater 7 / Core 62 / App 38 / Engine 163
+dotnet test  Tiisu.slnx     # main 420 / Polaris 448 条（含联机与网络集成）
 ```
 
 golden 语料在 `tests/fixtures/`（`yaku-golden*.json`、`engine-golden.json`、`ai-golden.json`）。
@@ -136,7 +136,7 @@ golden 语料在 `tests/fixtures/`（`yaku-golden*.json`、`engine-golden.json`�
 
 ## 版本号
 
-构建时自动从 git 取：`yymmdd-<短 hash>`（如 `261023-31f41c6`），工作区有未提交改动时追加 `+`。
+构建时从 `tools/codename.txt` 取版本代号（当前 **7.7.1**），再拼 git 日期与短 hash；工作区有未提交改动时追加 `+`。
 主菜单右下角显示版本与作者。
 
 ## 关于七子麻将（摘自 Main 仓 README）
