@@ -1536,8 +1536,17 @@ internal static class DevCommands
           System.IO.File.ReadAllText(Path.Combine(Tiisu.App.Program.AssetsDir, "docs",
               UiText.IsEnglish ? "en/REFERENCES.md" : UiText.IsJapanese ? "ja/REFERENCES.md" : "REFERENCES.md")),
           () => { }),
+        "table-actions" => CreateActionTable(atlas),
         _ => new TableScreen(atlas),
     };
+
+    private static TableViewModel? _actionDemo;
+
+    private static UiScreen CreateActionTable(TileAtlas? atlas)
+    {
+        _actionDemo ??= TableDemoModel.CreateWithActions();
+        return new TableScreen(() => _actionDemo, null, null, null, atlas);
+    }
 
     private static UiScreen CreateReplayDemoScreen()
     {
@@ -1583,6 +1592,55 @@ internal static class DevCommands
         };
 
         return new ReplayRound("replay-demo.jsonl", 1, 0, 0, headers, steps);
+    }
+
+    /// <summary>
+    /// 无窗口 UI 帧基线：复用同一个 SkiaCanvas 连续绘制同一屏幕，
+    /// 输出每帧耗时和 GC 分配量。命令：--perf-ui [menu|table|...] [frames]
+    /// </summary>
+    private static void PerfUi(string screenName, int frames)
+    {
+        using var atlas = new TileAtlas(Tiisu.App.Program.AssetsDir);
+        var screen = CreateScreen(screenName, atlas);
+        var info = new SKImageInfo((int)screen.CanvasWidth, (int)screen.CanvasHeight);
+        using var surface = SKSurface.Create(info);
+        var canvas = surface.Canvas;
+        canvas.Clear(SKColors.Black);
+
+        using var ctx = new SkiaCanvas(canvas, atlas);
+        const double dt = 1.0 / 60.0;
+        double t = 0.6;
+
+        // 预热：让字体、静态层、JIT 先稳定。
+        for (int i = 0; i < 8; i++)
+        {
+            t += dt;
+            screen.Update(dt);
+            screen.Draw(ctx, t);
+        }
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        var sw = Stopwatch.StartNew();
+        for (int i = 0; i < frames; i++)
+        {
+            t += dt;
+            screen.Update(dt);
+            screen.Draw(ctx, t);
+        }
+
+        sw.Stop();
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Console.WriteLine(string.Format(
+            CultureInfo.InvariantCulture,
+            "perf-ui screen={0} frames={1} {2:F3} ms/frame {3:F0} B/frame {4}x{5}",
+            screenName,
+            frames,
+            sw.Elapsed.TotalMilliseconds / frames,
+            allocated / (double)frames,
+            screen.CanvasWidth,
+            screen.CanvasHeight));
     }
 
     private static void RenderToPng(string path, double time, string screenName)
@@ -6139,6 +6197,17 @@ internal static class DevCommands
         if (args.Length >= 2 && args[0] == "--render-settings")
         {
             RenderSettingsToPng(args[1]);
+            return 0;
+        }
+
+        // UI 帧基线：--perf-ui [menu|table|...] [frames]
+        if (args.Length >= 1 && args[0] == "--perf-ui")
+        {
+            PerfUi(
+                args.Length >= 2 ? args[1] : "menu",
+                args.Length >= 3 && int.TryParse(args[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int frames)
+                    ? Math.Clamp(frames, 1, 3600)
+                    : 120);
             return 0;
         }
 

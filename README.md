@@ -136,7 +136,7 @@ golden 语料在 `tests/fixtures/`（`yaku-golden*.json`、`engine-golden.json`�
 
 ## 版本号
 
-构建时从 `tools/codename.txt` 取版本代号（当前 **7.7.7**），再拼 git 日期与短 hash；工作区有未提交改动时追加 `+`。
+构建时从 `tools/codename.txt` 取版本代号（当前 **8.0.0**），再拼 git 日期与短 hash；工作区有未提交改动时追加 `+`。
 主菜单右下角显示版本与作者。
 
 ## 关于七子麻将（摘自 Main 仓 README）

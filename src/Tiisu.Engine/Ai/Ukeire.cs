@@ -45,7 +45,7 @@ public static class Ukeire
         var now = current ?? Shanten.Calculate(hand, melds);
         var visible = CountVisible(hand, melds, allDiscards, opponentMelds);
 
-        var entries = new List<UkeireEntry>();
+        var entries = new List<UkeireEntry>(StandardKindCount);
         int total = 0;
 
         for (int i = 0; i < StandardKindCount; i++)
@@ -57,11 +57,7 @@ public static class Ukeire
             }
 
             var candidate = Tile.FromIndex(i);
-            var trial = new List<Tile>(hand.Count + 1);
-            trial.AddRange(hand);
-            trial.Add(candidate);
-
-            var after = Shanten.Calculate(trial, melds);
+            var after = Shanten.CalculateWithTile(hand, melds, candidate);
             if (after.Shanten < now.Shanten)
             {
                 entries.Add(new UkeireEntry(candidate, remaining, after));

@@ -68,6 +68,21 @@ public sealed class ShantenTests
     }
 
     [Fact]
+    public void CalculateWithTile_MatchesTemporaryList()
+    {
+        var hand = Tiles("123m456m789m11p23s");
+        var candidate = Tile.Parse("s5");
+        var trial = new List<Tile>(hand) { candidate };
+        var melds = Array.Empty<Meld>();
+
+        var expected = Shanten.Calculate(trial, melds);
+        var actual = Shanten.CalculateWithTile(hand, melds, candidate);
+
+        Assert.Equal(expected.Shanten, actual.Shanten);
+        Assert.Equal(expected.Kind, actual.Kind);
+    }
+
+    [Fact]
     public void Calculate_OpenHand_DisablesSevenPairsAndKokushi()
     {
         var closedKokushi = Shanten.Calculate(Tiles("19m19p19s1234567z"));

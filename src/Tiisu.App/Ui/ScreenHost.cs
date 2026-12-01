@@ -30,6 +30,7 @@ internal interface ICharRouter
 internal sealed class ScreenHostCore : IDisposable
 {
     private readonly TileAtlas? _atlas;
+    private SkiaCanvas? _canvas;
     private readonly GameSession _session;
     private readonly PlayerProfile _profile;
     private readonly PlayerProfileStore _profiles;
@@ -155,6 +156,8 @@ internal sealed class ScreenHostCore : IDisposable
         _steam.Shutdown();
         _frameTimer.Stop();
         _frameTimer.Dispose();
+        _canvas?.Dispose();
+        _canvas = null;
         _session.Dispose();
     }
 
@@ -440,28 +443,29 @@ internal sealed class ScreenHostCore : IDisposable
         canvas.Translate(_offsetX, _offsetY);
         canvas.Scale(_scale);
 
-        using (var ctx = new SkiaCanvas(canvas, _atlas) { TextScale = _current is TableScreen or MarkdownScreen ? 1f : _uiTextScale })
-        {
-            if (_previous is not null && _transition < 1)
-            {
-                // 两屏画布尺寸不同时直接切，避免旧屏按新尺寸被拉伸
-                bool sameSize = MathF.Abs(_previous.CanvasWidth - _canvasW) < 0.01f
-                                && MathF.Abs(_previous.CanvasHeight - _canvasH) < 0.01f;
-                if (sameSize)
-                {
-                    _previous.Draw(ctx, t);
-                    float k = (float)_transition;
-                    ctx.FillRect(new RectF(0, 0, _canvasW, _canvasH),
-                        Rendering.Color.Black.WithAlpha((byte)(255 * (1 - k))));
-                }
-            }
-            else
-            {
-                _previous = null;
-            }
+        var ctx = _canvas ??= new SkiaCanvas(canvas, _atlas);
+        ctx.Rebind(canvas);
+        ctx.TextScale = _current is TableScreen or MarkdownScreen ? 1f : _uiTextScale;
 
-            _current.Draw(ctx, t);
+        if (_previous is not null && _transition < 1)
+        {
+            // 两屏画布尺寸不同时直接切，避免旧屏按新尺寸被拉伸
+            bool sameSize = MathF.Abs(_previous.CanvasWidth - _canvasW) < 0.01f
+                            && MathF.Abs(_previous.CanvasHeight - _canvasH) < 0.01f;
+            if (sameSize)
+            {
+                _previous.Draw(ctx, t);
+                float k = (float)_transition;
+                ctx.FillRect(new RectF(0, 0, _canvasW, _canvasH),
+                    Rendering.Color.Black.WithAlpha((byte)(255 * (1 - k))));
+            }
         }
+        else
+        {
+            _previous = null;
+        }
+
+        _current.Draw(ctx, t);
 
         canvas.Restore();
     }

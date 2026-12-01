@@ -14,6 +14,10 @@ public sealed class SkiaCanvas : IImageCanvas, IDisposable
     private readonly SKPaint _fill = new() { IsAntialias = true };
     private readonly SKPaint _stroke = new() { IsAntialias = true, Style = SKPaintStyle.Stroke };
     private readonly SKPaint _image = new() { IsAntialias = true };
+    private readonly SKPaint _text = new() { IsAntialias = true };
+    private readonly SKPaint _textShadow = new() { IsAntialias = true, Color = new SKColor(0, 0, 0, 140) };
+    private readonly SKPaint _fillShadow = new() { IsAntialias = true };
+    private readonly Dictionary<float, SKMaskFilter> _blurFilters = new();
 
     // 每帧复用：字体按 (粗体, 字号) 缓存；透视矩阵只在相机参数变化时重建（P2-5）。
     private readonly Dictionary<(bool Bold, float Size, string Family), SKFont> _fonts = new();
@@ -285,16 +289,9 @@ public sealed class SkiaCanvas : IImageCanvas, IDisposable
     public void FillShadow(RectF r, float radius, float blur, Color c)
     {
         var rect = new SKRect(r.X, r.Y, r.Right, r.Bottom);
-        using var paint = new SKPaint { IsAntialias = true, Color = ToSk(c) };
-        if (blur > 0.01f)
-        {
-            using var mask = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, blur);
-            paint.MaskFilter = mask;
-            _canvas.DrawRoundRect(rect, radius, radius, paint);
-            return;
-        }
-
-        _canvas.DrawRoundRect(rect, radius, radius, paint);
+        _fillShadow.Color = ToSk(c);
+        _fillShadow.MaskFilter = blur > 0.01f ? GetBlurFilter(blur) : null;
+        _canvas.DrawRoundRect(rect, radius, radius, _fillShadow);
     }
 
     public void FillCircle(float cx, float cy, float radius, Color c)
@@ -309,12 +306,9 @@ public sealed class SkiaCanvas : IImageCanvas, IDisposable
     /// </summary>
     public void DrawText(string text, RectF box, Color c, TextStyle style)
     {
-        using var paint = new SKPaint
-        {
-            IsAntialias = true,
-            Color = ToSk(c),
-            MaskFilter = null,
-        };
+        _text.Color = ToSk(c);
+        _text.MaskFilter = null;
+        _text.Shader = null;
         var font = GetFont(style.Bold, BoostSize(style.Size) * Math.Clamp(TextScale, 0.8f, 1.5f), style.Family);
         var align = style.Right ? SKTextAlign.Right : style.Center ? SKTextAlign.Center : SKTextAlign.Left;
 
@@ -324,22 +318,28 @@ public sealed class SkiaCanvas : IImageCanvas, IDisposable
 
         if (RubyText.HasMarkup(text))
         {
-            DrawRubyText(text, box, style, paint, font, align, baseline);
+            DrawRubyText(text, box, style, _text, font, align, baseline);
             return;
         }
 
         if (style.Shadow)
         {
-            using var shadowPaint = new SKPaint
-            {
-                IsAntialias = true,
-                Color = new SKColor(0, 0, 0, 140),
-                MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.5f),
-            };
-            _canvas.DrawText(text, x + 1.5f, baseline + 1.5f, align, font, shadowPaint);
+            _textShadow.MaskFilter = GetBlurFilter(2.5f);
+            _canvas.DrawText(text, x + 1.5f, baseline + 1.5f, align, font, _textShadow);
         }
 
-        _canvas.DrawText(text, x, baseline, align, font, paint);
+        _canvas.DrawText(text, x, baseline, align, font, _text);
+    }
+
+    private SKMaskFilter GetBlurFilter(float blur)
+    {
+        if (!_blurFilters.TryGetValue(blur, out SKMaskFilter? filter))
+        {
+            filter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, blur);
+            _blurFilters[blur] = filter;
+        }
+
+        return filter;
     }
 
     private void DrawRubyText(string text, RectF box, TextStyle style, SKPaint paint,
@@ -352,16 +352,13 @@ public sealed class SkiaCanvas : IImageCanvas, IDisposable
             total += font.MeasureText(segment.Base);
         }
 
-        using var rubyFont = new SKFont(GetTypeface(style.Bold, style.Family),
-            BoostSize(style.Size) * Math.Clamp(TextScale, 0.8f, 1.5f) * 0.42f);
-        using SKPaint? shadowPaint = style.Shadow
-            ? new SKPaint
-            {
-                IsAntialias = true,
-                Color = new SKColor(0, 0, 0, 140),
-                MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.5f),
-            }
-            : null;
+        var rubyFont = GetFont(style.Bold,
+            BoostSize(style.Size) * Math.Clamp(TextScale, 0.8f, 1.5f) * 0.42f, style.Family);
+        bool shadow = style.Shadow;
+        if (shadow)
+        {
+            _textShadow.MaskFilter = GetBlurFilter(2.5f);
+        }
 
         float cursor = align == SKTextAlign.Right ? box.Right - total
             : align == SKTextAlign.Center ? box.CenterX - total / 2f
@@ -370,20 +367,20 @@ public sealed class SkiaCanvas : IImageCanvas, IDisposable
         foreach (var segment in segments)
         {
             float baseWidth = font.MeasureText(segment.Base);
-            if (shadowPaint is not null)
+            if (shadow)
             {
                 _canvas.DrawText(segment.Base, cursor + 1.5f, baseline + 1.5f,
-                    SKTextAlign.Left, font, shadowPaint);
+                    SKTextAlign.Left, font, _textShadow);
             }
             _canvas.DrawText(segment.Base, cursor, baseline, SKTextAlign.Left, font, paint);
             if (!string.IsNullOrEmpty(segment.Ruby))
             {
                 float rubyWidth = rubyFont.MeasureText(segment.Ruby);
                 float rubyX = cursor + (baseWidth - rubyWidth) / 2f;
-                if (shadowPaint is not null)
+                if (shadow)
                 {
                     _canvas.DrawText(segment.Ruby, rubyX + 1.5f, rubyBaseline + 1.5f,
-                        SKTextAlign.Left, rubyFont, shadowPaint);
+                        SKTextAlign.Left, rubyFont, _textShadow);
                 }
                 _canvas.DrawText(segment.Ruby, rubyX, rubyBaseline, SKTextAlign.Left, rubyFont, paint);
             }
@@ -397,7 +394,7 @@ public sealed class SkiaCanvas : IImageCanvas, IDisposable
 
     private float MeasureScaled(string text, TextStyle style)
     {
-        using var font = new SKFont(GetTypeface(style.Bold, style.Family), BoostSize(style.Size) * Math.Clamp(TextScale, 0.8f, 1.5f));
+        var font = GetFont(style.Bold, BoostSize(style.Size) * Math.Clamp(TextScale, 0.8f, 1.5f), style.Family);
         return font.MeasureText(text);
     }
 
@@ -491,10 +488,9 @@ public sealed class SkiaCanvas : IImageCanvas, IDisposable
         if (_atlas is { IsLoaded: true } atlas && atlas.Sheet is { } sheet
             && atlas.TryGetSource(tileId, out var src))
         {
-            using var paint = new SKPaint { IsAntialias = true };
-            paint.Color = SKColors.White.WithAlpha((byte)Math.Clamp(alpha * 255f, 0f, 255f));
+            _image.Color = SKColors.White.WithAlpha((byte)Math.Clamp(alpha * 255f, 0f, 255f));
             var d = new SKRect(dst.X, dst.Y, dst.Right, dst.Bottom);
-            _canvas.DrawImage(sheet, src, d, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear), paint);
+            _canvas.DrawImage(sheet, src, d, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear), _image);
         }
     }
 
@@ -502,8 +498,8 @@ public sealed class SkiaCanvas : IImageCanvas, IDisposable
     public void DrawImage(SKImage image, RectF dst)
     {
         var d = new SKRect(dst.X, dst.Y, dst.Right, dst.Bottom);
-        using var paint = new SKPaint { IsAntialias = true };
-        _canvas.DrawImage(image, d, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear), paint);
+        _image.Color = SKColors.White;
+        _canvas.DrawImage(image, d, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear), _image);
     }
 
     public void Dispose()
@@ -511,6 +507,15 @@ public sealed class SkiaCanvas : IImageCanvas, IDisposable
         _fill.Dispose();
         _stroke.Dispose();
         _image.Dispose();
+        _text.Dispose();
+        _textShadow.Dispose();
+        _fillShadow.Dispose();
+        foreach (SKMaskFilter filter in _blurFilters.Values)
+        {
+            filter.Dispose();
+        }
+
+        _blurFilters.Clear();
         foreach (SKFont font in _fonts.Values)
         {
             font.Dispose();

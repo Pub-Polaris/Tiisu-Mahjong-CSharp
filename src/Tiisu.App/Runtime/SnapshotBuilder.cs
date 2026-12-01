@@ -32,34 +32,35 @@ public static class SnapshotBuilder
     {
         ArgumentNullException.ThrowIfNull(engine);
 
-        var seats = new List<SeatView>(MahjongEngine.PlayerCount);
+        var seats = new SeatView[MahjongEngine.PlayerCount];
         for (int i = 0; i < MahjongEngine.PlayerCount; i++)
         {
             var player = engine.Players[i];
             bool self = player.IsHuman;
             bool reveal = engine.RevealHands || self;
 
-            var hand = new List<TileView>(player.Hand.Count);
+            var hand = reveal ? new TileView[player.Hand.Count] : Array.Empty<TileView>();
             if (reveal)
             {
-                foreach (var tile in player.Hand)
+                for (int h = 0; h < hand.Length; h++)
                 {
-                    hand.Add(new TileView(TileNotation.AtlasId(tile)));
+                    hand[h] = new TileView(TileNotation.AtlasId(player.Hand[h]));
                 }
             }
 
-            var melds = new List<MeldView>(player.Melds.Count);
+            var melds = new MeldView[player.Melds.Count];
             bool afterWin = phase is "round_end" or "match_over" || engine.RevealHands;
-            foreach (var meld in player.Melds)
+            for (int m = 0; m < melds.Length; m++)
             {
-                var tiles = new List<TileView>(meld.Tiles.Count);
-                foreach (var tile in meld.Tiles)
+                var meld = player.Melds[m];
+                var tiles = new TileView[meld.Tiles.Count];
+                for (int t = 0; t < tiles.Length; t++)
                 {
-                    tiles.Add(new TileView(TileNotation.AtlasId(tile)));
+                    tiles[t] = new TileView(TileNotation.AtlasId(meld.Tiles[t]));
                 }
 
                 bool ankan = meld.Type == MeldType.Ankan;
-                melds.Add(new MeldView
+                melds[m] = new MeldView
                 {
                     Type = meld.Type.Wire(),
                     Tiles = tiles,
@@ -68,13 +69,13 @@ public static class SnapshotBuilder
                     // 暗杠：对局中只翻第 2、4 张（索引 1、3）；结算态全部翻开。
                     RevealedTiles = ankan && !afterWin ? AnkanFaceUpIndices : null,
                     RevealedAfterWin = ankan && afterWin,
-                });
+                };
             }
 
-            var discards = new List<TileView>(player.Discards.Count);
-            foreach (var tile in player.Discards)
+            var discards = new TileView[player.Discards.Count];
+            for (int d = 0; d < discards.Length; d++)
             {
-                discards.Add(new TileView(TileNotation.AtlasId(tile)));
+                discards[d] = new TileView(TileNotation.AtlasId(player.Discards[d]));
             }
 
             TileView? lastDiscard = null;
@@ -87,7 +88,7 @@ public static class SnapshotBuilder
                 }
             }
 
-            seats.Add(new SeatView
+            seats[i] = new SeatView
             {
                 Index = i,
                 Name = player.Name,
@@ -106,7 +107,7 @@ public static class SnapshotBuilder
                 Melds = melds,
                 Discards = discards,
                 LastDiscard = lastDiscard,
-            });
+            };
         }
 
         bool revealHands = engine.RevealHands;

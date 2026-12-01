@@ -26,6 +26,12 @@ public sealed record ThreatInput(
     /// 不读取别家手牌。缺省时壁只按牌河 + 副露计。
     /// </summary>
     public IReadOnlyList<Tile>? SelfHand { get; init; }
+
+    /// <summary>预计算的 36 格可见张数；为 null 时现扫。</summary>
+    public int[]? VisibleCounts { get; init; }
+
+    /// <summary>预计算的 36 格「是否在任意牌河出现过」；为 null 时现扫。</summary>
+    public bool[]? RiverPresence { get; init; }
 }
 
 /// <summary>
@@ -52,8 +58,10 @@ public static class ThreatModel
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        int visible = CountVisible(tile, input);
-        if (IsInAnyRiver(tile, input.AllDiscards))
+        int visible = input.VisibleCounts is { Length: >= 36 } counts
+            ? counts[tile.Index]
+            : CountVisible(tile, input);
+        if (IsInAnyRiver(tile, input.AllDiscards, input.RiverPresence))
         {
             // 现物：任意一家牌河出现过 → 最低危险。不再叠加场况，避免「现物也危险」的自相矛盾。
             return GenbutsuDanger;
@@ -61,7 +69,7 @@ public static class ThreatModel
 
         double danger = BaseDanger(tile, visible);
 
-        if (IsSuji(tile, input.AllDiscards))
+        if (IsSuji(tile, input.AllDiscards, input.RiverPresence))
         {
             danger *= 0.5;
         }
@@ -128,32 +136,44 @@ public static class ThreatModel
     /// 筋：同花色相隔 3 的牌在任意牌河出现（如 2 万 / 8 万 之于 5 万）。
     /// 只做「相隔三」的近似，不额外推断对手手牌；中间张的完整安全逻辑留给后续迭代。
     /// </summary>
-    private static bool IsSuji(Tile tile, IReadOnlyList<IReadOnlyList<Tile>> rivers)
+    private static bool IsSuji(
+        Tile tile,
+        IReadOnlyList<IReadOnlyList<Tile>> rivers,
+        bool[]? riverPresence)
     {
         if (tile.IsHonor)
         {
             return false;
         }
 
-        return PartnerDiscarded(tile, tile.Num - 3, rivers)
-            || PartnerDiscarded(tile, tile.Num + 3, rivers);
+        return PartnerDiscarded(tile, tile.Num - 3, rivers, riverPresence)
+            || PartnerDiscarded(tile, tile.Num + 3, rivers, riverPresence);
     }
 
     private static bool PartnerDiscarded(
         Tile tile,
         int partnerNum,
-        IReadOnlyList<IReadOnlyList<Tile>> rivers)
+        IReadOnlyList<IReadOnlyList<Tile>> rivers,
+        bool[]? riverPresence)
     {
         if (partnerNum is < 1 or > 9)
         {
             return false;
         }
 
-        return IsInAnyRiver(new Tile(tile.Suit, partnerNum), rivers);
+        return IsInAnyRiver(new Tile(tile.Suit, partnerNum), rivers, riverPresence);
     }
 
-    private static bool IsInAnyRiver(Tile tile, IReadOnlyList<IReadOnlyList<Tile>> rivers)
+    private static bool IsInAnyRiver(
+        Tile tile,
+        IReadOnlyList<IReadOnlyList<Tile>> rivers,
+        bool[]? riverPresence)
     {
+        if (riverPresence is { Length: >= 36 })
+        {
+            return riverPresence[tile.Index];
+        }
+
         foreach (var river in rivers)
         {
             foreach (var discarded in river)

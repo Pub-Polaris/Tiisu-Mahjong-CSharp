@@ -81,7 +81,11 @@ public sealed class YakuData
         AllowTrailingCommas = true,
     };
 
-    public static YakuData LoadDefault()
+    public static YakuData LoadDefault() => Default.Value;
+
+    private static readonly Lazy<YakuData> Default = new(LoadDefaultCore);
+
+    private static YakuData LoadDefaultCore()
     {
         var assembly = typeof(YakuData).Assembly;
         const string resourceName = "Tiisu.Core.ike.json";

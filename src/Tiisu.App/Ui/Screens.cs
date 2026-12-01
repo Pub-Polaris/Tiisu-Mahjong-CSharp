@@ -73,15 +73,18 @@ public sealed class TableScreen : Screen
 
     private RectF WallButtonRect => new(CanvasWidth - 176, CanvasHeight - 108, 156, 48);
 
+    /// <summary>演示快照只建一次；渲染每帧反复取，不能每帧重建整套 SeatView。</summary>
+    private static readonly Lazy<TableViewModel> DemoSnapshot = new(() => TableDemoModel.Create(1));
+
     /// <summary>演示快照（<c>--render-table</c> / <c>--render-screen table</c> 用）。</summary>
     public TableScreen(TileAtlas? atlas)
-        : this(() => TableDemoModel.Create(1), null, null, null, atlas)
+        : this(() => DemoSnapshot.Value, null, null, null, atlas)
     {
     }
 
     /// <summary>演示快照 + 指定观感（<c>--render-25d</c> 用）。</summary>
     public TableScreen(TileAtlas? atlas, TableRenderStyle renderStyle)
-        : this(() => TableDemoModel.Create(1), null, null, null, atlas, renderStyle)
+        : this(() => DemoSnapshot.Value, null, null, null, atlas, renderStyle)
     {
     }
 

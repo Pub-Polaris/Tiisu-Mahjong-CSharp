@@ -276,6 +276,11 @@ public readonly record struct TableStaticKey(
 /// <summary>牌桌渲染：按 Yoga 算出的矩形绘制。</summary>
 public sealed class TableSceneSkia : ITableScene
 {
+    // 同一快照的 SeatView 在连续帧内不会变；副露槽位缓存按座位复用。
+    private static readonly MeldPlacementCacheSlot?[] MeldPlacements = new MeldPlacementCacheSlot?[4];
+
+    private readonly record struct MeldPlacementCacheSlot(SeatView Seat, MeldTilePlacement[] Placements);
+
     /// <summary>
     /// 观感。默认 <see cref="TableRenderStyle.Flat"/>（Light 牌身 + 真透视桌面）；
     /// 运行时由设置项 <c>tableRenderStyle</c> 注入，出图由 <c>--render-25d --variant</c> 指定。
@@ -814,10 +819,45 @@ public sealed class TableSceneSkia : ITableScene
     /// </summary>
     public static MeldTilePlacement[] MeldTilePlacements(TableLayoutSpec l, SeatView seat, int index)
     {
-        var melds = (seat.Melds ?? Array.Empty<MeldView>()).Where(m => m.Tiles is { Count: > 0 }).ToArray();
-        if (melds.Length == 0)
+        if (MeldPlacements[index] is { } cached && ReferenceEquals(cached.Seat, seat))
         {
-            return Array.Empty<MeldTilePlacement>();
+            return cached.Placements;
+        }
+
+        var source = seat.Melds;
+        if (source is null || source.Count == 0)
+        {
+            var empty = Array.Empty<MeldTilePlacement>();
+            MeldPlacements[index] = new MeldPlacementCacheSlot(seat, empty);
+            return empty;
+        }
+
+        int usable = 0;
+        int tileTotal = 0;
+        for (int i = 0; i < source.Count; i++)
+        {
+            if (source[i].Tiles.Count > 0)
+            {
+                usable++;
+                tileTotal += source[i].Tiles.Count;
+            }
+        }
+
+        if (usable == 0)
+        {
+            var empty = Array.Empty<MeldTilePlacement>();
+            MeldPlacements[index] = new MeldPlacementCacheSlot(seat, empty);
+            return empty;
+        }
+
+        var melds = new MeldView[usable];
+        int mi = 0;
+        for (int i = 0; i < source.Count; i++)
+        {
+            if (source[i].Tiles.Count > 0)
+            {
+                melds[mi++] = source[i];
+            }
         }
 
         var frame = l.HandRects[index];
@@ -842,34 +882,38 @@ public sealed class TableSceneSkia : ITableScene
         float blockDepth = rows * slotCross + (rows - 1) * l.MeldRowGap;
         float crossBase = (horizontal ? frame.CenterY : frame.CenterX) - blockDepth / 2f + slotCross / 2f;
 
-        var byRow = new List<MeldView>[rows];
-        for (int r = 0; r < rows; r++)
-        {
-            byRow[r] = new List<MeldView>();
-        }
-
+        var rowCounts = new int[rows];
         for (int g = 0; g < melds.Length; g++)
         {
-            byRow[Math.Min(g / perRow, rows - 1)].Add(melds[g]);
+            rowCounts[Math.Min(g / perRow, rows - 1)]++;
         }
 
-        var list = new List<MeldTilePlacement>();
+        var rowStarts = new int[rows];
+        for (int r = 1; r < rows; r++)
+        {
+            rowStarts[r] = rowStarts[r - 1] + rowCounts[r - 1];
+        }
+
+        var result = new MeldTilePlacement[tileTotal];
+        int ri = 0;
         for (int r = 0; r < rows; r++)
         {
-            var rowMelds = byRow[r];
-            if (rowMelds.Count == 0)
+            int rowCount = rowCounts[r];
+            if (rowCount == 0)
             {
                 continue;
             }
 
-            float rowLen = RowLength(rowMelds, l);
+            int rowStart = rowStarts[r];
+            float rowLen = RowLength(melds, rowStart, rowCount, l);
             float cross = crossBase + r * (slotCross + l.MeldRowGap);
             float cursor = rightDir > 0
                 ? start + total + l.HandMeldGap
                 : start - l.HandMeldGap - rowLen;
 
-            foreach (var m in rowMelds)
+            for (int g = rowStart; g < rowStart + rowCount; g++)
             {
+                var m = melds[g];
                 cursor += l.MeldPad;
                 for (int t = 0; t < m.Tiles.Count; t++)
                 {
@@ -877,7 +921,7 @@ public sealed class TableSceneSkia : ITableScene
                         ? new RectF(cursor, cross - slotCross / 2f, slotAlong, slotCross)
                         : new RectF(cross - slotCross / 2f, cursor, slotCross, slotAlong);
 
-                    list.Add(new MeldTilePlacement(slot, m, t));
+                    result[ri++] = new MeldTilePlacement(slot, m, t);
                     cursor += l.MeldW + l.MeldGap;
                 }
 
@@ -886,15 +930,17 @@ public sealed class TableSceneSkia : ITableScene
             }
         }
 
-        return list.ToArray();
+        MeldPlacements[index] = new MeldPlacementCacheSlot(seat, result);
+        return result;
     }
 
     /// <summary>一行副露组沿主轴的占长（与绘制同一套数）。</summary>
-    private static float RowLength(IReadOnlyList<MeldView> row, TableLayoutSpec l)
+    private static float RowLength(MeldView[] melds, int start, int count, TableLayoutSpec l)
     {
         float sum = 0f;
-        foreach (var m in row)
+        for (int i = start; i < start + count; i++)
         {
+            var m = melds[i];
             sum += l.MeldPad * 2f + m.Tiles.Count * l.MeldW
                    + (m.Tiles.Count - 1) * l.MeldGap + l.MeldGroupGap;
         }

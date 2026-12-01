@@ -167,7 +167,6 @@ public static class TieredAi
         AiTuning tuning)
     {
         var rivers = Rivers(ctx);
-        var threat = BuildThreatInput(ctx, rivers);
         var keepScores = ComputeKeepScores(ctx.Hand);
         var candidates = new List<AiCandidate>(ctx.Hand.Count);
 
@@ -176,18 +175,20 @@ public static class TieredAi
             && ctx.WallCount <= tuning.NormalDangerWallThreshold
             && Shanten.Calculate(ctx.Hand, ctx.Melds).Shanten >= tuning.NormalDangerShantenThreshold;
         bool useDanger = level is AiLevel.Hard or AiLevel.Shura || lateDefense;
+        ThreatInput? threat = useDanger ? BuildThreatInput(ctx, rivers) : null;
 
         // 4 对子以上：国标/日麻的常态是保对子冲七对（北极星 2026-11-02）。
-        int pairCount = ctx.Hand.GroupBy(t => t).Count(g => g.Count() >= 2);
+        int pairCount = CountPairs(ctx.Hand);
+        var remaining = new Tile[Math.Max(0, ctx.Hand.Count - 1)];
 
         for (int i = 0; i < ctx.Hand.Count; i++)
         {
-            var remaining = new List<Tile>(ctx.Hand.Count - 1);
+            int n = 0;
             for (int j = 0; j < ctx.Hand.Count; j++)
             {
                 if (j != i)
                 {
-                    remaining.Add(ctx.Hand[j]);
+                    remaining[n++] = ctx.Hand[j];
                 }
             }
 
@@ -196,7 +197,7 @@ public static class TieredAi
             int ukeire = 0;
             double expectedValue = 0;
             bool genbutsu = IsGenbutsu(ctx.Hand[i], rivers);
-            double danger = useDanger ? ThreatModel.Danger(ctx.Hand[i], threat) : 0.0;
+            double danger = useDanger ? ThreatModel.Danger(ctx.Hand[i], threat!) : 0.0;
 
             if (level != AiLevel.Simple)
             {
@@ -409,7 +410,56 @@ public static class TieredAi
             self)
         {
             SelfHand = ctx.Hand,
+            VisibleCounts = BuildVisibleCounts(rivers, allMelds, ctx.Hand),
+            RiverPresence = BuildRiverPresence(rivers),
         };
+    }
+
+    private static int[] BuildVisibleCounts(
+        IReadOnlyList<IReadOnlyList<Tile>> rivers,
+        IReadOnlyList<IReadOnlyList<Meld>> allMelds,
+        IReadOnlyList<Tile> selfHand)
+    {
+        var counts = new int[36];
+        foreach (var river in rivers)
+        {
+            foreach (var tile in river)
+            {
+                counts[tile.Index]++;
+            }
+        }
+
+        foreach (var melds in allMelds)
+        {
+            foreach (var meld in melds)
+            {
+                foreach (var tile in meld.Tiles)
+                {
+                    counts[tile.Index]++;
+                }
+            }
+        }
+
+        foreach (var tile in selfHand)
+        {
+            counts[tile.Index]++;
+        }
+
+        return counts;
+    }
+
+    private static bool[] BuildRiverPresence(IReadOnlyList<IReadOnlyList<Tile>> rivers)
+    {
+        var presence = new bool[36];
+        foreach (var river in rivers)
+        {
+            foreach (var tile in river)
+            {
+                presence[tile.Index] = true;
+            }
+        }
+
+        return presence;
     }
 
     private static bool IsGenbutsu(Tile tile, IReadOnlyList<IReadOnlyList<Tile>> rivers)
@@ -439,20 +489,39 @@ public static class TieredAi
     /// 孤张字牌(100) → 孤张幺九(85) → 孤张中张(60) → 嵌张(40) → 两面/边张(25) → 两面+嵌张(15) → 面子/对子(0)。
     /// 所有档位共用同一套优先级，保证 AI 先处理孤张，不会为了避危险拆已成形的面子。
     /// </summary>
-    private static double[] ComputeKeepScores(IReadOnlyList<Tile> hand)
+    private static int CountPairs(IReadOnlyList<Tile> hand)
     {
-        var counts = new Dictionary<Tile, int>();
+        var counts = new int[36];
         foreach (var tile in hand)
         {
-            counts.TryGetValue(tile, out int c);
-            counts[tile] = c + 1;
+            counts[tile.Index]++;
+        }
+
+        int pairs = 0;
+        foreach (int count in counts)
+        {
+            if (count >= 2)
+            {
+                pairs++;
+            }
+        }
+
+        return pairs;
+    }
+
+    private static double[] ComputeKeepScores(IReadOnlyList<Tile> hand)
+    {
+        var counts = new int[36];
+        foreach (var tile in hand)
+        {
+            counts[tile.Index]++;
         }
 
         var scores = new double[hand.Count];
         for (int i = 0; i < hand.Count; i++)
         {
             var tile = hand[i];
-            if (counts[tile] >= 2)
+            if (counts[tile.Index] >= 2)
             {
                 scores[i] = 0;   // 对子 / 刻子：最后才拆
                 continue;

@@ -1,3 +1,4 @@
+using System;
 using Tiisu.Localization;
 
 namespace Tiisu.Engine.Ai;
@@ -36,6 +37,18 @@ public static class Shanten
     private const int TileKindSlots = 36;
     private const int StandardKindCount = 34;
 
+    // 线程内复用计数缓冲：避免每次 Shanten 计算 new int[36]，
+    // 同时不用 Span 递归（JIT 对 int[] 的索引/递归更友好）。
+    [ThreadStatic]
+    private static int[]? _countsScratch;
+
+    private static int[] RentCounts()
+    {
+        int[] counts = _countsScratch ??= new int[TileKindSlots];
+        Array.Clear(counts);
+        return counts;
+    }
+
     /// <summary>
     /// 计算向听。
     /// </summary>
@@ -45,14 +58,64 @@ public static class Shanten
     public static ShantenResult Calculate(IReadOnlyList<Tile> hand, int meldCount = 0, int kanCount = 0)
     {
         ArgumentNullException.ThrowIfNull(hand);
-        if (meldCount is < 0 or > 4)
+        int[] counts = RentCounts();
+        FillCounts(hand, counts);
+        return CalculateFromCounts(counts, meldCount, kanCount);
+    }
+
+    /// <summary>无分配版本：给 MCTS 的 rollout 缓冲直接传 Span。</summary>
+    public static ShantenResult Calculate(ReadOnlySpan<Tile> hand, int meldCount = 0, int kanCount = 0)
+    {
+        int[] counts = RentCounts();
+        FillCounts(hand, counts);
+        return CalculateFromCounts(counts, meldCount, kanCount);
+    }
+
+    /// <summary>无分配版本：副露按列表传入。</summary>
+    public static ShantenResult Calculate(ReadOnlySpan<Tile> hand, IReadOnlyList<Meld> melds)
+    {
+        ArgumentNullException.ThrowIfNull(melds);
+        int kanCount = 0;
+        foreach (var meld in melds)
         {
-            throw new ArgumentOutOfRangeException(nameof(meldCount), L.T("engine.err.meldCountRange"));
+            if (meld.IsKong)
+            {
+                kanCount++;
+            }
         }
 
-        _ = kanCount;
+        return Calculate(hand, melds.Count, kanCount);
+    }
 
-        var counts = new int[TileKindSlots];
+    /// <summary>
+    /// 计算「手牌 + 一张候选牌」的向听，不构造临时 List。
+    /// Ukeire 的 34 种候选走这个重载，避免每次复制整手牌。
+    /// </summary>
+    public static ShantenResult CalculateWithTile(
+        IReadOnlyList<Tile> hand,
+        IReadOnlyList<Meld> melds,
+        Tile extra)
+    {
+        ArgumentNullException.ThrowIfNull(hand);
+        ArgumentNullException.ThrowIfNull(melds);
+
+        int kanCount = 0;
+        foreach (var meld in melds)
+        {
+            if (meld.IsKong)
+            {
+                kanCount++;
+            }
+        }
+
+        int[] counts = RentCounts();
+        FillCounts(hand, counts);
+        counts[extra.Index]++;
+        return CalculateFromCounts(counts, melds.Count, kanCount);
+    }
+
+    private static void FillCounts(IReadOnlyList<Tile> hand, int[] counts)
+    {
         foreach (var tile in hand)
         {
             if (tile.Index is >= 0 and < TileKindSlots)
@@ -60,6 +123,27 @@ public static class Shanten
                 counts[tile.Index]++;
             }
         }
+    }
+
+    private static void FillCounts(ReadOnlySpan<Tile> hand, int[] counts)
+    {
+        foreach (var tile in hand)
+        {
+            if (tile.Index is >= 0 and < TileKindSlots)
+            {
+                counts[tile.Index]++;
+            }
+        }
+    }
+
+    private static ShantenResult CalculateFromCounts(int[] counts, int meldCount, int kanCount)
+    {
+        if (meldCount is < 0 or > 4)
+        {
+            throw new ArgumentOutOfRangeException(nameof(meldCount), L.T("engine.err.meldCountRange"));
+        }
+
+        _ = kanCount;
 
         int standard = StandardShanten(counts, meldCount);
         int sevenPairs = meldCount == 0 ? SevenPairsShanten(counts) : int.MaxValue;
