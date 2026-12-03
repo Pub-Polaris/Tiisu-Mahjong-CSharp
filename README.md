@@ -20,6 +20,10 @@
 - 报牌语音不随包分发，首次使用时用本机 Windows SAPI 生成。
 - 自博弈 v4 策略权重已接入，但**仅作参考/实验**，不代表棋力结论。
 
+## 反馈
+
+不用截图，不用长文：[试玩反馈](https://github.com/Pub-Polaris/Tiisu-Mahjong-CSharp/issues/new?template=playtest-feedback.yml) 只有 3 个问题，2 分钟能填完。
+
 ## 已实现
 
 **规则与引擎**
