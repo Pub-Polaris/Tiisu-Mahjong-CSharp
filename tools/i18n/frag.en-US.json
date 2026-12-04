@@ -1078,6 +1078,7 @@
           "voice": "Voice callouts",
           "language": "Language",
           "textScale": "Large text UI",
+          "font": "UI font",
           "showMa": "Show rinshan tiles",
           "recordTiles": "Record tile log",
           "diceViewer": "Dice viewer (bottom-right)",

@@ -73,6 +73,10 @@ public sealed class Settings
     /// <summary>界面字号倍率：1.0 / 1.15 / 1.3（仅非牌桌页面）。</summary>
     public double UiTextScale { get; set; } = 1.0;
 
+    /// <summary>界面字体：wenyuan（文渊圆体）/ lxgw（霞鹜新晰黑＋）。</summary>
+    [JsonPropertyName("uiFont")]
+    public string UiFont { get; set; } = "wenyuan";
+
     /// <summary>UI 语言：zh-CN / en-US / ja-JP。</summary>
     public string Language { get; set; } = "zh-CN";
 
@@ -134,6 +138,7 @@ public sealed class Settings
             loaded.AiSeatLocks = NormalizeLocks(loaded.AiSeatLocks);
             loaded.AiStyle = (loaded.AiStyle ?? Tiisu.Engine.Ai.AiStyle.Default).Clamped();
             loaded.UiTextScale = Math.Clamp(loaded.UiTextScale, 1.0, 1.3);
+            loaded.UiFont = NormalizeUiFont(loaded.UiFont);
             loaded.Language = Tiisu.App.Ui.UiText.Normalize(loaded.Language);
             return loaded;
         }
@@ -189,6 +194,7 @@ public sealed class Settings
         SoundEnabled = other.SoundEnabled;
         VoiceEnabled = other.VoiceEnabled;
         UiTextScale = other.UiTextScale;
+        UiFont = NormalizeUiFont(other.UiFont);
         Language = other.Language;
         AiWeights = NormalizeWeights(other.AiWeights);
         AiSeatLocks = NormalizeLocks(other.AiSeatLocks);
@@ -206,6 +212,9 @@ public sealed class Settings
     }
 
     /// <summary>旧 settings.json 缺字段 / 字段非法时回退默认权重（30/45/20/5）。</summary>
+    private static string NormalizeUiFont(string? font) =>
+        string.Equals(font, "lxgw", StringComparison.OrdinalIgnoreCase) ? "lxgw" : "wenyuan";
+
     private static int[] NormalizeWeights(int[]? weights)
     {
         if (weights is null || weights.Length != 4)

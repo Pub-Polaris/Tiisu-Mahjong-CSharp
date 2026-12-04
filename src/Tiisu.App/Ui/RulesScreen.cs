@@ -33,8 +33,6 @@ public sealed class RulesScreen : Screen
         }),
     };
 
-    private const string Rounded = "Tiisu Rounded SC";
-
     private RectF _backButton;
 
     public RulesScreen(Action back) : base("rules")
@@ -48,9 +46,9 @@ public sealed class RulesScreen : Screen
             Color.Rgb(18, 26, 30), Color.Rgb(8, 12, 16));
 
         c.DrawText(L.T("app.ui.rules.title"), new RectF(0, 54, Width, 56),
-            Color.Rgb(242, 230, 190), new TextStyle(42, Bold: true, Center: true, Family: Rounded));
+            Color.Rgb(242, 230, 190), new TextStyle(42, Bold: true, Center: true));
         c.DrawText(L.T("app.ui.rules.subtitle"), new RectF(0, 108, Width, 26),
-            Color.Rgb(159, 180, 170), new TextStyle(16, Center: true, Family: Rounded));
+            Color.Rgb(159, 180, 170), new TextStyle(16, Center: true));
 
         float y = 136;
         const float lineH = 32f;
@@ -61,12 +59,12 @@ public sealed class RulesScreen : Screen
             c.FillRoundRect(box, 14, Color.Rgb(26, 38, 34));
             c.StrokeRoundRect(box, 14, Color.Rgb(96, 122, 108), 1.2f);
             c.DrawText(L.T(title), new RectF(box.X + 26, box.Y + 10, box.W - 52, 28),
-                Color.Rgb(242, 201, 76), new TextStyle(20, Bold: true, Center: false, Family: Rounded));
+                Color.Rgb(242, 201, 76), new TextStyle(20, Bold: true, Center: false));
             float ly = box.Y + 42;
             foreach (string line in lines)
             {
                 c.DrawText("· " + L.T(line), new RectF(box.X + 26, ly, box.W - 52, lineH),
-                    Color.Rgb(220, 228, 220), new TextStyle(16, Center: false, Family: Rounded));
+                    Color.Rgb(220, 228, 220), new TextStyle(16, Center: false));
                 ly += lineH;
             }
 
@@ -76,7 +74,7 @@ public sealed class RulesScreen : Screen
         _backButton = new RectF(Width / 2f - 90, Height - 80, 180, 44);
         c.FillRoundRect(_backButton, 10, Color.Rgb(40, 58, 48));
         c.StrokeRoundRect(_backButton, 10, Color.Rgb(214, 178, 92), 1.5f);
-        c.DrawText(L.T("app.ui.rules.back"), _backButton, Color.Rgb(242, 230, 190), new TextStyle(17, Bold: true, Center: true, Family: Rounded));
+        c.DrawText(L.T("app.ui.rules.back"), _backButton, Color.Rgb(242, 230, 190), new TextStyle(17, Bold: true, Center: true));
     }
 
     public override bool OnClick(float x, float y)

@@ -38,6 +38,7 @@ internal sealed class ScreenHostCore : IDisposable
     private Tiisu.Core.Ruleset _appliedRuleset;
     private readonly Settings _settings;
     private float _uiTextScale = 1f;
+    private string _uiFontFamily = SkiaCanvas.RoundedFamily;
     private readonly SoundEffects _sound = new();
     private readonly ISteamService _steam = new NullSteamService();
     private readonly SteamAchievementSync _steamAchievements;
@@ -99,6 +100,7 @@ internal sealed class ScreenHostCore : IDisposable
         _sound.SfxVolume = _settings.SfxVolume;
         _sound.VoiceEnabled = _settings.VoiceEnabled;
         _uiTextScale = (float)_settings.UiTextScale;
+        _uiFontFamily = ResolveFontFamily(_settings.UiFont);
         UiText.SetLanguage(_settings.Language);
         _session = new GameSession(_settings, dataDirectory: profile.Directory);
         _steamAchievements = new SteamAchievementSync(_steam, new SteamAchievementStore(profile.Directory));
@@ -347,6 +349,7 @@ internal sealed class ScreenHostCore : IDisposable
         _sound.SfxVolume = settings.SfxVolume;
         _sound.VoiceEnabled = settings.VoiceEnabled;
         _uiTextScale = (float)settings.UiTextScale;
+        _uiFontFamily = ResolveFontFamily(settings.UiFont);
         UiText.SetLanguage(settings.Language);
         if (languageChanged)
         {
@@ -373,6 +376,11 @@ internal sealed class ScreenHostCore : IDisposable
             SwitchTo(_menu);
         }
     }
+
+    private static string ResolveFontFamily(string? font) =>
+        string.Equals(font, "lxgw", StringComparison.OrdinalIgnoreCase)
+            ? SkiaCanvas.LxgwFamily
+            : SkiaCanvas.RoundedFamily;
 
     private void SwitchTo(Screen next)
     {
@@ -446,6 +454,8 @@ internal sealed class ScreenHostCore : IDisposable
         var ctx = _canvas ??= new SkiaCanvas(canvas, _atlas);
         ctx.Rebind(canvas);
         ctx.TextScale = _current is TableScreen or MarkdownScreen ? 1f : _uiTextScale;
+        ctx.FontFamily = _uiFontFamily;
+        SkiaCanvas.DefaultFontFamily = _uiFontFamily;
 
         if (_previous is not null && _transition < 1)
         {

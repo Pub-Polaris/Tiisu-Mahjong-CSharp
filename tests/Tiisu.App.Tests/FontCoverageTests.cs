@@ -6,11 +6,13 @@ namespace Tiisu.App.Tests;
 
 public sealed class FontCoverageTests
 {
-    [Fact]
-    public void EmbeddedFont_CoversVersionAndUiText()
+    [Theory]
+    [InlineData("WenYuanRoundedSCVF.ttf")]
+    [InlineData("LXGWNeoXiHeiPlus.ttf")]
+    public void EmbeddedFont_CoversVersionAndUiText(string fileName)
     {
-        string path = Path.Combine(AppContext.BaseDirectory, "Assets", "fonts", "TiisuRoundedSC-subset.ttf");
-        Assert.True(File.Exists(path), "字体子集未复制到输出目录：" + path);
+        string path = Path.Combine(AppContext.BaseDirectory, "Assets", "fonts", fileName);
+        Assert.True(File.Exists(path), "字体未复制到输出目录：" + path);
 
         using var typeface = SKTypeface.FromFile(path);
         Assert.NotNull(typeface);
@@ -26,6 +28,12 @@ public sealed class FontCoverageTests
             }
 
             Assert.True(font.ContainsGlyph(ch), "字体缺字：" + ch);
+        }
+
+        // GB18030-2022 级别 2 测试样本中出现的扩展区字符（公开回归样本）。
+        foreach (int cp in new[] { 0x2B4E7, 0x2CD02, 0x29F7E, 0x2B127, 0x2B806 })
+        {
+            Assert.True(font.ContainsGlyph(cp), $"字体缺字：U+{cp:X}");
         }
     }
 }

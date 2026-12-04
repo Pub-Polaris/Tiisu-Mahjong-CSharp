@@ -11,7 +11,7 @@
 | A2 | 第三方组件清单 | ✅ | 已补 HarfBuzzSharp、OpenTK/GLFW、NAudio.*、YogaSharp.Core 等到 `THIRD-PARTY-NOTICES.md` 与游戏内列表 |
 | A3 | 许可证全文随包分发 | ✅ | `LICENSE`、`NOTICE`、`Assets/licenses/*.txt` |
 | A4 | 游戏内可查看 | ✅ | 菜单「开源信息」→ 每页「查看本页许可全文」 |
-| A5 | 字体 OFL 保留字体名 | ✅ | 子集重命名为 `Tiisu Rounded SC`，版权与 OFL 声明保留 |
+| A5 | 字体许可证与字形声明 | ✅ | 文渊圆体完整字体（SIL OFL 1.1）；霞鹜新晰黑＋（IPA Font License 1.0）；未修改字形，许可证随包 |
 | A6 | BGM CC BY 4.0 署名 | ✅ | 菜单底部署名 + 许可页 Parisian 条目 |
 | A7 | 报牌语音不再分发 | ✅ | `Assets/voices` 已删除；本机 SAPI 生成到 `%LOCALAPPDATA%\TiisuMahjong\voices` |
 | A8 | 开发/测试依赖不随包 | ✅ | publish 已复核：无 xunit/testhost/coverlet/TestPlatform |

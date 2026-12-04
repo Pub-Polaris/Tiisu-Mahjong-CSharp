@@ -16,8 +16,10 @@ public sealed class LicensesScreen : Screen
 
     private static readonly Entry[] Entries =
     {
-        new("app.ui.licenses.name.tiisuRoundedScWenyuanSubset", "v1.110", "SIL OFL 1.1",
-            "app.ui.licenses.usage.tiisuRoundedScWenyuanSubset", "https://github.com/takushun-wu/WenYuanFonts"),
+        new("WenYuan Rounded SC", "v1.110", "SIL OFL 1.1",
+            "Full UI font; GB18030-2022 Level 1 repertoire, Level 2 base audit", "https://github.com/takushun-wu/WenYuanFonts"),
+        new("LXGW Neo XiHei Plus", "v1.309", "IPA Font License 1.0",
+            "Optional UI font; GB18030-2022 Level 1 repertoire", "https://github.com/lxgw/LxgwNeoXiHei"),
         new("app.ui.licenses.name.lietxiaMahjongGraphicTiles", "3e27580", "app.ui.licenses.license.lietxiaMahjongGraphicTiles",
             "app.ui.licenses.usage.lietxiaMahjongGraphicTiles", "https://github.com/lietxia/mahjong_graphic"),
         new("SkiaSharp", "4.153.1", "MIT",
@@ -348,6 +350,7 @@ public sealed class LicensesScreen : Screen
         string file = entry.Reference
             ? "REFERENCES.txt"
             : entry.Url.Contains("lietxia/mahjong_graphic", StringComparison.Ordinal) ? "TILES-LICENSE.txt"
+            : entry.Url.Contains("lxgw/LxgwNeoXiHei", StringComparison.OrdinalIgnoreCase) ? "LICENSE-LXGWNeoXiHei.md"
             : entry.License.Contains("OFL", StringComparison.Ordinal) ? "OFL-1.1.txt"
             : entry.License.Contains("Apache", StringComparison.Ordinal) ? "Apache-2.0.txt"
             : entry.License.Contains("CC BY", StringComparison.Ordinal) ? "CC-BY-4.0.txt"

@@ -1078,6 +1078,7 @@
           "voice": "読み上げ音声",
           "language": "言語 / Language",
           "textScale": "大きい文字UI",
+          "font": "UIフォント",
           "showMa": "嶺上表示牌を表示",
           "recordTiles": "牌譜ログを記録",
           "diceViewer": "賽子ビューア（右下ボタン）",
