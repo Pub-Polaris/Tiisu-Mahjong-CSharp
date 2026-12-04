@@ -134,7 +134,7 @@ golden 语料在 `tests/fixtures/`（`yaku-golden*.json`、`engine-golden.json`�
 
 代码采用 [Apache License 2.0](LICENSE)，并保留 [NOTICE](NOTICE)。旧版本仍按发布时的 MIT 许可证生效。
 
-- **派生版本**：允许 hard fork；分发修改版必须保留许可证/NOTICE、声明来源并换名，详见 [FORK_POLICY.md](FORK_POLICY.md) 与 [TRADEMARKS.md](TRADEMARKS.md)。
+- **派生版本**：允许 hard fork；分发修改版必须保留许可证/NOTICE、声明来源并换名，详见 [FORK_POLICY.md](FORK_POLICY.md) 与 [TRADEMARKS.md](TRADEMARKS.md)。派生版的闭源内容、引入其他许可证授权的内容所引发的其他问题，本仓库及持有者不负责；派生版本的支持与维护由派生版本的作者自行承担与负责。
 - **治理**：项目所有权、发布权与支持边界见 [GOVERNANCE.md](GOVERNANCE.md)、[SUPPORT.md](SUPPORT.md)。
 
 - **字体**：文渊圆体 v1.110 子集，SIL OFL 1.1；已重命名为 `Tiisu Rounded SC`，许可证随包。
