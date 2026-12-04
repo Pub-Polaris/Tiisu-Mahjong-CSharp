@@ -1476,6 +1476,7 @@
           "voice": "报牌语音",
           "language": "语言 / Language",
           "textScale": "大字号界面",
+          "font": "界面字体",
           "showMa": "显示岭上指示牌",
           "recordTiles": "记录牌谱（本地）",
           "diceViewer": "骰子查看器（右下角按钮）",

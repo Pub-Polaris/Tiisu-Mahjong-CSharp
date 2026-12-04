@@ -421,6 +421,7 @@ public sealed class SettingsScreen : Screen
         _rows.Add(new Row("app.ui.settings.row.language", LanguageName,
             () => _settings.Language != "zh-CN", _ => CycleLanguage()));
         _rows.Add(new Row("app.ui.settings.row.textScale", TextScaleName, () => _settings.UiTextScale > 1.01, _ => CycleTextScale()));
+        _rows.Add(new Row("app.ui.settings.row.font", FontName, () => _settings.UiFont == "lxgw", _ => CycleFont()));
         _rows.Add(new Row("app.ui.settings.row.showMa", () => OnOff(_settings.ShowMa), () => _settings.ShowMa, _ => Toggle(
             () => _settings.ShowMa,
             value => _settings.ShowMa = value)));
@@ -797,6 +798,14 @@ public sealed class SettingsScreen : Screen
             _ => "zh-CN",
         };
         UiText.SetLanguage(_settings.Language);
+        Save();
+    }
+
+    private string FontName() => _settings.UiFont == "lxgw" ? "霞鹜新晰黑＋" : "文渊圆体";
+
+    private void CycleFont()
+    {
+        _settings.UiFont = _settings.UiFont == "lxgw" ? "wenyuan" : "lxgw";
         Save();
     }
 

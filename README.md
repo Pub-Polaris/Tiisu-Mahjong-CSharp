@@ -16,7 +16,7 @@
 
 - 规则、判役、引擎与桌面玩法已可完整对局；全量测试 **main 422 / Polaris 450** 条。
 - 已支持：报听/错和/场供、鼠标「下一局」、新手引导、战绩统计、成就、牌谱回看、和牌/报听二次确认、报牌语音独立开关、大字号界面、中英日核心导航/对局动作/结算/规则/许可/Markdown 文档切换、全桌 AI 难度快捷入口、F11 全屏、规则速查、开源许可与参考鸣谢页。
-- UI 已嵌入文渊圆体子集（重命名为 `Tiisu Rounded SC`，遵守 OFL 保留字体名）。
+- UI 已嵌入文渊圆体完整字体（WenYuan Rounded SC），并提供霞鹜新晰黑＋可选字体。
 - 报牌语音不随包分发，首次使用时用本机 Windows SAPI 生成。
 - 自博弈 v4 策略权重已接入，但**仅作参考/实验**，不代表棋力结论。
 
@@ -137,7 +137,7 @@ golden 语料在 `tests/fixtures/`（`yaku-golden*.json`、`engine-golden.json`�
 - **派生版本**：允许 hard fork；分发修改版必须保留许可证/NOTICE、声明来源并换名，详见 [FORK_POLICY.md](FORK_POLICY.md) 与 [TRADEMARKS.md](TRADEMARKS.md)。派生版的闭源内容、引入其他许可证授权的内容所引发的其他问题，本仓库及持有者不负责；派生版本的支持与维护由派生版本的作者自行承担与负责。
 - **治理**：项目所有权、发布权与支持边界见 [GOVERNANCE.md](GOVERNANCE.md)、[SUPPORT.md](SUPPORT.md)。
 
-- **字体**：文渊圆体 v1.110 子集，SIL OFL 1.1；已重命名为 `Tiisu Rounded SC`，许可证随包。
+- **字体**：文渊圆体 v1.110 完整字体，SIL OFL 1.1；可选霞鹜新晰黑＋ v1.309，IPA Font License 1.0。许可证随包。
 - **BGM**：`Assets/bgm/lobby.wav` 为 Kevin MacLeod《Parisian》，
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，已作 -5 dB 调整；主菜单与许可页保留署名。
 - **牌面**：`Assets/tiles.png` 来源 [lietxia/mahjong_graphic](https://github.com/lietxia/mahjong_graphic)，
@@ -148,7 +148,7 @@ golden 语料在 `tests/fixtures/`（`yaku-golden*.json`、`engine-golden.json`�
 
 ## 版本号
 
-构建时从 `tools/codename.txt` 取版本代号（当前 **8.1.0**），再拼 git 日期与短 hash；工作区有未提交改动时追加 `+`。
+构建时从 `tools/codename.txt` 取版本代号（当前 **8.2.0**），再拼 git 日期与短 hash；工作区有未提交改动时追加 `+`。
 主菜单右下角显示版本与作者。
 
 ## 关于七子麻将（摘自 Main 仓 README）

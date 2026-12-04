@@ -9,7 +9,8 @@
 | `Assets/ui/ui-atlas.png` / `.json` | `Tiisu.DevTools --export-ui-atlas` | 本项目自有 | ✅ 生成器可复现 |
 | `Assets/sounds/*.wav` | `tools/Tiisu.AudioGen` 合成 | 本项目自有；`ASSET-HASHES.md` 可逐字节复现 | ✅ |
 | `Assets/bgm/lobby.wav` | Parisian · Kevin MacLeod | CC BY 4.0；仅音量调整；菜单与许可页署名 | ✅ |
-| `Assets/fonts/TiisuRoundedSC-subset.ttf` | 文渊圆体 v1.110 子集 | SIL OFL 1.1；重命名避开 OFL 保留字体名；许可证随包 | ✅ |
+| `Assets/fonts/WenYuanRoundedSCVF.ttf` | 文渊圆体 v1.110 完整可变字体 | SIL OFL 1.1；未修改字形；保留 OFL 声明 | ✅ |
+| `Assets/fonts/LXGWNeoXiHeiPlus.ttf` | 霞鹜新晰黑＋ v1.309 完整字体 | IPA Font License 1.0；未修改字形；许可证随包 | ✅ |
 | `Assets/layout/menu.json` | 本项目自有配置 | MIT | ✅ |
 | `Assets/licenses/*` | 官方许可文本 / 字体包 / 本项目说明 | 各自原文 | ✅ |
 | `ml/policy_weights_v4.json` | 本项目自博弈（100,000 局）+ 探索；`ml/train_policy_selfplay.py` 训练 | 项目自有，无外部训练数据 | ✅ |
