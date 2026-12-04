@@ -27,6 +27,8 @@
 - [试玩反馈](https://github.com/Pub-Polaris/Tiisu-Mahjong-CSharp/issues/new?template=playtest-feedback.yml)
 - [Bug 报告](https://github.com/Pub-Polaris/Tiisu-Mahjong-CSharp/issues/new?template=bug-report.yml)
 
+试玩反馈不用截图，不用长文，只有 3 个问题，2 分钟能填完。
+
 ## 已实现
 
 **规则与引擎**
