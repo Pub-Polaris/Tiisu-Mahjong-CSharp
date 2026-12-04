@@ -24,10 +24,11 @@ e15b2903fc4f02b219cb63e6e4c62e25b3f77d096dced84d062b8a35f61a2dde  sounds/win.wav
 f9c200fac374da23267d2c5b67ba2e880d97715659177be5a24690d11e334e2a  bgm/lobby.wav
 ```
 
-## 字体子集（由文渊圆体 v1.110 提取并重命名）
+## 字体（完整字体）
 
 ```
-228af07c7d2b8af6ff6e479a6f9a9eff109c7ba2bb55de401348b26c52fabedb  fonts/TiisuRoundedSC-subset.ttf
+00d2089b6c51b8e0ed0fb237b1a525d0b42acd1513bbca2433e40d277f70a631  fonts/WenYuanRoundedSCVF.ttf
+868d537bbe7ea83a35a249fca829729ead9337828e0c4709f29be2277c117243  fonts/LXGWNeoXiHeiPlus.ttf
 ```
 
 ## 重建与核对

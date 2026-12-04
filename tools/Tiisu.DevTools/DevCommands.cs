@@ -446,10 +446,10 @@ internal static class DevCommands
         string root = args.Length >= 2 && Directory.Exists(args[1])
             ? Path.GetFullPath(args[1])
             : Directory.GetCurrentDirectory();
-        string fontPath = Path.Combine(root, "src", "Tiisu.App", "Assets", "fonts", "TiisuRoundedSC-subset.ttf");
+        string fontPath = Path.Combine(root, "src", "Tiisu.App", "Assets", "fonts", "WenYuanRoundedSCVF.ttf");
         if (!File.Exists(fontPath))
         {
-            fontPath = Path.Combine(Tiisu.App.Program.AssetsDir, "fonts", "TiisuRoundedSC-subset.ttf");
+            fontPath = Path.Combine(Tiisu.App.Program.AssetsDir, "fonts", "WenYuanRoundedSCVF.ttf");
         }
 
         if (!File.Exists(fontPath))
@@ -558,7 +558,10 @@ internal static class DevCommands
             "Assets/licenses/TILES-LICENSE.txt",
             "Assets/licenses/Zlib.txt",
             "Assets/fonts/LICENSE-WenYuan.md",
-            "Assets/fonts/TiisuRoundedSC-subset.ttf",
+            "Assets/fonts/LICENSE-LXGWNeoXiHei.md",
+            "Assets/fonts/WenYuanRoundedSCVF.ttf",
+            "Assets/fonts/LXGWNeoXiHeiPlus.ttf",
+            "Assets/licenses/LICENSE-LXGWNeoXiHei.md",
             "Assets/tiles.png",
             "Assets/ml/policy_weights_v4.json",
         };
