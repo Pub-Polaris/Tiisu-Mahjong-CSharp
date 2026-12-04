@@ -1,3 +1,4 @@
+using System;
 using System.Diagnostics;
 using Tiisu.Engine.Random;
 
@@ -138,6 +139,7 @@ public static class MctsAi
 
         // 轮转而不是逐个跑满：时间预算被裁掉时，各候选拿到的样本数依然接近，
         // 不会出现「前两个候选跑完、后面的候选一次都没跑」的偏差。
+        var unseen = new int[StandardKindCount];
         for (int round = 0; round < perCandidate; round++)
         {
             if (Stopwatch.GetTimestamp() > deadline)
@@ -153,7 +155,6 @@ public static class MctsAi
                     break;
                 }
 
-                var unseen = new int[StandardKindCount];
                 Array.Copy(pool, unseen, StandardKindCount);
 
                 var result = RunRollout(
@@ -243,8 +244,15 @@ public static class MctsAi
         ArgumentNullException.ThrowIfNull(rng);
         tuning ??= AiTuning.Default;
 
-        var concealed = new List<Tile>(hand);
-        var current = Shanten.Calculate(concealed, melds);
+        int capacity = Math.Max(1, hand.Count + Math.Max(0, maxDraws));
+        Span<Tile> concealed = stackalloc Tile[capacity];
+        for (int i = 0; i < hand.Count; i++)
+        {
+            concealed[i] = hand[i];
+        }
+
+        int concealedCount = hand.Count;
+        var current = Shanten.Calculate(concealed[..concealedCount], melds);
         if (current.Shanten < 0)
         {
             return new MctsRolloutResult(true, true, 0);
@@ -265,24 +273,24 @@ public static class MctsAi
                 break;
             }
 
-            concealed.Add(drawn);
+            concealed[concealedCount++] = drawn;
             draws++;
 
-            if (Shanten.Calculate(concealed, melds).Shanten < 0)
+            if (Shanten.Calculate(concealed[..concealedCount], melds).Shanten < 0)
             {
                 return new MctsRolloutResult(true, true, draws);
             }
 
             // 孤立的中张数牌不可能改善标准形 / 七对子，也不是国士候选 ——
             // 直接打回去，向听不变（省掉一轮 14 次向听计算，rollout 是热点）。
-            if (IsUselessDraw(drawn, concealed))
+            if (IsUselessDraw(drawn, concealed[..concealedCount]))
             {
-                concealed.RemoveAt(concealed.Count - 1);
+                concealedCount--;
                 continue;
             }
 
-            DiscardRolloutTile(concealed, melds, threat, rng, tuning);
-            if (Shanten.Calculate(concealed, melds).Shanten <= 0)
+            concealedCount = DiscardRolloutTile(concealed, concealedCount, melds, threat, rng, tuning);
+            if (Shanten.Calculate(concealed[..concealedCount], melds).Shanten <= 0)
             {
                 tenpai = true;
             }
@@ -295,7 +303,7 @@ public static class MctsAi
     /// 摸到的牌是否「留着没有任何用」：中张数牌（2–8，不可能是国士候选），且与手里任何一张
     /// 都不构成对子 / 搭子。这种牌打回去时向听严格不变，等价于「向听下降优先」的最优解。
     /// </summary>
-    private static bool IsUselessDraw(Tile drawn, List<Tile> concealed)
+    private static bool IsUselessDraw(Tile drawn, ReadOnlySpan<Tile> concealed)
     {
         if (drawn.IsHonor || drawn.IsTerminal)
         {
@@ -303,7 +311,7 @@ public static class MctsAi
         }
 
         // 最后一张就是刚摸到的牌。
-        for (int i = 0; i < concealed.Count - 1; i++)
+        for (int i = 0; i < concealed.Length - 1; i++)
         {
             var other = concealed[i];
             if (other.Suit == drawn.Suit && Math.Abs(other.Num - drawn.Num) <= 2)
@@ -319,18 +327,17 @@ public static class MctsAi
     /// rollout 内的弃牌：「向听下降优先」+ 少量随机（<see cref="AiTuning.MctsRolloutBlunder"/>）。
     /// 同向听时优先打危险度低的牌。
     /// </summary>
-    private static void DiscardRolloutTile(
-        List<Tile> concealed,
+    private static int DiscardRolloutTile(
+        Span<Tile> concealed,
+        int count,
         IReadOnlyList<Meld> melds,
         ThreatInput threat,
         IRandomSource rng,
         AiTuning tuning)
     {
-        int count = concealed.Count;
         if (count <= 1)
         {
-            concealed.Clear();
-            return;
+            return 0;
         }
 
         if (rng.NextDouble() < tuning.MctsRolloutBlunder)
@@ -345,14 +352,14 @@ public static class MctsAi
                 pick = count - 1;
             }
 
-            concealed.RemoveAt(pick);
-            return;
+            RemoveAt(concealed, count, pick);
+            return count - 1;
         }
 
         int bestIndex = -1;
         int bestShanten = int.MaxValue;
         double bestDanger = double.MaxValue;
-        var seenKinds = new bool[36];
+        Span<bool> seenKinds = stackalloc bool[36];
 
         for (int i = 0; i < count; i++)
         {
@@ -365,9 +372,9 @@ public static class MctsAi
             seenKinds[tile.Index] = true;
 
             // 就地移除再复原，避免每次评估都新建列表（rollout 是热点）。
-            concealed.RemoveAt(i);
-            int shanten = Shanten.Calculate(concealed, melds).Shanten;
-            concealed.Insert(i, tile);
+            RemoveAt(concealed, count, i);
+            int shanten = Shanten.Calculate(concealed[..(count - 1)], melds).Shanten;
+            InsertAt(concealed, count - 1, i, tile);
 
             if (shanten > bestShanten)
             {
@@ -385,8 +392,29 @@ public static class MctsAi
 
         if (bestIndex >= 0)
         {
-            concealed.RemoveAt(bestIndex);
+            RemoveAt(concealed, count, bestIndex);
+            return count - 1;
         }
+
+        return count;
+    }
+
+    private static void RemoveAt(Span<Tile> tiles, int count, int index)
+    {
+        for (int i = index; i < count - 1; i++)
+        {
+            tiles[i] = tiles[i + 1];
+        }
+    }
+
+    private static void InsertAt(Span<Tile> tiles, int count, int index, Tile tile)
+    {
+        for (int i = count; i > index; i--)
+        {
+            tiles[i] = tiles[i - 1];
+        }
+
+        tiles[index] = tile;
     }
 
     // ─────────────────────────────────────────────────────────────

@@ -54,6 +54,9 @@ public sealed class ActionBar
         new(Color.Rgb(34, 40, 36), Color.Rgb(89, 99, 92), Color.Rgb(140, 148, 142));
 
     private readonly List<Button> _buttons = new();
+    private readonly List<(Kind Kind, string Label, int Option, bool Enabled)> _items = new();
+    private int _buildSignature;
+    private bool _built;
     private float _pointerX;
     private float _pointerY;
     private bool _hasPointer;
@@ -127,6 +130,14 @@ public sealed class ActionBar
     /// <summary>按快照重建按钮（每帧调用，纯计算）。</summary>
     public void Build(TableViewModel vm, TableLayoutSpec layout)
     {
+        int signature = BuildSignature(vm, layout);
+        if (_built && signature == _buildSignature)
+        {
+            return;
+        }
+
+        _built = true;
+        _buildSignature = signature;
         _buttons.Clear();
         if (vm.Phase is "round_end" or "match_over" or "idle")
         {
@@ -139,7 +150,8 @@ public sealed class ActionBar
             return;
         }
 
-        var items = new List<(Kind Kind, string Label, int Option, bool Enabled)>();
+        var items = _items;
+        items.Clear();
 
         if ((vm.Actions & HumanAction.Kan) != 0)
         {
@@ -215,6 +227,43 @@ public sealed class ActionBar
             _buttons.Add(new Button(kind, label, new RectF(x, y, bw, bh), option, enabled));
             x += bw + gap;
         }
+    }
+
+    private static int BuildSignature(TableViewModel vm, TableLayoutSpec layout)
+    {
+        var hash = new HashCode();
+        hash.Add(vm.Phase);
+        hash.Add((int)vm.Actions);
+        hash.Add(vm.IsCalled);
+        hash.Add(UiText.Language);
+        hash.Add(vm.Seats.Count);
+        if (vm.Seats.Count > 0)
+        {
+            hash.Add(vm.Seats[0].Hand.Count);
+            hash.Add(vm.Seats[0].IsCalled);
+        }
+
+        hash.Add(vm.ActionLabels.Count);
+        foreach (string label in vm.ActionLabels)
+        {
+            hash.Add(label);
+        }
+
+        var bar = layout.ActionBarRect;
+        hash.Add(bar.X);
+        hash.Add(bar.Y);
+        hash.Add(bar.W);
+        hash.Add(bar.H);
+        if (layout.HandRects.Length > 0)
+        {
+            var hand = layout.HandRects[0];
+            hash.Add(hand.X);
+            hash.Add(hand.Y);
+            hash.Add(hand.W);
+            hash.Add(hand.H);
+        }
+
+        return hash.ToHashCode();
     }
 
     public void Draw(ICanvas c, double time = 0)

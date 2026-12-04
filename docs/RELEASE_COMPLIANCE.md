@@ -7,15 +7,15 @@
 
 | # | 项 | 状态 | 证据 / 下一步 |
 |---|---|---|---|
-| A1 | 项目自身 MIT 许可证 | ✅ | `LICENSE` |
+| A1 | 项目自身 Apache-2.0 许可证 | ✅ | `LICENSE`、`NOTICE` |
 | A2 | 第三方组件清单 | ✅ | 已补 HarfBuzzSharp、OpenTK/GLFW、NAudio.*、YogaSharp.Core 等到 `THIRD-PARTY-NOTICES.md` 与游戏内列表 |
-| A3 | 许可证全文随包分发 | ✅ | `Assets/licenses/MIT.txt`、`Apache-2.0.txt`、`OFL-1.1.txt`、`CC-BY-4.0.txt`、`REFERENCES.txt` |
+| A3 | 许可证全文随包分发 | ✅ | `LICENSE`、`NOTICE`、`Assets/licenses/*.txt` |
 | A4 | 游戏内可查看 | ✅ | 菜单「开源信息」→ 每页「查看本页许可全文」 |
 | A5 | 字体 OFL 保留字体名 | ✅ | 子集重命名为 `Tiisu Rounded SC`，版权与 OFL 声明保留 |
 | A6 | BGM CC BY 4.0 署名 | ✅ | 菜单底部署名 + 许可页 Parisian 条目 |
 | A7 | 报牌语音不再分发 | ✅ | `Assets/voices` 已删除；本机 SAPI 生成到 `%LOCALAPPDATA%\TiisuMahjong\voices` |
 | A8 | 开发/测试依赖不随包 | ✅ | publish 已复核：无 xunit/testhost/coverlet/TestPlatform |
-| A9 | MIT 版权行完整 | ✅ | `MIT.txt` 已补 NAudio/OpenTK/HarfBuzzSharp/YogaSharp 等版权行；GLFW 单独 Zlib 文本 |
+| A9 | 第三方 MIT 版权行完整 | ✅ | `MIT.txt` 已补 NAudio/OpenTK/HarfBuzzSharp/YogaSharp 等版权行；GLFW 单独 Zlib 文本 |
 
 ## B. 素材与来源
 
@@ -64,7 +64,7 @@
 
 | # | 项 | 状态 | 证据 / 下一步 |
 |---|---|---|---|
-| E1 | 当前 GitHub 开放仓库 | ✅ | MIT + 第三方声明 + 许可全文齐全 |
+| E1 | 当前 GitHub 开放仓库 | ✅ | Apache-2.0 + 第三方声明 + 许可全文齐全 |
 | E2 | 中国大陆发行资质 | N/A | 已明确不做大陆公开分发/运营 |
 | E3 | 隐私政策 | ✅ | 当前无账号、无遥测、无联网收集；未来 Steam 若加统计/联网再补 |
 | E4 | 年龄/内容分级 | ⚠️ 未来 | Steam 全球发行时按内容问卷填写；麻将/赌博意象但无真钱 |
@@ -72,7 +72,7 @@
 
 ## F. 处理顺序
 
-1. 补齐传递依赖声明（A2）+ 完整 MIT 版权行（A9）
+1. 补齐传递依赖声明（A2）+ 第三方许可证全文（A9）
 2. 素材来源审计（B2/B3/C6）
 3. ML 权重来源（当前清单未列，见下）
 4. 发布产物复核：测试依赖、哈希、更新器（A8/D3/D6）

@@ -13,7 +13,11 @@ namespace Tiisu.Engine;
 /// <param name="Baselines">各档基础点（JS <c>points.baselines</c>，比档位多一项）。</param>
 public sealed record PointsConfig(int PerFu, IReadOnlyList<int> Thresholds, IReadOnlyList<int> Baselines)
 {
-    public static PointsConfig LoadDefault()
+    public static PointsConfig LoadDefault() => Default.Value;
+
+    private static readonly Lazy<PointsConfig> Default = new(LoadDefaultCore);
+
+    private static PointsConfig LoadDefaultCore()
     {
         var assembly = typeof(Tiisu.Core.YakuData).Assembly;
         using var stream = assembly.GetManifestResourceStream("Tiisu.Core.ike.json")
