@@ -64,7 +64,7 @@ public sealed class LicensesScreen : Screen
             "app.ui.licenses.usage.parisian", "https://incompetech.com/music/royalty-free/"),
         new("app.ui.licenses.name.audioVoiceAssets", "app.ui.licenses.version.audioVoiceAssets", "app.ui.licenses.license.audioVoiceAssets",
             "app.ui.licenses.usage.audioVoiceAssets", "—"),
-        new("app.ui.licenses.name.tiisuMahjongSource", "app.ui.licenses.version.tiisuMahjongSource", "MIT",
+        new("app.ui.licenses.name.tiisuMahjongSource", "app.ui.licenses.version.tiisuMahjongSource", "Apache-2.0",
             "app.ui.licenses.usage.tiisuMahjongSource", "https://github.com/Pub-Polaris/Tiisu-Mahjong-CSharp"),
         new("Alice in Cradle", "app.ui.licenses.version.aliceInCradle", "app.ui.licenses.license.aliceInCradle",
             "app.ui.licenses.usage.aliceInCradle", "—", true),

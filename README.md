@@ -20,6 +20,13 @@
 - 报牌语音不随包分发，首次使用时用本机 Windows SAPI 生成。
 - 自博弈 v4 策略权重已接入，但**仅作参考/实验**，不代表棋力结论。
 
+## 反馈
+
+试玩反馈与 Bug 报告走 GitHub Issues；派生版本问题不在官方上游处理。
+
+- [试玩反馈](https://github.com/Pub-Polaris/Tiisu-Mahjong-CSharp/issues/new?template=playtest-feedback.yml)
+- [Bug 报告](https://github.com/Pub-Polaris/Tiisu-Mahjong-CSharp/issues/new?template=bug-report.yml)
+
 ## 已实现
 
 **规则与引擎**
@@ -123,7 +130,10 @@ golden 语料在 `tests/fixtures/`（`yaku-golden*.json`、`engine-golden.json`�
 
 ## 授权
 
-代码采用 [MIT License](LICENSE)（与主仓 `Tiisu-Mahjong-main` 一致）。
+代码采用 [Apache License 2.0](LICENSE)，并保留 [NOTICE](NOTICE)。旧版本仍按发布时的 MIT 许可证生效。
+
+- **派生版本**：允许 hard fork；分发修改版必须保留许可证/NOTICE、声明来源并换名，详见 [FORK_POLICY.md](FORK_POLICY.md) 与 [TRADEMARKS.md](TRADEMARKS.md)。
+- **治理**：项目所有权、发布权与支持边界见 [GOVERNANCE.md](GOVERNANCE.md)、[SUPPORT.md](SUPPORT.md)。
 
 - **字体**：文渊圆体 v1.110 子集，SIL OFL 1.1；已重命名为 `Tiisu Rounded SC`，许可证随包。
 - **BGM**：`Assets/bgm/lobby.wav` 为 Kevin MacLeod《Parisian》，
@@ -136,7 +146,7 @@ golden 语料在 `tests/fixtures/`（`yaku-golden*.json`、`engine-golden.json`�
 
 ## 版本号
 
-构建时从 `tools/codename.txt` 取版本代号（当前 **8.0.0**），再拼 git 日期与短 hash；工作区有未提交改动时追加 `+`。
+构建时从 `tools/codename.txt` 取版本代号（当前 **8.1.0**），再拼 git 日期与短 hash；工作区有未提交改动时追加 `+`。
 主菜单右下角显示版本与作者。
 
 ## 关于七子麻将（摘自 Main 仓 README）

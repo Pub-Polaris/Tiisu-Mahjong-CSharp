@@ -1,6 +1,6 @@
 # 第三方素材与组件
 
-本仓代码采用 [MIT License](LICENSE)。以下内容不属于 MIT 授权范围，各自遵循其原始许可。
+本仓代码采用 [Apache License 2.0](LICENSE)，并保留 [NOTICE](NOTICE)。以下内容不属于 Apache 2.0 授权范围，各自遵循其原始许可。
 
 ## 音乐
 

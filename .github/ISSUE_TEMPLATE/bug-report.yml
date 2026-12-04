@@ -1,0 +1,52 @@
+name: Bug 报告
+description: 仅限官方仓库代码与官方构建；派生版问题请找派生版作者
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这是官方上游的 bug 跟踪入口。
+        派生版本、客户集成、部署环境和定制改动的问题，请找对应派生版作者或走付费支持。
+        请不要在公开 issue 中粘贴密钥、个人信息或可利用的安全细节。
+  - type: checkboxes
+    id: official
+    attributes:
+      label: 来源确认
+      options:
+        - label: 我使用的是本仓库官方代码或官方构建，不是派生版
+          required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本号
+      description: 主菜单右下角，例如 8.1.0 261204-xxxxxxx。
+      placeholder: 8.1.0 ...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 尽量给出“从启动到问题出现”的最短步骤。
+      placeholder: "1. 启动\n2. 选择一局\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: 日志、截图或其他信息（可空）
+      description: 请先删除个人信息与密钥；安全漏洞不要发公开 issue。
+    validations:
+      required: false
