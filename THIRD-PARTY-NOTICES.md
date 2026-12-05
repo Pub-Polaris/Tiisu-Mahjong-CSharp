@@ -49,8 +49,10 @@
 
 | 组件 | 版本 | 许可 | 用途 |
 |---|---|---|---|
-| [文渊圆体 WenYuan Rounded SC](https://github.com/takushun-wu/WenYuanFonts) | v1.110 | SIL OFL 1.1 | 界面圆体子集；重命名为 Tiisu Rounded SC（OFL 保留字体名） |
+| [文渊圆体 WenYuan Rounded SC](https://github.com/takushun-wu/WenYuanFonts) | v1.110 | SIL OFL 1.1 | 默认界面圆体；完整字体，URO + Ext-A 全覆盖 |
+| [霞鹜新晰黑＋ LXGW Neo XiHei Plus](https://github.com/lxgw/LxgwNeoXiHei) | v1.309 | IPA Font License 1.0 | 可选界面黑体；完整字体，URO + Ext-A 全覆盖 |
 
-- 文件：`src/Tiisu.App/Assets/fonts/TiisuRoundedSC-subset.ttf`（仅子集化规则页用字）
-- 许可证全文：`src/Tiisu.App/Assets/fonts/LICENSE-WenYuan.md`
-- 未修改字形，仅按应用文案做子集化；分发时保留本声明与许可证。
+- 文件：`src/Tiisu.App/Assets/fonts/WenYuanRoundedSCVF.ttf`、`src/Tiisu.App/Assets/fonts/LXGWNeoXiHeiPlus.ttf`
+- 许可证全文：`src/Tiisu.App/Assets/fonts/LICENSE-WenYuan.md`、`src/Tiisu.App/Assets/fonts/LICENSE-LXGWNeoXiHei.md`
+- 未修改字形；分发时保留本声明与各自许可证。
+- 覆盖口径：两款字体均覆盖 GB18030-2022 实现级别 1 的 URO + Ext-A 共 27,584 个汉字；级别 2 新增的 196 个字仍需用官方测试样本逐字复核后才能宣称完全合规。

@@ -30,5 +30,5 @@
 
 ## 字体
 
-- 使用文渊圆体 v1.110 的可变字体子集，按 OFL 保留字体名要求重命名为 `Tiisu Rounded SC`。
+- 使用文渊圆体 v1.110 完整可变字体，按 SIL OFL 1.1 分发；可选霞鹜新晰黑＋ v1.309，按 IPA Font License 1.0 分发。
 - 未修改字形，仅做字符子集与家族重命名；许可证见 `Assets/fonts/LICENSE-WenYuan.md`。

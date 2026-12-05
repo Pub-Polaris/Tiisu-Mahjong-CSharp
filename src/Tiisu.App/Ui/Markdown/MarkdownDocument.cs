@@ -20,10 +20,11 @@ public enum MarkdownInlineKind
 {
     Text,
     Code,
+    Link,
 }
 
-/// <summary>行内片段：普通文字或反引号代码 span。Code 片段保留原文，供牌型渲染识别。</summary>
-public sealed record MarkdownInline(MarkdownInlineKind Kind, string Text);
+/// <summary>行内片段：普通文字、反引号代码 span，或带 URL 的链接。</summary>
+public sealed record MarkdownInline(MarkdownInlineKind Kind, string Text, string? Url = null);
 
 public sealed record MarkdownBlock(
     MarkdownBlockKind Kind,
@@ -45,6 +46,7 @@ public static class MarkdownDocument
     private static readonly Regex Rule = new(@"^\s*([-*_])(\s*\1){2,}\s*$", RegexOptions.Compiled);
     private static readonly Regex TableSeparator = new(@"^\s*\|?[\s:|-]+\|[\s:|-]*$", RegexOptions.Compiled);
     private static readonly Regex CodeSpan = new(@"`([^`\n]+)`", RegexOptions.Compiled);
+    private static readonly Regex LinkSpan = new(@"\[([^\]\n]+)\]\(([^)\s]+)(?:\s+""[^""\n]*"")?\)", RegexOptions.Compiled);
 
     public static IReadOnlyList<MarkdownBlock> Parse(string? markdown)
     {
@@ -187,33 +189,54 @@ public static class MarkdownDocument
     {
         var result = new List<MarkdownInline>();
         int start = 0;
-        foreach (Match match in CodeSpan.Matches(text))
+        while (start < text.Length)
         {
-            if (match.Index > start)
+            Match? code = CodeSpan.Match(text, start);
+            Match? link = LinkSpan.Match(text, start);
+            Match? next = null;
+            if (code.Success && (!link.Success || code.Index <= link.Index))
             {
-                string before = Inline(text[start..match.Index]);
-                if (before.Length > 0)
+                next = code;
+            }
+            else if (link.Success)
+            {
+                next = link;
+            }
+
+            if (next is null)
+            {
+                AddText(text[start..]);
+                break;
+            }
+
+            if (next.Index > start)
+            {
+                AddText(text[start..next.Index]);
+            }
+
+            if (next == code)
+            {
+                string codeText = code!.Groups[1].Value.Trim();
+                if (codeText.Length > 0)
                 {
-                    result.Add(new MarkdownInline(MarkdownInlineKind.Text, before));
+                    result.Add(new MarkdownInline(MarkdownInlineKind.Code, codeText));
+                }
+            }
+            else
+            {
+                string label = Inline(next.Groups[1].Value);
+                string url = next.Groups[2].Value.Trim().Trim('<', '>');
+                if (label.Length > 0 && url.Length > 0)
+                {
+                    result.Add(new MarkdownInline(MarkdownInlineKind.Link, label, url));
+                }
+                else if (label.Length > 0)
+                {
+                    result.Add(new MarkdownInline(MarkdownInlineKind.Text, label));
                 }
             }
 
-            string code = match.Groups[1].Value.Trim();
-            if (code.Length > 0)
-            {
-                result.Add(new MarkdownInline(MarkdownInlineKind.Code, code));
-            }
-
-            start = match.Index + match.Length;
-        }
-
-        if (start < text.Length)
-        {
-            string after = Inline(text[start..]);
-            if (after.Length > 0)
-            {
-                result.Add(new MarkdownInline(MarkdownInlineKind.Text, after));
-            }
+            start = next.Index + next.Length;
         }
 
         if (result.Count == 0)
@@ -226,6 +249,15 @@ public static class MarkdownDocument
         }
 
         return result;
+
+        void AddText(string raw)
+        {
+            string plain = Inline(raw);
+            if (plain.Length > 0)
+            {
+                result.Add(new MarkdownInline(MarkdownInlineKind.Text, plain));
+            }
+        }
     }
 
     private static string ParseRow(string line)

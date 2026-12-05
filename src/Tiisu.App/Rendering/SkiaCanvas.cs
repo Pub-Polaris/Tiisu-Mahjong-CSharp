@@ -409,13 +409,21 @@ public sealed class SkiaCanvas : IImageCanvas, IDisposable
     private static float BoostSize(float size) => size < 16f ? size + 2f : size < 24f ? size + 3f : size + 4f;
 
     private const string SystemFamily = "Microsoft YaHei";
-    private const string DefaultFamily = "Tiisu Rounded SC";
-    private const string RoundedFamily = "Tiisu Rounded SC";
+    private const string DefaultFamily = "WenYuan Rounded SC VF";
+    public const string RoundedFamily = "WenYuan Rounded SC VF";
+    public const string LxgwFamily = "LXGW Neo XiHei Plus";
     private static SKTypeface? _roundedBase;
+    private static SKTypeface? _lxgwBase;
+
+    /// <summary>静态 Measure 使用的字体族；ScreenHost 在绘制/测量前同步。</summary>
+    public static string DefaultFontFamily { get; set; } = DefaultFamily;
+
+    /// <summary>当前界面字体族；null/空表示默认文渊圆体。</summary>
+    public string FontFamily { get; set; } = DefaultFamily;
 
     private static SKTypeface GetTypeface(bool bold, string? family = null)
     {
-        string fam = string.IsNullOrWhiteSpace(family) ? DefaultFamily : family;
+        string fam = string.IsNullOrWhiteSpace(family) ? DefaultFontFamily : family;
         var key = (fam, bold);
         if (Typefaces.TryGetValue(key, out var tf) && tf is not null)
         {
@@ -424,7 +432,15 @@ public sealed class SkiaCanvas : IImageCanvas, IDisposable
 
         if (fam == RoundedFamily)
         {
-            tf = LoadRounded(bold);
+            tf = LoadWenYuan(bold);
+            if (tf is null)
+            {
+                fam = SystemFamily;
+            }
+        }
+        else if (fam == LxgwFamily)
+        {
+            tf = LoadLxgw(bold);
             if (tf is null)
             {
                 fam = SystemFamily;
@@ -440,13 +456,13 @@ public sealed class SkiaCanvas : IImageCanvas, IDisposable
         return tf;
     }
 
-    /// <summary>嵌入的文渊圆体可变字重：wght 400/700，失败回退系统字体。</summary>
-    private static SKTypeface? LoadRounded(bool bold)
+    /// <summary>完整文渊圆体：v1.110 的 30,645 个汉字，覆盖 GB18030-2022 级别 1 字表及级别 2 基础字。</summary>
+    private static SKTypeface? LoadWenYuan(bool bold)
     {
         try
         {
             _roundedBase ??= SKTypeface.FromFile(Path.Combine(
-                AppContext.BaseDirectory, "Assets", "fonts", "TiisuRoundedSC-subset.ttf"));
+                AppContext.BaseDirectory, "Assets", "fonts", "WenYuanRoundedSCVF.ttf"));
             if (_roundedBase is null)
             {
                 return null;
@@ -467,17 +483,37 @@ public sealed class SkiaCanvas : IImageCanvas, IDisposable
         }
     }
 
+    /// <summary>可选黑体：霞鹜新晰黑＋，单字重文件；粗体用 Skia 合成加粗。</summary>
+    private static SKTypeface? LoadLxgw(bool bold)
+    {
+        _ = bold;
+        try
+        {
+            _lxgwBase ??= SKTypeface.FromFile(Path.Combine(
+                AppContext.BaseDirectory, "Assets", "fonts", "LXGWNeoXiHeiPlus.ttf"));
+            return _lxgwBase;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     /// <summary>字体按 (粗体, 字号, 字体族) 缓存，每帧不再 new SKFont（P2-5）。</summary>
     private SKFont GetFont(bool bold, float size, string? family = null)
     {
-        string fam = string.IsNullOrWhiteSpace(family) ? DefaultFamily : family;
+        string fam = string.IsNullOrWhiteSpace(family) ? FontFamily : family;
         var key = (bold, size, fam);
         if (_fonts.TryGetValue(key, out SKFont? font))
         {
             return font;
         }
 
-        font = new SKFont(GetTypeface(bold, family), size);
+        font = new SKFont(GetTypeface(bold, fam), size);
+        if (bold && fam == LxgwFamily)
+        {
+            font.Embolden = true;
+        }
         _fonts[key] = font;
         return font;
     }

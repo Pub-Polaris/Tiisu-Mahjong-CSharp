@@ -75,7 +75,7 @@ dotnet run --project tools/Tiisu.DevTools -- --render-roundend artifacts/steam/s
 
 ## 5. 合规
 
-- 字体：文渊圆体子集，SIL OFL 1.1，已重命名 `Tiisu Rounded SC`
+- 字体：文渊圆体完整字体，SIL OFL 1.1；可选霞鹜新晰黑＋，IPA Font License 1.0
 - 牌面：`lietxia/mahjong_graphic`，许可见游戏内「开源信息」
 - 音乐：Parisian · Kevin MacLeod · CC BY 4.0，署名保留
 - 语音：本机 Windows SAPI 生成，不随包分发
