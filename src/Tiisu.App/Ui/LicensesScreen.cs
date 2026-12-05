@@ -92,6 +92,7 @@ public sealed class LicensesScreen : Screen
     private RectF _backButton;
     private RectF _textButton;
     private RectF _docsButton;
+    private RectF _urlHit;
     private bool _prevHover;
     private bool _nextHover;
     private bool _backHover;
@@ -155,10 +156,19 @@ public sealed class LicensesScreen : Screen
             ? new[] { L.T("app.ui.licenses.referenceNote") }.Concat(lines).ToArray()
             : lines;
         float ly = box.Y + 42;
-        foreach (string line in body)
+        _urlHit = default;
+        for (int i = 0; i < body.Length; i++)
         {
-            c.DrawText("· " + line, new RectF(box.X + 26, ly, box.W - 52, lineH),
-                Color.Rgb(220, 228, 220), new TextStyle(16, Center: false));
+            bool isUrlLine = i == body.Length - 1
+                && ExternalLinks.IsAllowed(entry.Url, out _);
+            c.DrawText("· " + body[i], new RectF(box.X + 26, ly, box.W - 52, lineH),
+                isUrlLine ? Color.Rgb(242, 201, 76) : Color.Rgb(220, 228, 220),
+                new TextStyle(16, Center: false));
+            if (isUrlLine)
+            {
+                _urlHit = new RectF(box.X + 26, ly, box.W - 52, lineH);
+            }
+
             ly += lineH;
         }
 
@@ -257,6 +267,11 @@ public sealed class LicensesScreen : Screen
             return true;
         }
 
+        if (_urlHit.Contains(x, y) && ExternalLinks.TryOpen(Entries[_page].Url))
+        {
+            return true;
+        }
+
         if (_docsButton.Contains(x, y) && _openMarkdown is not null)
         {
             _openMarkdown("REFERENCES.md");
@@ -296,7 +311,8 @@ public sealed class LicensesScreen : Screen
         _backHover = _backButton.Contains(x, y);
         _textHover = !_textMode && _textButton.Contains(x, y);
         _docsHover = !_textMode && _docsButton.Contains(x, y);
-        return _prevHover || _nextHover || _backHover || _textHover || _docsHover;
+        return _prevHover || _nextHover || _backHover || _textHover || _docsHover
+            || (!_textMode && _urlHit.Contains(x, y));
     }
 
     private bool IsLinkAt(float x, float y) =>
