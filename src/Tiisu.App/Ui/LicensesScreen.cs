@@ -362,6 +362,9 @@ public sealed class LicensesScreen : Screen
         {
             text = File.ReadAllText(Path.Combine(
                 AppContext.BaseDirectory, "Assets", "licenses", file));
+            // IPA 许可证原文混用半角片假名中点 U+FF65；文渊字体没有该字形，
+            // 许可页统一显示为全角中点 U+30FB，避免两种界面字体出现豆腐块。
+            text = text.Replace('\uFF65', '\u30FB');
         }
         catch
         {
