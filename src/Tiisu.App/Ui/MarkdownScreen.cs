@@ -13,7 +13,7 @@ namespace Tiisu.App.Ui;
 /// <summary>七子风 Markdown 文档页：深色卡片、金色标题、圆体正文，分页阅读。</summary>
 public sealed class MarkdownScreen : Screen
 {
-    private sealed record LinePart(string? Text, string? TileId, float ExtraGapBefore);
+    private sealed record LinePart(string? Text, string? TileId, float ExtraGapBefore, string? Url = null);
 
     private sealed record Line(
         string Text, TextStyle Style, float Indent, float Height, Color Color,
@@ -22,6 +22,7 @@ public sealed class MarkdownScreen : Screen
 
     private readonly Action _back;
     private readonly List<Line> _lines = new();
+    private readonly List<MarkdownView.LinkHit> _linkHits = new();
     private readonly List<(int Start, int Count)> _pages = new();
     private readonly string _title;
     private readonly TableLayoutSpec _tileLayout = new();
@@ -71,6 +72,7 @@ public sealed class MarkdownScreen : Screen
         var card = new RectF(110, 118, Width - 220, 490);
         c.FillRoundRect(card, 16, Color.Rgb(24, 36, 32));
         c.StrokeRoundRect(card, 16, Color.Rgb(90, 114, 100), 1.2f);
+        _linkHits.Clear();
 
         if (_lines.Count > 0)
         {
@@ -177,9 +179,18 @@ public sealed class MarkdownScreen : Screen
             {
                 var textStyle = line.Style with { Size = Math.Min(line.Style.Size, 16f) };
                 string text = part.Text ?? string.Empty;
+                Color color = part.Url is null ? line.Color : Color.Rgb(242, 201, 76);
                 float width = c.MeasureText(text, textStyle);
                 c.DrawText(text, new RectF(x, y + (line.Height - textHeight) / 2f, width, textHeight),
-                    line.Color, textStyle);
+                    color, textStyle);
+                if (part.Url is not null)
+                {
+                    _linkHits.Add(new MarkdownView.LinkHit(
+                        new RectF(x, y - _scroll, width, line.Height), part.Url));
+                    c.FillRect(new RectF(x, y + line.Height - 3, width, 1),
+                        Color.Rgb(242, 201, 76).WithAlpha(150));
+                }
+
                 x += width;
             }
 
@@ -213,6 +224,15 @@ public sealed class MarkdownScreen : Screen
 
     public override bool OnClick(float x, float y)
     {
+        foreach (MarkdownView.LinkHit hit in _linkHits)
+        {
+            if (hit.Bounds.Contains(x, y))
+            {
+                ExternalLinks.TryOpen(hit.Url);
+                return true;
+            }
+        }
+
         if (_backButton.Contains(x, y))
         {
             _back();
@@ -266,6 +286,11 @@ public sealed class MarkdownScreen : Screen
         _prevHover = _scroll > 0 && _prev.Contains(x, y);
         _nextHover = _scroll < _maxScroll && _next.Contains(x, y);
         _backHover = _backButton.Contains(x, y);
+        if (_linkHits.Any(hit => hit.Bounds.Contains(x, y)))
+        {
+            return true;
+        }
+
         return _prevHover || _nextHover || _backHover;
     }
 
@@ -445,6 +470,7 @@ public sealed class MarkdownScreen : Screen
         }
 
         bool anyTile = false;
+        bool anyLink = false;
         foreach (MarkdownInline inline in block.Inlines)
         {
             if (inline.Kind == MarkdownInlineKind.Code
@@ -465,17 +491,93 @@ public sealed class MarkdownScreen : Screen
             }
             else if (inline.Text.Length > 0)
             {
-                parts.Add(new LinePart(inline.Text, null, 0f));
+                parts.Add(new LinePart(inline.Text, null, 0f,
+                    inline.Kind == MarkdownInlineKind.Link ? inline.Url : null));
+                anyLink |= inline.Kind == MarkdownInlineKind.Link;
             }
         }
 
-        if (!anyTile)
+        if (!anyTile && !anyLink)
         {
             return false;
         }
 
-        Add(new Line(string.Empty, style, indent, TileH, color, Parts: parts));
+        AddWrappedParts(parts, style, indent, color);
         return true;
+    }
+
+    private void AddWrappedParts(IReadOnlyList<LinePart> parts, TextStyle style, float indent, Color color)
+    {
+        float maxWidth = Math.Max(1f, ContentWidth - indent);
+        var current = new List<LinePart>();
+        float width = 0f;
+        bool lineHasTile = false;
+
+        foreach (LinePart part in parts)
+        {
+            if (part.TileId is null && part.Text is null)
+            {
+                current.Add(part);
+                width += part.ExtraGapBefore * TileScale;
+                continue;
+            }
+
+            if (part.TileId is { } tileId)
+            {
+                if (current.Count > 0 && width + TileW > maxWidth)
+                {
+                    Flush();
+                }
+
+                current.Add(new LinePart(null, tileId, part.ExtraGapBefore));
+                width += part.ExtraGapBefore * TileScale + TileW;
+                lineHasTile = true;
+                continue;
+            }
+
+            foreach (char ch in part.Text ?? string.Empty)
+            {
+                var textStyle = style with { Size = Math.Min(style.Size, 16f) };
+                float glyphWidth = SkiaCanvas.Measure(ch.ToString(), textStyle);
+                if (current.Count > 0 && width + glyphWidth > maxWidth)
+                {
+                    Flush();
+                }
+
+                if (current.Count > 0
+                    && current[^1].TileId is null
+                    && current[^1].Text is not null
+                    && current[^1].Url == part.Url)
+                {
+                    current[^1] = current[^1] with { Text = current[^1].Text + ch };
+                }
+                else
+                {
+                    current.Add(new LinePart(ch.ToString(), null, 0f, part.Url));
+                }
+
+                width += glyphWidth;
+            }
+        }
+
+        if (current.Count > 0)
+        {
+            Flush();
+        }
+
+        void Flush()
+        {
+            if (current.Count == 0)
+            {
+                return;
+            }
+
+            Add(new Line(string.Empty, style, indent, lineHasTile ? TileH : 24f, color,
+                Parts: current.ToArray()));
+            current = new List<LinePart>();
+            width = 0f;
+            lineHasTile = false;
+        }
     }
 
     private static float[] TableWidths(IEnumerable<IReadOnlyList<string>> rows)

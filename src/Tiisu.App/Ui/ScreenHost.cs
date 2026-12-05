@@ -323,22 +323,7 @@ internal sealed class ScreenHostCore : IDisposable
         OpenUrl(url);
     }
 
-    private static void OpenUrl(string url)
-    {
-        if (string.IsNullOrWhiteSpace(url))
-        {
-            return;
-        }
-
-        try
-        {
-            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-        }
-        catch
-        {
-            // 没有默认浏览器 / 系统拒绝：忽略
-        }
-    }
+    private static void OpenUrl(string url) => ExternalLinks.TryOpen(url);
 
     /// <summary>设置屏每次改动后：热更新到引擎线程（可选役 / recordTiles / 长考秒数）。</summary>
     private void OnSettingsChanged(Settings settings)

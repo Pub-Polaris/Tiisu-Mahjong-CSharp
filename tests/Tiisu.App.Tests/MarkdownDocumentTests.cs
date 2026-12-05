@@ -55,6 +55,19 @@ public sealed class MarkdownDocumentTests
     }
 
     [Fact]
+    public void Parse_Link_PreservesLabelAndUrl()
+    {
+        var blocks = MarkdownDocument.Parse("看 [GitHub](https://github.com/foo) 和 `代码`。");
+        var paragraph = Assert.Single(blocks, b => b.Kind == MarkdownBlockKind.Paragraph);
+
+        Assert.NotNull(paragraph.Inlines);
+        Assert.Contains(paragraph.Inlines!, part =>
+            part.Kind == MarkdownInlineKind.Link
+            && part.Text == "GitHub"
+            && part.Url == "https://github.com/foo");
+    }
+
+    [Fact]
     public void Parse_Empty()
     {
         Assert.Empty(MarkdownDocument.Parse(""));

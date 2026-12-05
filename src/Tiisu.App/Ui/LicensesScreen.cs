@@ -76,15 +76,14 @@ public sealed class LicensesScreen : Screen
             "app.ui.licenses.usage.tenhou", "—", true),
     };
 
-    private const int TextLinesPerPage = 24;
-    private const int TextCharsPerLine = 100;
-
     private readonly Action _back;
     private readonly Action<string>? _openMarkdown;
+    private readonly MarkdownView _textView = new();
+    private readonly List<MarkdownView.LinkHit> _linkHits = new();
+    private IReadOnlyList<(int Start, int Count)> _textPageRanges = Array.Empty<(int, int)>();
     private int _page;
     private bool _textMode;
     private string _textTitle = string.Empty;
-    private string[] _textAllLines = Array.Empty<string>();
     private int _textPage;
     private int _textPages = 1;
 
@@ -109,8 +108,9 @@ public sealed class LicensesScreen : Screen
     {
         _textMode = false;
         _textTitle = string.Empty;
-        _textAllLines = Array.Empty<string>();
         _textPage = 0;
+        _textPageRanges = Array.Empty<(int, int)>();
+        _linkHits.Clear();
     }
 
     public override void Draw(ICanvas c, double time)
@@ -190,12 +190,11 @@ public sealed class LicensesScreen : Screen
         c.FillRoundRect(box, 14, Color.Rgb(20, 30, 26));
         c.StrokeRoundRect(box, 14, Color.Rgb(80, 102, 90), 1.2f);
 
-        int start = _textPage * TextLinesPerPage;
-        for (int i = 0; i < TextLinesPerPage && start + i < _textAllLines.Length; i++)
+        _linkHits.Clear();
+        if (_textPageRanges.Count > 0)
         {
-            c.DrawText(_textAllLines[start + i],
-                new RectF(box.X + 22, box.Y + 14 + i * 18, box.W - 44, 18),
-                Color.Rgb(216, 224, 214), new TextStyle(13, Center: false));
+            (int start, int count) = _textPageRanges[Math.Clamp(_textPage, 0, _textPageRanges.Count - 1)];
+            _textView.Draw(c, box, start, count, 0f, _linkHits);
         }
 
         _prevButton = new RectF(Width / 2f - 270, 620, 150, 44);
@@ -226,6 +225,11 @@ public sealed class LicensesScreen : Screen
     {
         if (_textMode)
         {
+            if (TryOpenLink(x, y))
+            {
+                return true;
+            }
+
             if (_backButton.Contains(x, y))
             {
                 _textMode = false;
@@ -282,12 +286,36 @@ public sealed class LicensesScreen : Screen
 
     public override bool OnPointerMove(float x, float y)
     {
+        if (_textMode && IsLinkAt(x, y))
+        {
+            return true;
+        }
+
         _prevHover = (_textMode ? _textPage > 0 : _page > 0) && _prevButton.Contains(x, y);
         _nextHover = (_textMode ? _textPage < _textPages - 1 : _page < Entries.Length - 1) && _nextButton.Contains(x, y);
         _backHover = _backButton.Contains(x, y);
         _textHover = !_textMode && _textButton.Contains(x, y);
         _docsHover = !_textMode && _docsButton.Contains(x, y);
         return _prevHover || _nextHover || _backHover || _textHover || _docsHover;
+    }
+
+    private bool IsLinkAt(float x, float y) =>
+        _linkHits.Any(hit => hit.Bounds.Contains(x, y));
+
+    private bool TryOpenLink(float x, float y)
+    {
+        foreach (MarkdownView.LinkHit hit in _linkHits)
+        {
+            if (!hit.Bounds.Contains(x, y))
+            {
+                continue;
+            }
+
+            ExternalLinks.TryOpen(hit.Url);
+            return true;
+        }
+
+        return false;
     }
 
     public override bool OnKey(Keys key)
@@ -371,25 +399,12 @@ public sealed class LicensesScreen : Screen
             text = L.T("app.ui.licenses.textNotFound", ("file", file));
         }
 
-        var wrapped = new List<string>();
-        foreach (string raw in text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
-        {
-            string line = raw.TrimEnd();
-            if (line.Length == 0)
-            {
-                wrapped.Add(string.Empty);
-                continue;
-            }
-
-            for (int i = 0; i < line.Length; i += TextCharsPerLine)
-            {
-                wrapped.Add(line.Substring(i, Math.Min(TextCharsPerLine, line.Length - i)));
-            }
-        }
-
-        _textAllLines = wrapped.ToArray();
-        _textPages = Math.Max(1, (int)Math.Ceiling(_textAllLines.Length / (double)TextLinesPerPage));
+        bool markdown = file.EndsWith(".md", StringComparison.OrdinalIgnoreCase);
+        _textView.Build(text, Math.Max(1f, Width - 208f), markdown);
+        _textPageRanges = _textView.Paginate(464f);
+        _textPages = Math.Max(1, _textPageRanges.Count);
         _textPage = 0;
+        _linkHits.Clear();
         _textMode = true;
     }
 }
