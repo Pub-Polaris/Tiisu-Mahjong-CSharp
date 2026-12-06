@@ -985,7 +985,10 @@ public sealed class TableSceneSkia : ITableScene
                 "slow" => "…",
                 _ => string.Empty,
             };
-            string name = human ? string.Empty : " " + UiText.Tr(seat.Name);
+            string name = human
+                ? string.Empty
+                : " " + UiText.Tr(seat.Name)
+                  + (string.IsNullOrEmpty(seat.Archetype) ? string.Empty : "·" + UiText.Tr(seat.Archetype));
             string pressure = seat.Pressure >= 0.55 ? "!" : string.Empty;
             string text = rank[i].ToString(System.Globalization.CultureInfo.InvariantCulture)
                           + name + pace + pressure + "  " + UiText.Tr(seat.Wind)

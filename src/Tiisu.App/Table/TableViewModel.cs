@@ -75,6 +75,9 @@ public sealed class SeatView
 
     /// <summary>当前公开压力 0..1；仅展示/诊断。</summary>
     public double Pressure { get; init; }
+
+    /// <summary>角色原型（已本地化）；空 = 非角色化。</summary>
+    public string Archetype { get; init; } = string.Empty;
     public bool IsDealer { get; init; }
     public bool IsHuman { get; init; }
     public bool IsTurn { get; init; }

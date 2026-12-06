@@ -280,7 +280,8 @@ public sealed class MatchRuntime
         _engine.UpdateSeatWinds();
         _scoresAtRoundStart = _engine.Scores.ToArray();
         _snapshot = SnapshotBuilder.Build(_engine, PhaseWire, HumanAction.None, null, null, _settings,
-            AiLevelWires(), reactionMs: _lastReactionMs, pressures: _tablePressure.Values);
+            AiLevelWires(), reactionMs: _lastReactionMs, pressures: _tablePressure.Values,
+            archetypes: PersonaArchetypes());
     }
 
     private string _session;
@@ -1287,6 +1288,12 @@ public sealed class MatchRuntime
     /// <summary>快照调试字段用的档位名（与枚举同名，ASCII）。</summary>
     private IReadOnlyList<string> AiLevelWires() =>
         _aiLevels.Select(level => level.ToString()).ToArray();
+
+    /// <summary>快照展示用角色原型（本地化）。</summary>
+    private IReadOnlyList<string> PersonaArchetypes() =>
+        _settings.AiPersonaMode
+            ? _aiPersonas.Select(persona => L.T(persona.ArchetypeKey)).ToArray()
+            : Array.Empty<string>();
 
     /// <summary>出牌后的反应链：特殊流局 → 人类荣和 → 他家荣和 → 杠/碰/吃（<c>afterDiscard</c>）。</summary>
     private void AfterDiscard(Tile discarded, int discPlayer)
@@ -3144,7 +3151,8 @@ public sealed class MatchRuntime
             AiLevelWires(),
             _tenpaiCache,
             _lastReactionMs,
-            _tablePressure.Values) with
+            _tablePressure.Values,
+            PersonaArchetypes()) with
         {
             Revision = ++_snapshotRevision,
         };

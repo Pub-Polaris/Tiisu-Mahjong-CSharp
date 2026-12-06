@@ -31,7 +31,8 @@ public static class SnapshotBuilder
         IReadOnlyList<string>? aiLevels = null,
         TenpaiHintCache? tenpaiCache = null,
         IReadOnlyList<int>? reactionMs = null,
-        IReadOnlyList<double>? pressures = null)
+        IReadOnlyList<double>? pressures = null,
+        IReadOnlyList<string>? archetypes = null)
     {
         ArgumentNullException.ThrowIfNull(engine);
 
@@ -102,6 +103,7 @@ public static class SnapshotBuilder
                 PaceBand = thinkMs > 0 ? AiPacing.Band(thinkMs) : string.Empty,
                 ThinkMs = thinkMs,
                 Pressure = pressure,
+                Archetype = archetypes is { } roles && i < roles.Count ? roles[i] : string.Empty,
                 IsDealer = player.IsDealer,
                 IsHuman = player.IsHuman,
                 IsTurn = engine.TurnIndex == i && engine.State is not (EngineState.Idle or EngineState.Ended),
