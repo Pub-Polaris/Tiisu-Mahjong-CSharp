@@ -1514,8 +1514,11 @@ public sealed class MatchRuntime
             return;
         }
 
-        MeldCore(type, chiOption);
-        RecordHumanReaction();
+        if (MeldCore(type, chiOption))
+        {
+            RecordHumanReaction();
+        }
+
         RunLoop();
     }
 
@@ -1533,8 +1536,11 @@ public sealed class MatchRuntime
             return;
         }
 
-        KanSelfCore(type);
-        RecordHumanReaction();
+        if (KanSelfCore(type))
+        {
+            RecordHumanReaction();
+        }
+
         RunLoop();
     }
 
@@ -1553,8 +1559,11 @@ public sealed class MatchRuntime
             return;
         }
 
-        TsumoCore();
-        RecordHumanReaction();
+        if (TsumoCore())
+        {
+            RecordHumanReaction();
+        }
+
         RunLoop();
     }
 
@@ -1566,8 +1575,11 @@ public sealed class MatchRuntime
             return;
         }
 
-        RonCore();
-        RecordHumanReaction();
+        if (RonCore())
+        {
+            RecordHumanReaction();
+        }
+
         RunLoop();
     }
 
