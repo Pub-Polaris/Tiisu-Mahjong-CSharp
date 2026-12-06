@@ -87,6 +87,28 @@ public sealed class PersonaSettingsTests
     }
 
     [Fact]
+    public void MatchRuntime_ManualSeatPersonasOverrideRotation()
+    {
+        var settings = new Settings
+        {
+            AiSeatLocks = new[] { -1, 4, 4, 4 },
+            AiPersonaMode = true,
+            AiSeatPersonas = new[] { "", "yan", "sun", "xian" },
+            RecordTiles = false,
+        };
+        var runtime = new MatchRuntime(settings, new Mulberry32Random(17), _ => { }, matchSeed: 17)
+        {
+            AllSeatsAi = true,
+            AiStepDelayMilliseconds = 0,
+        };
+
+        runtime.StartMatch(1);
+        Assert.Equal("砚", runtime.Engine.Players[1].Name);
+        Assert.Equal("隼", runtime.Engine.Players[2].Name);
+        Assert.Equal("弦", runtime.Engine.Players[3].Name);
+    }
+
+    [Fact]
     public void MatchRuntime_UsesPersonaNamesAndPublicReaction()
     {
         var settings = new Settings
