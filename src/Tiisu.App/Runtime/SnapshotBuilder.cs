@@ -30,7 +30,8 @@ public static class SnapshotBuilder
         Settings? settings,
         IReadOnlyList<string>? aiLevels = null,
         TenpaiHintCache? tenpaiCache = null,
-        IReadOnlyList<int>? reactionMs = null)
+        IReadOnlyList<int>? reactionMs = null,
+        IReadOnlyList<double>? pressures = null)
     {
         ArgumentNullException.ThrowIfNull(engine);
 
@@ -91,6 +92,7 @@ public static class SnapshotBuilder
             }
 
             int thinkMs = reactionMs is { } reactions && i < reactions.Count ? reactions[i] : 0;
+            double pressure = pressures is { } values && i < values.Count ? values[i] : 0.0;
             seats[i] = new SeatView
             {
                 Index = i,
@@ -99,6 +101,7 @@ public static class SnapshotBuilder
                 Score = engine.Scores[i],
                 PaceBand = thinkMs > 0 ? AiPacing.Band(thinkMs) : string.Empty,
                 ThinkMs = thinkMs,
+                Pressure = pressure,
                 IsDealer = player.IsDealer,
                 IsHuman = player.IsHuman,
                 IsTurn = engine.TurnIndex == i && engine.State is not (EngineState.Idle or EngineState.Ended),

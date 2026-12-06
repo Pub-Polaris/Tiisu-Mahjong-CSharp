@@ -271,7 +271,7 @@ public sealed class MatchRuntime
         _engine.UpdateSeatWinds();
         _scoresAtRoundStart = _engine.Scores.ToArray();
         _snapshot = SnapshotBuilder.Build(_engine, PhaseWire, HumanAction.None, null, null, _settings,
-            AiLevelWires(), reactionMs: _lastReactionMs);
+            AiLevelWires(), reactionMs: _lastReactionMs, pressures: _tablePressure.Values);
     }
 
     private string _session;
@@ -2984,7 +2984,8 @@ public sealed class MatchRuntime
             _settings,
             AiLevelWires(),
             _tenpaiCache,
-            _lastReactionMs) with
+            _lastReactionMs,
+            _tablePressure.Values) with
         {
             Revision = ++_snapshotRevision,
         };

@@ -65,6 +65,9 @@ public sealed class TablePressure
 
     public double this[int seat] => seat is >= 0 and < 4 ? _values[seat] : 0.0;
 
+    /// <summary>四家压力只读快照（供 UI 诊断）。</summary>
+    public IReadOnlyList<double> Values => _values;
+
     public void Reset() => Array.Clear(_values);
 
     public void Decay(int seat)

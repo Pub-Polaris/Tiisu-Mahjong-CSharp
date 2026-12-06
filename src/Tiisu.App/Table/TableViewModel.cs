@@ -72,6 +72,9 @@ public sealed class SeatView
 
     /// <summary>最近一次公开反应毫秒（仅展示/调试，AI 决策不读）。</summary>
     public int ThinkMs { get; init; }
+
+    /// <summary>当前公开压力 0..1；仅展示/诊断。</summary>
+    public double Pressure { get; init; }
     public bool IsDealer { get; init; }
     public bool IsHuman { get; init; }
     public bool IsTurn { get; init; }

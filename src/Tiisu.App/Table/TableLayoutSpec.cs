@@ -986,8 +986,9 @@ public sealed class TableSceneSkia : ITableScene
                 _ => string.Empty,
             };
             string name = human ? string.Empty : " " + UiText.Tr(seat.Name);
+            string pressure = seat.Pressure >= 0.55 ? "!" : string.Empty;
             string text = rank[i].ToString(System.Globalization.CultureInfo.InvariantCulture)
-                          + name + pace + "  " + UiText.Tr(seat.Wind)
+                          + name + pace + pressure + "  " + UiText.Tr(seat.Wind)
                           + (human ? L.T("app.table.hud.you") : string.Empty) + "  " + seat.Score;
             c.DrawText(text, new RectF(x, y, 188, 24),
                 first ? Color.Rgb(255, 226, 140) : human ? Color.Rgb(210, 236, 220) : Color.Rgb(176, 200, 188),
