@@ -176,7 +176,7 @@ public static class NeuralPolicyAi
         for (int i = 0; i < picks.Count; i++)
         {
             double danger = ThreatModel.Danger(picks[i].Tile, threat);
-            double value = picks[i].Logit - danger * defenseBias * 0.18;
+            double value = picks[i].Logit - danger * defenseBias * 0.55;
             if (value > bestValue)
             {
                 bestValue = value;
