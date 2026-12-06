@@ -55,6 +55,7 @@
 {
   "aiPersonaMode": true,
   "aiPersonaStyle": false,
+  "aiPersonaRotate": true,
   "aiSeatPersonas": ["", "", "", ""],
   "aiReactionScale": 1.0
 }
@@ -62,6 +63,7 @@
 
 - `aiPersonaMode`：角色名、节奏、压力显示，默认开。
 - `aiPersonaStyle`：角色特质是否改变决策，默认关，保持纯 7Neuu 强度。
+- `aiPersonaRotate`：每场是否重抽角色，默认开；关闭后同一会话固定阵容。
 - `aiSeatPersonas` 空字符串 = 按 seed 自动分配。
 - 旧 `aiStyle` 仍保留兼容；设置页不再展示 5 条全局滑条。
 - 设置页 AI 页签提供角色化开关、反应倍率、南/西/北角色选择，以及可左右翻看的角色预览。
