@@ -37,6 +37,29 @@ public sealed class PersonaSettingsTests
     }
 
     [Fact]
+    public void MatchRuntime_FixedPersonaSeedKeepsSameRoster()
+    {
+        var settings = new Settings
+        {
+            AiSeatLocks = new[] { 4, 4, 4, 4 },
+            AiPersonaMode = true,
+            RecordTiles = false,
+        };
+        var runtime = new MatchRuntime(settings, new Mulberry32Random(11), _ => { }, matchSeed: 11)
+        {
+            AllSeatsAi = true,
+            AiStepDelayMilliseconds = 0,
+            RotatePersonaPerMatch = false,
+        };
+
+        runtime.StartMatch(1);
+        var first = runtime.Engine.Players.Select(p => p.Name).ToArray();
+        runtime.StartMatch(1);
+        var second = runtime.Engine.Players.Select(p => p.Name).ToArray();
+        Assert.Equal(first, second);
+    }
+
+    [Fact]
     public void MatchRuntime_UsesPersonaNamesAndPublicReaction()
     {
         var settings = new Settings
