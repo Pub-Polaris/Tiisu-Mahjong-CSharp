@@ -138,7 +138,8 @@ public sealed class MatchRuntime
         bool PursuitEnabled,
         AiStyle Style,
         bool MctsEnabled,
-        bool UsePersonaStyle = false);
+        bool UsePersonaStyle = false,
+        string? PersonaPolicyDir = null);
 
     private static readonly YakuData SharedYaku = YakuData.LoadDefault();
     private static readonly PointsConfig SharedPoints = PointsConfig.LoadDefault();
@@ -1072,7 +1073,20 @@ public sealed class MatchRuntime
             : AiPersonaCatalog.Default;
 
     /// <summary>该座位策略网权重路径（null = 生产默认 v4）；A/B 焦点座位可指向 v2。</summary>
-    private string? PolicyWeightsFor(int seat) => AbOverrideFor(seat)?.PolicyWeightsPath;
+    private string? PolicyWeightsFor(int seat)
+    {
+        AiSeatAbOverride? ab = AbOverrideFor(seat);
+        if (!string.IsNullOrWhiteSpace(ab?.PersonaPolicyDir))
+        {
+            string path = Path.Combine(ab.PersonaPolicyDir!, "persona_policy_" + PersonaFor(seat).Id + ".json");
+            if (File.Exists(path))
+            {
+                return path;
+            }
+        }
+
+        return ab?.PolicyWeightsPath;
+    }
 
     /// <summary>走新 AI（<see cref="TieredAi"/>）做一次弃牌决策，并累计耗时 / 次数。</summary>
     private AiDecision DecideAiDiscard(Player player, AiDecisionContext ctx)

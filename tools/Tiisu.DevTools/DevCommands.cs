@@ -243,6 +243,7 @@ internal static class DevCommands
         int sampleEvery = 1;
         double explore = 0;
         string policy = "argmax";
+        bool personaStyle = false;
         double temperature = 1.0;
         int topK = 0;
         for (int i = 1; i < args.Length; i++)
@@ -254,6 +255,7 @@ internal static class DevCommands
             if (args[i] == "--sample-every" && i + 1 < args.Length && int.TryParse(args[i + 1], out int se)) sampleEvery = Math.Max(1, se);
             if (args[i] == "--explore" && i + 1 < args.Length && double.TryParse(args[i + 1], out double ex)) explore = Math.Clamp(ex, 0, 0.9);
             if (args[i] == "--policy" && i + 1 < args.Length) policy = args[++i].ToLowerInvariant();
+            if (args[i] == "--persona-style") personaStyle = true;
             if (args[i] == "--temperature" && i + 1 < args.Length && double.TryParse(args[i + 1], out double temp)) temperature = Math.Clamp(temp, 0.05, 5.0);
             if (args[i] == "--top-k" && i + 1 < args.Length && int.TryParse(args[i + 1], out int k)) topK = Math.Clamp(k, 0, 14);
         }
@@ -265,6 +267,7 @@ internal static class DevCommands
         Parallel.For(0, games, new ParallelOptions { MaxDegreeOfParallelism = jobs }, g =>
         {
             var samples = new List<SelfPlaySample>();
+            var personas = Tiisu.Engine.Ai.AiPersonaCatalog.Pick((uint)(gameSeed + g), 4);
             var opts = new Tiisu.Engine.SelfPlay.SelfPlayOptions
             {
                 ModeTarget = mode,
@@ -287,9 +290,19 @@ internal static class DevCommands
                         Game = g,
                         ShantenBefore = before,
                         ShantenAfter = afterShanten,
+                        Persona = personas[player].Id,
                     });
                 },
-                DiscardPolicy = policy == "neural"
+                DiscardPolicy = personaStyle
+                    ? (engine, player, rng) =>
+                        Tiisu.Engine.Ai.TieredAi.Decide(
+                            Tiisu.Engine.SelfPlay.SelfPlayDriver.BuildNeuralContext(engine, player) with
+                            {
+                                Style = personas[player].ToStyle(),
+                            },
+                            Tiisu.Engine.Ai.AiLevel.Hard,
+                            rng).Index
+                    : policy == "neural"
                     ? (engine, player, rng) => Tiisu.Engine.Ai.NeuralPolicyAi.SampleDiscard(
                         Tiisu.Engine.SelfPlay.SelfPlayDriver.BuildNeuralContext(engine, player),
                         null,
@@ -360,6 +373,7 @@ internal static class DevCommands
         public int Round { get; set; }
         public int ShantenBefore { get; set; }
         public int ShantenAfter { get; set; }
+        public string Persona { get; set; } = string.Empty;
         public int Game { get; set; }
         public int Step { get; set; }
         public int FinalRank { get; set; }
@@ -4119,7 +4133,7 @@ internal static class DevCommands
 
     /// <summary>全部可选组的规范顺序（MCTS 放最后，默认不跑）。</summary>
     internal static readonly string[] AbAiAllVariants =
-        { "baseline", "pursuit", "v2", "wide", "hard", "persona-hard", "persona-neural", "simple", "normal", "mcts" };
+        { "baseline", "pursuit", "v2", "wide", "hard", "persona-hard", "persona-neural", "persona-policy", "simple", "normal", "mcts" };
 
     /// <summary>未显式给 <c>--variants</c> 时的默认组：不含 MCTS（200ms/步太慢）。</summary>
     internal static readonly string[] AbAiDefaultVariants = { "baseline", "simple", "normal" };
@@ -4598,7 +4612,10 @@ internal static class DevCommands
                         AllSeatsAi = true,
                         AiAbOverride = new MatchRuntime.AiSeatAbOverride(
                             seat, setup.Level, setup.WeightsPath, setup.Pursuit, style, setup.Mcts,
-                            variant is "persona-hard" or "persona-neural"),
+                            variant is "persona-hard" or "persona-neural" or "persona-policy",
+                            variant == "persona-policy"
+                                ? Path.Combine(Environment.CurrentDirectory, "artifacts", "ml", "persona_policy_1000")
+                                : null),
                     };
 
                     NeuralPolicyAi.ResetDiagnostics();
@@ -4779,6 +4796,8 @@ internal static class DevCommands
             "焦点座位 Hard + 角色风格；其余三家 7Neuu v4"),
         "persona-neural" => (AiLevel.Neural, null, false, false, false,
             "焦点座位 7Neuu v4 + 角色风格；其余三家 7Neuu v4"),
+        "persona-policy" => (AiLevel.Neural, null, false, false, false,
+            "焦点座位角色策略权重（persona_policy_1000）；其余三家 7Neuu v4"),
         "mcts" => (AiLevel.Shura, null, true, false, true,
             "焦点座位 Shura + MCTS（200ms/步，隔离组）；其余三家 7Neuu v4"),
         "simple" => (AiLevel.Simple, null, false, false, false,
