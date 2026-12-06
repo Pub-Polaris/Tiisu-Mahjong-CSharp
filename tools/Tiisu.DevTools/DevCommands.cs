@@ -43,6 +43,102 @@ internal static class DevCommands
     /// <c>--export-selfplay &lt;out.jsonl&gt; [--games N] [--start-seed K] [--mode 4]</c>：
     /// 自博弈弃牌样本；特征为 SelfPlayFeatures v3（除牌山外全部场况）。
     /// </summary>
+    /// <summary>
+    /// <c>--export-events &lt;out.jsonl&gt; [--games N] [--start-seed K] [--mode 4] [--jobs 8]</c>：
+    /// 导出自走整场的公开事件序列，供事件历史/序列编码实验。
+    /// 注意：当前事件流没有「过牌/不碰」事件，只含实际发生的 draw/discard/meld/kan/call/win/flow。
+    /// </summary>
+    private static int ExportEvents(string[] args)
+    {
+        Tiisu.App.Program.TryUseUtf8Console();
+        if (args.Length < 2)
+        {
+            Console.Error.WriteLine("--export-events 需要输出 jsonl 路径");
+            return 2;
+        }
+
+        string outPath = Path.GetFullPath(args[1]);
+        int games = 1000;
+        uint startSeed = 1;
+        int mode = 4;
+        int jobs = Math.Max(1, Environment.ProcessorCount / 2);
+        for (int i = 2; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--games":
+                    if (i + 1 >= args.Length || !int.TryParse(args[++i], out games) || games <= 0)
+                    {
+                        Console.Error.WriteLine("--games 需要正整数");
+                        return 2;
+                    }
+
+                    break;
+                case "--start-seed":
+                    if (i + 1 >= args.Length || !uint.TryParse(args[++i], out startSeed))
+                    {
+                        Console.Error.WriteLine("--start-seed 需要非负整数");
+                        return 2;
+                    }
+
+                    break;
+                case "--mode":
+                    if (i + 1 >= args.Length || !int.TryParse(args[++i], out mode) || mode <= 0)
+                    {
+                        Console.Error.WriteLine("--mode 需要正整数");
+                        return 2;
+                    }
+
+                    break;
+                case "--jobs":
+                    if (i + 1 >= args.Length || !int.TryParse(args[++i], out jobs) || jobs <= 0)
+                    {
+                        Console.Error.WriteLine("--jobs 需要正整数");
+                        return 2;
+                    }
+
+                    break;
+                default:
+                    Console.Error.WriteLine("未知参数: " + args[i]);
+                    return 2;
+            }
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
+        object writeLock = new();
+        int written = 0;
+        var options = new JsonSerializerOptions { WriteIndented = false };
+        using var writer = new StreamWriter(outPath, false, new System.Text.UTF8Encoding(false));
+        Parallel.For(0, games, new ParallelOptions { MaxDegreeOfParallelism = jobs }, g =>
+        {
+            uint seed = startSeed + (uint)g;
+            var result = Tiisu.Engine.SelfPlay.SelfPlayDriver.Run(seed, mode);
+            var row = new
+            {
+                Seed = seed,
+                Mode = mode,
+                result.Rounds,
+                result.FinalScores,
+                Events = result.Events.Select(e => new
+                {
+                    e.Type,
+                    e.Round,
+                    e.Player,
+                    e.Tile,
+                    e.Detail,
+                }).ToArray(),
+            };
+            string line = JsonSerializer.Serialize(row, options);
+            lock (writeLock)
+            {
+                writer.WriteLine(line);
+                written++;
+            }
+        });
+        Console.WriteLine($"events: {written} games -> {outPath}");
+        return 0;
+    }
+
     private static int ExportSelfPlay(string[] args)
     {
         string outPath = args.Length > 1 ? args[1] : "dist/selfplay.jsonl";
@@ -6011,6 +6107,9 @@ internal static class DevCommands
 
             case "--export-selfplay":
                 return ExportSelfPlay(args);
+
+            case "--export-events":
+                return ExportEvents(args);
 
             case "--check-publish":
                 return CheckPublish(args);
