@@ -944,6 +944,7 @@ public sealed class MatchRuntime
             RecordCall(pi, "discard");
             _aiCallDeclarations++;
             _aiCallDeclarationsBySeat[pi]++;
+            RecordAiReaction(pi, "call");
             _tablePressure.ObserveCall(pi);
             _message = WaitText(player);
         }
@@ -1373,6 +1374,7 @@ public sealed class MatchRuntime
         }
 
         RecordMeldPasses(meldOptions, discPlayer, decision.Target);
+        RecordAiReaction(decision.Target, "meld");
         ApplyMeldCore(decision.Target, decision.Type, discarded, discPlayer, decision.ChiTrio);
     }
 
@@ -1433,6 +1435,33 @@ public sealed class MatchRuntime
     private void BeginHumanTurn()
     {
         _humanTurnStartedAt = Stopwatch.GetTimestamp();
+    }
+
+    /// <summary>AI 的副露/荣和/报听反应也进入公开节奏；不改变决策。</summary>
+    private void RecordAiReaction(int seat, string detail)
+    {
+        if (!_settings.AiPersonaMode || seat is < 0 or > 3)
+        {
+            return;
+        }
+
+        AiPersona persona = PersonaFor(seat);
+        int shanten = Shanten.Calculate(_engine.Players[seat].Hand, _engine.Players[seat].Melds).Shanten;
+        int ms = AiPacing.ComputeReactionMs(
+            persona,
+            _tablePressure[seat],
+            _engine.Wall.Count,
+            shanten,
+            MatchSeed,
+            seat,
+            _engine.HandNumber,
+            _settings.AiReactionScale);
+        _lastReactionMs[seat] = ms;
+        _tablePressure.ObserveReaction(seat, ms, persona.Attack);
+        RecordEvent(GameEventTypes.Reaction, seat, null,
+            "thinkMs=" + ms.ToString(CultureInfo.InvariantCulture)
+            + ";pace=" + AiPacing.Band(ms)
+            + ";detail=" + detail);
     }
 
     /// <summary>人类思考速度也成为公开节奏：记录 reaction、更新压力、清空计时起点。</summary>
@@ -2503,6 +2532,11 @@ public sealed class MatchRuntime
             {
                 allowed.Add(candidate);
             }
+        }
+
+        foreach (var candidate in allowed)
+        {
+            RecordAiReaction(candidate.PlayerIndex, "ron");
         }
 
         return allowed;
