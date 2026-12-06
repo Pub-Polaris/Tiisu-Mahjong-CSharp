@@ -139,6 +139,27 @@ public sealed class PersonaSettingsTests
     }
 
     [Fact]
+    public void MatchRuntime_DuplicateManualPersonasAreDeduplicated()
+    {
+        var settings = new Settings
+        {
+            AiSeatLocks = new[] { -1, 4, 4, 4 },
+            AiPersonaMode = true,
+            AiSeatPersonas = new[] { "", "yan", "yan", "xian" },
+            RecordTiles = false,
+        };
+        var runtime = new MatchRuntime(settings, new Mulberry32Random(23), _ => { }, matchSeed: 23)
+        {
+            AllSeatsAi = true,
+            AiStepDelayMilliseconds = 0,
+        };
+
+        runtime.StartMatch(1);
+        var names = runtime.Engine.Players.Skip(1).Select(p => p.Name).ToArray();
+        Assert.Equal(names.Length, names.Distinct().Count());
+    }
+
+    [Fact]
     public void MatchRuntime_UsesPersonaNamesAndPublicReaction()
     {
         var settings = new Settings

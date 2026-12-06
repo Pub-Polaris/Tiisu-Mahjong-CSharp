@@ -1031,6 +1031,19 @@ public sealed class MatchRuntime
         var lineup = AiLineup.FromWeights(_settings.AiWeights, _personaSeed, _settings.AiSeatLocks, humans);
         _aiLevels = lineup.Levels.ToArray();
         _aiPersonas = lineup.Personas.ToArray();
+        var manualIds = new HashSet<string>(StringComparer.Ordinal);
+        for (int seat = 0; seat < 4; seat++)
+        {
+            string requested = _settings.AiSeatPersonas is { Length: > 0 } ids && seat < ids.Length
+                ? ids[seat]
+                : string.Empty;
+            if (!humans[seat] && !string.IsNullOrWhiteSpace(requested))
+            {
+                manualIds.Add(AiPersonaCatalog.Get(requested).Id);
+            }
+        }
+
+        var usedPersonaIds = new HashSet<string>(StringComparer.Ordinal);
         for (int seat = 0; seat < 4; seat++)
         {
             if (humans[seat])
@@ -1038,15 +1051,33 @@ public sealed class MatchRuntime
                 continue;
             }
 
-            string overrideId = _settings.AiSeatPersonas is { Length: > 0 } ids && seat < ids.Length
-                ? ids[seat]
+            string overrideId = _settings.AiSeatPersonas is { Length: > 0 } ids2 && seat < ids2.Length
+                ? ids2[seat]
                 : string.Empty;
             if (!string.IsNullOrWhiteSpace(overrideId))
             {
                 _aiPersonas[seat] = AiPersonaCatalog.Get(overrideId);
             }
+            else if (manualIds.Contains(_aiPersonas[seat].Id))
+            {
+                // 自动分配不能抢占别家的手动指定角色。
+                AiPersona replacement = AiPersonaCatalog.All.FirstOrDefault(p =>
+                    !manualIds.Contains(p.Id) && !usedPersonaIds.Contains(p.Id)) ?? AiPersonaCatalog.Default;
+                _aiPersonas[seat] = replacement;
+            }
 
-            if (_settings.AiPersonaMode)
+            if (!usedPersonaIds.Add(_aiPersonas[seat].Id))
+            {
+                AiPersona replacement = AiPersonaCatalog.All
+                    .FirstOrDefault(p => !usedPersonaIds.Contains(p.Id)) ?? AiPersonaCatalog.Default;
+                _aiPersonas[seat] = replacement;
+                usedPersonaIds.Add(replacement.Id);
+            }
+        }
+
+        for (int seat = 0; seat < 4; seat++)
+        {
+            if (!humans[seat] && _settings.AiPersonaMode)
             {
                 _engine.Players[seat].Name = L.T(_aiPersonas[seat].NameKey);
             }
