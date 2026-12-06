@@ -1492,6 +1492,7 @@
           "aiStyleValue": "打点",
           "aiStylePursuit": "追い役",
           "aiPersona": "キャラクターAI",
+          "aiPersonaStyle": "キャラ性格を判断に反映",
           "aiReactionScale": "反応速度",
           "aiPersonaSeat": "キャラ · {seat}"
         },

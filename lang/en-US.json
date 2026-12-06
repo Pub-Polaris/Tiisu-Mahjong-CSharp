@@ -1492,6 +1492,7 @@
           "aiStyleValue": "Value",
           "aiStylePursuit": "Pursuit",
           "aiPersona": "Character AI",
+          "aiPersonaStyle": "Character style affects decisions",
           "aiReactionScale": "Reaction speed",
           "aiPersonaSeat": "Character · {seat}"
         },

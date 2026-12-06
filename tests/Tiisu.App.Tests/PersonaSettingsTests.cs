@@ -33,12 +33,14 @@ public sealed class PersonaSettingsTests
         var source = new Settings
         {
             AiPersonaMode = false,
+            AiPersonaStyle = true,
             AiSeatPersonas = new[] { "", "sun", "xian", "yue" },
             AiReactionScale = 1.25,
         };
 
         Settings copy = source.Clone();
         Assert.False(copy.AiPersonaMode);
+        Assert.True(copy.AiPersonaStyle);
         Assert.Equal(source.AiSeatPersonas, copy.AiSeatPersonas);
         Assert.Equal(1.25, copy.AiReactionScale);
         Assert.Equal("sun", copy.AiSeatPersonas[1]);

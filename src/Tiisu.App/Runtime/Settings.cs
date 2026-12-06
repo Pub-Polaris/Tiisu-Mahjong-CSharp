@@ -110,6 +110,10 @@ public sealed class Settings
     [JsonPropertyName("aiPersonaMode")]
     public bool AiPersonaMode { get; set; } = true;
 
+    /// <summary>角色特质是否影响决策；默认关闭以保持纯 7Neuu 强度。名字/节奏/压力不受此开关影响。</summary>
+    [JsonPropertyName("aiPersonaStyle")]
+    public bool AiPersonaStyle { get; set; }
+
     /// <summary>按座位的角色 id；空字符串 = 按 MatchSeed 自动分配。</summary>
     [JsonPropertyName("aiSeatPersonas")]
     public string[] AiSeatPersonas { get; set; } = { "", "", "", "" };
@@ -218,6 +222,7 @@ public sealed class Settings
         AiPursuitEnabled = other.AiPursuitEnabled;
         AiStyle = (other.AiStyle ?? Tiisu.Engine.Ai.AiStyle.Default).Clamped();
         AiPersonaMode = other.AiPersonaMode;
+        AiPersonaStyle = other.AiPersonaStyle;
         AiSeatPersonas = NormalizePersonas(other.AiSeatPersonas);
         AiReactionScale = double.IsFinite(other.AiReactionScale)
             ? Math.Clamp(other.AiReactionScale, 0.4, 2.0)

@@ -897,7 +897,7 @@ public sealed class MatchRuntime
         else
         {
             var call = AiCallPolicy.Evaluate(ctx, _aiLevels[pi], AiTuning.Default,
-                PreferenceOrder(aiDecision), StyleFor(pi));
+                PreferenceOrder(aiDecision), DecisionStyleFor(pi));
             if (call.Declare && call.DiscardIndex >= 0 && PursuitAllowsCall(pi))
             {
                 discardIndex = call.DiscardIndex;
@@ -1056,7 +1056,7 @@ public sealed class MatchRuntime
             return abStyle;
         }
 
-        if (!_settings.AiPersonaMode)
+        if (!_settings.AiPersonaMode || !_settings.AiPersonaStyle)
         {
             return _settings.AiStyle;
         }
@@ -1075,6 +1075,19 @@ public sealed class MatchRuntime
             Attack = attack,
             Defense = defense,
         }).Clamped();
+    }
+
+    /// <summary>新决策点（弃牌/报听/副露）是否使用角色特质；未开启时保持旧 7Neuu/AiStyle 语义。</summary>
+    private AiStyle DecisionStyleFor(int seat)
+    {
+        if (AbOverrideFor(seat) is { UsePersonaStyle: true })
+        {
+            return PersonaStyleFor(seat);
+        }
+
+        return _settings.AiPersonaMode && _settings.AiPersonaStyle
+            ? PersonaStyleFor(seat)
+            : AiStyle.Default;
     }
 
     /// <summary>该座位角色；人类座位返回 Default。</summary>
@@ -1124,6 +1137,7 @@ public sealed class MatchRuntime
                 int decisiveSeat = player.Index;
                 string? weightsPath = PolicyWeightsFor(decisiveSeat);
                 AiStyle style = StyleFor(decisiveSeat);
+                AiStyle decisionStyle = DecisionStyleFor(decisiveSeat);
                 PursuitState pursuit = PursuitState.Inactive;
                 if (PursuitEnabledFor(decisiveSeat) && _aiLevels[decisiveSeat] == AiLevel.Neural)
                 {
@@ -1136,9 +1150,7 @@ public sealed class MatchRuntime
 
                 int idx = pursuit.Active
                     ? NeuralPolicyAi.ChooseDiscard(ctx, style, pursuit, _random, weightsPath)
-                    : _settings.AiPersonaMode
-                        ? NeuralPolicyAi.ChooseDiscard(ctx, style, weightsPath)
-                        : NeuralPolicyAi.ChooseDiscard(ctx, weightsPath);
+                    : NeuralPolicyAi.ChooseDiscard(ctx, decisionStyle, weightsPath);
                 if (idx >= 0)
                 {
                     var fallback = TieredAi.Decide(ctx, _aiLevels[player.Index], _random);
@@ -1241,7 +1253,7 @@ public sealed class MatchRuntime
             MctsEnabled = _settings.AiMctsEnabled
                 || AbOverrideFor(player.Index)?.MctsEnabled == true,
             FirstTurn = player.FirstTurn,
-            Style = StyleFor(player.Index),
+            Style = DecisionStyleFor(player.Index),
             Checker = _checker,
         };
     }
@@ -1345,11 +1357,11 @@ public sealed class MatchRuntime
     }
 
     /// <summary>角色副露倾向的极端值裁决；中性/普通角色不改变既有决策。</summary>
-    private AiStyle MeldStyleFor(int seat) => StyleFor(seat);
+    private AiStyle MeldStyleFor(int seat) => DecisionStyleFor(seat);
 
     private bool PersonaAllowsMeld(int seat, AiMeldDecision decision)
     {
-        if (!_settings.AiPersonaMode || !decision.Applied)
+        if (!_settings.AiPersonaMode || !_settings.AiPersonaStyle || !decision.Applied)
         {
             return true;
         }
