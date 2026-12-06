@@ -52,4 +52,18 @@ public sealed class PersonaSettingsTests
         Assert.Equal("yue", AiPersonaCatalog.Get("missing").Id);
         Assert.Equal(AiPersonaCatalog.All.Count, AiPersonaCatalog.Pick(1, 8).Distinct().Count());
     }
+
+    [Fact]
+    public void Settings_InvalidPersonaIdFallsBackWhenCloned()
+    {
+        var source = new Settings
+        {
+            AiSeatPersonas = new[] { "not-a-persona", "sun", "", "xian" },
+        };
+        Settings copy = source.Clone();
+        Assert.Equal(AiPersonaCatalog.Default.Id, copy.AiSeatPersonas[0]);
+        Assert.Equal("sun", copy.AiSeatPersonas[1]);
+        Assert.Equal(string.Empty, copy.AiSeatPersonas[2]);
+        Assert.Equal("xian", copy.AiSeatPersonas[3]);
+    }
 }
