@@ -73,10 +73,12 @@
 ## 训练实验
 
 - `--export-selfplay --persona-style`：带角色标签的自走样本
-- 1000 局 / 46,668 样本
+- `--export-selfplay --persona-neural-style`：用 7Neuu 教师生成角色风格样本
+- 1000 局 / 46,668 样本（Hard 风格数据）
 - 8 个 `339→128→34` 角色策略头
 - 1000 局 A/B：`persona-policy` 明显更差（avgRank 3.193 vs 2.398），未接入默认
 - `persona-neural`（7Neuu + 有界风格）5000 局 avgRank 差 `-0.0008`，CI 跨 0，按中性处理
+- 7Neuu 教师数据训练的 500 局版本验证集 top1 约 0.22–0.27，仍未达可用强度
 
 ## 默认策略
 
