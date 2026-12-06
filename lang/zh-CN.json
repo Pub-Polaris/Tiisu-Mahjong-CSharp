@@ -1493,6 +1493,7 @@
           "aiStylePursuit": "追役",
           "aiPersona": "角色化 AI",
           "aiPersonaStyle": "角色风格影响决策",
+          "aiPersonaRotate": "每场随机角色",
           "aiReactionScale": "反应速度倍率",
           "aiPersonaSeat": "角色 · {seat}",
           "aiPersonaPreview": "角色预览"

@@ -1493,6 +1493,7 @@
           "aiStylePursuit": "Pursuit",
           "aiPersona": "Character AI",
           "aiPersonaStyle": "Character style affects decisions",
+          "aiPersonaRotate": "Randomize characters each match",
           "aiReactionScale": "Reaction speed",
           "aiPersonaSeat": "Character · {seat}",
           "aiPersonaPreview": "Character preview"

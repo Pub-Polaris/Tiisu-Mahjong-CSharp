@@ -134,6 +134,7 @@ public sealed class PersonaSettingsTests
         {
             AiPersonaMode = false,
             AiPersonaStyle = true,
+            AiPersonaRotate = false,
             AiSeatPersonas = new[] { "", "sun", "xian", "yue" },
             AiReactionScale = 1.25,
         };
@@ -141,6 +142,7 @@ public sealed class PersonaSettingsTests
         Settings copy = source.Clone();
         Assert.False(copy.AiPersonaMode);
         Assert.True(copy.AiPersonaStyle);
+        Assert.False(copy.AiPersonaRotate);
         Assert.Equal(source.AiSeatPersonas, copy.AiSeatPersonas);
         Assert.Equal(1.25, copy.AiReactionScale);
         Assert.Equal("sun", copy.AiSeatPersonas[1]);

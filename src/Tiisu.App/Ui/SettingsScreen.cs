@@ -457,6 +457,12 @@ public sealed class SettingsScreen : Screen
             _ => Toggle(() => _settings.AiPersonaStyle, value => _settings.AiPersonaStyle = value),
             group: SettingsGroup.Ai));
         _rows.Add(new Row(
+            "app.ui.settings.row.aiPersonaRotate",
+            () => OnOff(_settings.AiPersonaRotate),
+            () => _settings.AiPersonaRotate,
+            _ => Toggle(() => _settings.AiPersonaRotate, value => _settings.AiPersonaRotate = value),
+            group: SettingsGroup.Ai));
+        _rows.Add(new Row(
             "app.ui.settings.row.aiReactionScale",
             ReactionScaleName,
             () => true,

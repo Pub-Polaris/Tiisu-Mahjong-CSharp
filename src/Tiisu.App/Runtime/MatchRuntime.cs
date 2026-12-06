@@ -254,6 +254,7 @@ public sealed class MatchRuntime
         uint? matchSeed = null)
     {
         _settings = (settings ?? new Settings()).Clone();
+        RotatePersonaPerMatch = _settings.AiPersonaRotate;
         _random = random ?? new SharedRandomSource();
         _emit = emit ?? (_ => { });
         _saveStore = saveStore;

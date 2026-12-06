@@ -114,6 +114,10 @@ public sealed class Settings
     [JsonPropertyName("aiPersonaStyle")]
     public bool AiPersonaStyle { get; set; }
 
+    /// <summary>每场重抽角色；关闭后同一会话固定角色阵容。</summary>
+    [JsonPropertyName("aiPersonaRotate")]
+    public bool AiPersonaRotate { get; set; } = true;
+
     /// <summary>按座位的角色 id；空字符串 = 按 MatchSeed 自动分配。</summary>
     [JsonPropertyName("aiSeatPersonas")]
     public string[] AiSeatPersonas { get; set; } = { "", "", "", "" };
@@ -223,6 +227,7 @@ public sealed class Settings
         AiStyle = (other.AiStyle ?? Tiisu.Engine.Ai.AiStyle.Default).Clamped();
         AiPersonaMode = other.AiPersonaMode;
         AiPersonaStyle = other.AiPersonaStyle;
+        AiPersonaRotate = other.AiPersonaRotate;
         AiSeatPersonas = NormalizePersonas(other.AiSeatPersonas);
         AiReactionScale = double.IsFinite(other.AiReactionScale)
             ? Math.Clamp(other.AiReactionScale, 0.4, 2.0)
