@@ -3056,6 +3056,10 @@ public sealed class MatchRuntime
         _message = null;
         _roundLog?.Clear();
 
+        // 压力/公开反应是“这一手”的状态，不跨局累积。
+        _tablePressure.Reset();
+        Array.Clear(_lastReactionMs);
+
         // 新的一手：追役目标不跨手携带（累计指标保留到整场结束）。
         foreach (var pursuit in _aiPursuit)
         {
