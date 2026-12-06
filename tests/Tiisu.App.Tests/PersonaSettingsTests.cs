@@ -156,6 +156,7 @@ public sealed class PersonaSettingsTests
 
         Assert.DoesNotContain(runtime.Engine.Players, p => p.Name.StartsWith("AI", System.StringComparison.Ordinal));
         Assert.Contains(runtime.Events, e => e.Type == "reaction");
+        Assert.All(runtime.Snapshot.Seats.Skip(1), seat => Assert.False(string.IsNullOrEmpty(seat.Archetype)));
     }
     [Fact]
     public void Settings_CloneCopiesPersonaFields()
