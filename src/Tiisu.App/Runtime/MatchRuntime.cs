@@ -137,7 +137,8 @@ public sealed class MatchRuntime
         string? PolicyWeightsPath,
         bool PursuitEnabled,
         AiStyle Style,
-        bool MctsEnabled);
+        bool MctsEnabled,
+        bool UsePersonaStyle = false);
 
     private static readonly YakuData SharedYaku = YakuData.LoadDefault();
     private static readonly PointsConfig SharedPoints = PointsConfig.LoadDefault();
@@ -1033,14 +1034,14 @@ public sealed class MatchRuntime
     /// <summary>该座位生效的五项风格权重（角色化时叠加公开压力；A/B 焦点座位可单独设）。</summary>
     private AiStyle StyleFor(int seat)
     {
-        if (AbOverrideFor(seat)?.Style is { } abStyle)
+        if (AbOverrideFor(seat) is { UsePersonaStyle: false, Style: { } abStyle })
         {
             return abStyle;
         }
 
         if (!_settings.AiPersonaMode)
         {
-            return _settings.AiStyle;
+            return AbOverrideFor(seat)?.Style ?? _settings.AiStyle;
         }
 
         AiPersona persona = PersonaFor(seat);
@@ -1205,6 +1206,7 @@ public sealed class MatchRuntime
             MctsEnabled = _settings.AiMctsEnabled
                 || AbOverrideFor(player.Index)?.MctsEnabled == true,
             FirstTurn = player.FirstTurn,
+            Style = StyleFor(player.Index),
             Checker = _checker,
         };
     }

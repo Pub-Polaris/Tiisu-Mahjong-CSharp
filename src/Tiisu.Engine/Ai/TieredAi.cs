@@ -49,6 +49,9 @@ public sealed record AiDecisionContext(
     /// <summary>外部显式提供的威胁模型输入；为 null 时由现有字段推导。</summary>
     public ThreatInput? Threat { get; init; }
 
+    /// <summary>角色/全局风格；为 null 时使用中性风格。</summary>
+    public AiStyle? Style { get; init; }
+
     /// <summary>是否首巡（影响人和 / 首巡听牌口径，报听判定用）。</summary>
     public bool FirstTurn { get; init; }
 
@@ -168,6 +171,7 @@ public static class TieredAi
     {
         var rivers = Rivers(ctx);
         var keepScores = ComputeKeepScores(ctx.Hand);
+        var style = (ctx.Style ?? AiStyle.Default).Clamped();
         var candidates = new List<AiCandidate>(ctx.Hand.Count);
 
         // Normal 的防守是轻量、局部的：只在残局且自家向听仍远（≥2）时才生效。
@@ -221,15 +225,15 @@ public static class TieredAi
                     + keepScores[i] * tuning.SimpleIsolationWeight
                     + Noise(rng, tuning.SimpleNoise),
                 AiLevel.Normal => -shanten.Shanten * 10_000.0
-                    + ukeire * tuning.NormalUkeireWeight
+                    + ukeire * tuning.NormalUkeireWeight * (0.8 + 0.2 * style.Attack)
                     + keepScores[i] * tuning.NormalIsolationWeight
-                    - danger * tuning.NormalDangerWeight,
+                    - danger * tuning.NormalDangerWeight * (0.6 + 0.4 * style.Defense),
                 _ => -shanten.Shanten * 10_000.0
-                    + ukeire * tuning.HardUkeireWeight
-                    + expectedValue * tuning.HardValueWeight
+                    + ukeire * tuning.HardUkeireWeight * (0.6 + 0.4 * style.Attack)
+                    + expectedValue * tuning.HardValueWeight * (0.7 + 0.3 * style.Value)
                     + (genbutsu ? tuning.HardGenbutsuWeight : 0.0)
                     + keepScores[i] * tuning.HardIsolationWeight
-                    - danger * tuning.HardDangerWeight,
+                    - danger * tuning.HardDangerWeight * (0.6 + 0.4 * style.Defense),
             };
 
             // 四对子以上优先七对：打对子里的牌扣分，打孤张加分。
