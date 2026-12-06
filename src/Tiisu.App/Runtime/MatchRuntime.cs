@@ -1045,16 +1045,27 @@ public sealed class MatchRuntime
     /// <summary>该座位生效的五项风格权重（角色化时叠加公开压力；A/B 焦点座位可单独设）。</summary>
     private AiStyle StyleFor(int seat)
     {
-        if (AbOverrideFor(seat) is { UsePersonaStyle: false, Style: { } abStyle })
+        AiSeatAbOverride? ab = AbOverrideFor(seat);
+        if (ab is { UsePersonaStyle: true })
+        {
+            return PersonaStyleFor(seat);
+        }
+
+        if (ab?.Style is { } abStyle)
         {
             return abStyle;
         }
 
         if (!_settings.AiPersonaMode)
         {
-            return AbOverrideFor(seat)?.Style ?? _settings.AiStyle;
+            return _settings.AiStyle;
         }
 
+        return PersonaStyleFor(seat);
+    }
+
+    private AiStyle PersonaStyleFor(int seat)
+    {
         AiPersona persona = PersonaFor(seat);
         double pressure = _tablePressure[seat];
         double attack = persona.Attack + pressure * persona.PressureGain * 0.25;
@@ -1066,11 +1077,9 @@ public sealed class MatchRuntime
         }).Clamped();
     }
 
-    /// <summary>该座位角色；人类座位或非角色化模式返回 Default。</summary>
+    /// <summary>该座位角色；人类座位返回 Default。</summary>
     private AiPersona PersonaFor(int seat) =>
-        _settings.AiPersonaMode && seat is >= 0 and < 4
-            ? _aiPersonas[seat]
-            : AiPersonaCatalog.Default;
+        seat is >= 0 and < 4 ? _aiPersonas[seat] : AiPersonaCatalog.Default;
 
     /// <summary>该座位策略网权重路径（null = 生产默认 v4）；A/B 焦点座位可指向 v2。</summary>
     private string? PolicyWeightsFor(int seat)

@@ -4617,6 +4617,8 @@ internal static class DevCommands
                     {
                         AiSeatLocks = new[] { 4, 4, 4, 4 },
                         AiStyle = style,
+                        // A/B 的 baseline 必须是纯 7Neuu；角色风格只通过焦点 override 进入。
+                        AiPersonaMode = false,
                     };
 
                     var runtime = new MatchRuntime(
