@@ -883,6 +883,7 @@ public sealed class MatchRuntime
         int discardIndex = aiDecision.Index;
 
         bool declareCall = false;
+        bool couldDeclare = !player.IsCalled && _engine.CanDeclareCall(player);
         if (player.IsCalled)
         {
             // 报听后锁手：只能打「听牌张集合不变」的牌；优先按 AI 原选择，不行就摸切。
@@ -925,6 +926,10 @@ public sealed class MatchRuntime
             _aiCallDeclarationsBySeat[pi]++;
             _tablePressure.ObserveCall(pi);
             _message = WaitText(player);
+        }
+        else if (couldDeclare)
+        {
+            RecordEvent(GameEventTypes.Pass, pi, null, "call");
         }
 
         EmitState();
