@@ -20,6 +20,21 @@ public sealed class PersonaTests
     }
 
     [Fact]
+    public void Catalog_AllPersonasAppearAcrossSeeds()
+    {
+        var seen = new HashSet<string>(System.StringComparer.Ordinal);
+        for (uint seed = 0; seed < 1000; seed++)
+        {
+            foreach (var persona in AiPersonaCatalog.Pick(seed, 3))
+            {
+                seen.Add(persona.Id);
+            }
+        }
+
+        Assert.Equal(AiPersonaCatalog.All.Count, seen.Count);
+    }
+
+    [Fact]
     public void Lineup_SameSeedSamePersonas_NoDuplicateAiSeats()
     {
         var a = AiLineup.FromWeights(new[] { 30, 45, 20, 5 }, 42);
