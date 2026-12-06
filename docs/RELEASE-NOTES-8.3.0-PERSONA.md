@@ -15,7 +15,7 @@
 
 ## 验证
 
-- 单元/集成测试：451 passed
+- 单元/集成测试：452 passed
 - 20 局 runtime 导出：8 个角色全部出现
 - 1000 局 `baseline vs persona-neural`：
   - avgRank +0.0090，CI 跨 0
