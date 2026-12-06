@@ -47,6 +47,14 @@ public sealed class PersonaSettingsTests
     }
 
     [Fact]
+    public void Settings_PersonaStyleIsOptInByDefault()
+    {
+        var settings = new Settings();
+        Assert.True(settings.AiPersonaMode);
+        Assert.False(settings.AiPersonaStyle);
+    }
+
+    [Fact]
     public void PersonaCatalog_DefaultAndLookup()
     {
         Assert.Equal("yue", AiPersonaCatalog.Default.Id);
