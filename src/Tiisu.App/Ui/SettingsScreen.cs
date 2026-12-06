@@ -470,16 +470,8 @@ public sealed class SettingsScreen : Screen
             () => _settings.AiPursuitEnabled,
             _ => Toggle(() => _settings.AiPursuitEnabled, value => _settings.AiPursuitEnabled = value),
             group: SettingsGroup.Ai));
-        _rows.Add(new Row(
-            "app.ui.settings.row.aiStylePreset",
-            StylePresetName,
-            () => _settings.AiStyle.MatchingPreset() >= 0,
-            CycleStylePreset,
-            group: SettingsGroup.Ai));
-        for (int field = 0; field < StyleLabelKeys.Length; field++)
-        {
-            AddStyleSlider((StyleField)field, StyleLabelKeys[field]);
-        }
+        // 旧五项滑条不再作为主界面入口；AiStyle 仍保留在 settings.json，
+        // 供旧存档/高级兼容路径使用。角色化模式由下面的人格角色控制。
 
         _rows.Add(new Row(
             "app.ui.settings.row.aiPersona",
