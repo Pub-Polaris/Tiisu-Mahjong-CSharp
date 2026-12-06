@@ -890,7 +890,8 @@ public sealed class MatchRuntime
         }
         else
         {
-            var call = AiCallPolicy.Evaluate(ctx, _aiLevels[pi], AiTuning.Default, PreferenceOrder(aiDecision));
+            var call = AiCallPolicy.Evaluate(ctx, _aiLevels[pi], AiTuning.Default,
+                PreferenceOrder(aiDecision), StyleFor(pi));
             if (call.Declare && call.DiscardIndex >= 0 && PursuitAllowsCall(pi))
             {
                 discardIndex = call.DiscardIndex;
@@ -1299,6 +1300,7 @@ public sealed class MatchRuntime
         // 报听后禁吃碰（含明杠）：AI 决策层直接避开，不依赖规则层抛异常。
         // 追役原型：7Neuu 在追役状态（门清目标 / 高追役权重）下同样拒绝副露。
         if (_engine.Players[decision.Target].IsCalled
+            || !PersonaAllowsMeld(decision.Target, decision)
             || !PursuitAllowsMeld(decision.Target, MeldTiles(decision, discarded)))
         {
             RecordMeldPasses(meldOptions, discPlayer, -1);
@@ -1308,6 +1310,28 @@ public sealed class MatchRuntime
 
         RecordMeldPasses(meldOptions, discPlayer, decision.Target);
         ApplyMeldCore(decision.Target, decision.Type, discarded, discPlayer, decision.ChiTrio);
+    }
+
+    /// <summary>角色副露倾向的极端值裁决；中性/普通角色不改变既有决策。</summary>
+    private bool PersonaAllowsMeld(int seat, AiMeldDecision decision)
+    {
+        if (!_settings.AiPersonaMode || !decision.Applied)
+        {
+            return true;
+        }
+
+        if (decision.Type is MeldType.Minkan or MeldType.Ankan or MeldType.Kakan)
+        {
+            return true;
+        }
+
+        double meld = PersonaFor(seat).Meld;
+        if (meld >= 1.55)
+        {
+            return true;
+        }
+
+        return meld > 0.55;
     }
 
     /// <summary>AI 有副露窗口但没动：写入公开 pass 事件（人类窗口由 UI 的过按钮记录）。</summary>
@@ -1860,6 +1884,7 @@ public sealed class MatchRuntime
         // 报听后禁吃碰（含明杠）：AI 决策层直接避开。
         // 追役原型：7Neuu 追役状态下的副露约束与 CheckMelds 同口径。
         if (_engine.Players[decision.Target].IsCalled
+            || !PersonaAllowsMeld(decision.Target, decision)
             || !PursuitAllowsMeld(decision.Target, MeldTiles(decision, pending.Tile)))
         {
             NextTurnInternal();

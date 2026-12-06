@@ -47,18 +47,21 @@ public static class AiCallPolicy
         AiDecisionContext ctx,
         AiLevel level,
         AiTuning? tuning = null,
-        IReadOnlyList<int>? preferenceOrder = null) =>
-        Evaluate(ctx, level, tuning, preferenceOrder).Declare;
+        IReadOnlyList<int>? preferenceOrder = null,
+        AiStyle? style = null) =>
+        Evaluate(ctx, level, tuning, preferenceOrder, style).Declare;
 
     /// <summary>完整评估：是否报听、报听该打哪张、期望赋 / 危险度 / 听牌张掩码。</summary>
     public static AiCallDecision Evaluate(
         AiDecisionContext ctx,
         AiLevel level,
         AiTuning? tuning = null,
-        IReadOnlyList<int>? preferenceOrder = null)
+        IReadOnlyList<int>? preferenceOrder = null,
+        AiStyle? style = null)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         tuning ??= AiTuning.Default;
+        style = (style ?? AiStyle.Default).Clamped();
 
         if (level == AiLevel.Simple || ctx.Hand.Count == 0)
         {
@@ -91,7 +94,7 @@ public static class AiCallPolicy
 
         if (is13)
         {
-            var decision = Assess(ctx, ctx.Hand, -1, null, rivers, threat, level, tuning);
+            var decision = Assess(ctx, ctx.Hand, -1, null, rivers, threat, level, tuning, style);
             return decision.Declare ? decision : AiCallDecision.None;
         }
 
@@ -116,7 +119,7 @@ public static class AiCallPolicy
                 }
             }
 
-            var decision = Assess(ctx, rest, index, ctx.Hand[index], rivers, threat, level, tuning);
+            var decision = Assess(ctx, rest, index, ctx.Hand[index], rivers, threat, level, tuning, style);
             if (decision.Declare)
             {
                 return decision;
@@ -134,7 +137,8 @@ public static class AiCallPolicy
         IReadOnlyList<IReadOnlyList<Tile>> rivers,
         ThreatInput threat,
         AiLevel level,
-        AiTuning tuning)
+        AiTuning tuning,
+        AiStyle style)
     {
         var checker = ctx.Checker ?? CheckerLazy.Value;
         var options = new TenpaiOptions
@@ -223,6 +227,14 @@ public static class AiCallPolicy
             AiLevel.Shura => tuning.ShuraCallMaxDanger,
             _ => 1.0,
         };
+
+        // 角色风格只做有界调制：高打点/追役更愿意报听，高防守更保守。
+        minExpected *= 1.0 - 0.18 * (style.Value - AiStyle.Neutral)
+                             - 0.10 * (style.Pursuit - AiStyle.Neutral);
+        maxDanger = Math.Clamp(
+            maxDanger + 0.12 * (style.Defense - AiStyle.Neutral),
+            0.0,
+            1.0);
 
         if (expected < minExpected || danger > maxDanger)
         {
