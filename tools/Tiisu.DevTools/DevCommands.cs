@@ -244,6 +244,7 @@ internal static class DevCommands
         double explore = 0;
         string policy = "argmax";
         bool personaStyle = false;
+        bool personaNeuralStyle = false;
         double temperature = 1.0;
         int topK = 0;
         for (int i = 1; i < args.Length; i++)
@@ -256,6 +257,7 @@ internal static class DevCommands
             if (args[i] == "--explore" && i + 1 < args.Length && double.TryParse(args[i + 1], out double ex)) explore = Math.Clamp(ex, 0, 0.9);
             if (args[i] == "--policy" && i + 1 < args.Length) policy = args[++i].ToLowerInvariant();
             if (args[i] == "--persona-style") personaStyle = true;
+            if (args[i] == "--persona-neural-style") personaNeuralStyle = true;
             if (args[i] == "--temperature" && i + 1 < args.Length && double.TryParse(args[i + 1], out double temp)) temperature = Math.Clamp(temp, 0.05, 5.0);
             if (args[i] == "--top-k" && i + 1 < args.Length && int.TryParse(args[i + 1], out int k)) topK = Math.Clamp(k, 0, 14);
         }
@@ -293,7 +295,24 @@ internal static class DevCommands
                         Persona = personas[player].Id,
                     });
                 },
-                DiscardPolicy = personaStyle
+                DiscardPolicy = personaNeuralStyle
+                    ? (engine, player, rng) =>
+                    {
+                        var ctx = Tiisu.Engine.SelfPlay.SelfPlayDriver.BuildNeuralContext(engine, player);
+                        int idx = Tiisu.Engine.Ai.NeuralPolicyAi.ChooseDiscard(
+                            ctx,
+                            personas[player].ToStyle());
+                        if (idx >= 0)
+                        {
+                            return idx;
+                        }
+
+                        return Tiisu.Engine.Ai.TieredAi.Decide(
+                            ctx with { Style = personas[player].ToStyle() },
+                            Tiisu.Engine.Ai.AiLevel.Hard,
+                            rng).Index;
+                    }
+                    : personaStyle
                     ? (engine, player, rng) =>
                         Tiisu.Engine.Ai.TieredAi.Decide(
                             Tiisu.Engine.SelfPlay.SelfPlayDriver.BuildNeuralContext(engine, player) with
