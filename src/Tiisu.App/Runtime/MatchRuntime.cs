@@ -1103,7 +1103,9 @@ public sealed class MatchRuntime
 
                 int idx = pursuit.Active
                     ? NeuralPolicyAi.ChooseDiscard(ctx, style, pursuit, _random, weightsPath)
-                    : NeuralPolicyAi.ChooseDiscard(ctx, weightsPath);
+                    : _settings.AiPersonaMode
+                        ? NeuralPolicyAi.ChooseDiscard(ctx, style, weightsPath)
+                        : NeuralPolicyAi.ChooseDiscard(ctx, weightsPath);
                 if (idx >= 0)
                 {
                     var fallback = TieredAi.Decide(ctx, _aiLevels[player.Index], _random);

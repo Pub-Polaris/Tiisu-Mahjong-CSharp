@@ -146,6 +146,48 @@ public static class NeuralPolicyAi
     }
 
     /// <summary>
+    /// 角色风格下的普通 7Neuu 弃牌：保留 v4 logit 排序，只做有界攻守重排。
+    /// 中性风格与旧路径逐位一致；没有权重时返回 -1。
+    /// </summary>
+    public static int ChooseDiscard(AiDecisionContext ctx, AiStyle style, string? weightsPath = null)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        var picks = ScoreDiscards(ctx, weightsPath);
+        if (picks.Count == 0)
+        {
+            return -1;
+        }
+
+        style = (style ?? AiStyle.Default).Clamped();
+        double defenseBias = style.Defense - style.Attack;
+        if (Math.Abs(defenseBias) < 1e-6)
+        {
+            return Argmax(picks);
+        }
+
+        ThreatInput? threat = TieredAi.BuildThreatInput(ctx, TieredAi.Rivers(ctx));
+        if (threat is null)
+        {
+            return Argmax(picks);
+        }
+
+        int best = 0;
+        double bestValue = double.NegativeInfinity;
+        for (int i = 0; i < picks.Count; i++)
+        {
+            double danger = ThreatModel.Danger(picks[i].Tile, threat);
+            double value = picks[i].Logit - danger * defenseBias * 0.18;
+            if (value > bestValue)
+            {
+                bestValue = value;
+                best = i;
+            }
+        }
+
+        return picks[best].Index;
+    }
+
+    /// <summary>
     /// 策略网对每张手牌的原始 logit（按手牌下标，与 <see cref="AiDecisionContext.Hand"/> 一一对应）；
     /// <paramref name="weightsPath"/> 语义同 <see cref="ChooseDiscard(AiDecisionContext, string?)"/>。
     /// </summary>
