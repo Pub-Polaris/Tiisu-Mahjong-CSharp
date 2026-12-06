@@ -50,6 +50,15 @@ public sealed class PersonaTests
     }
 
     [Fact]
+    public void Pacing_HigherPressureMeansLongerReaction()
+    {
+        var persona = AiPersonaCatalog.Get("shuang");
+        int calm = AiPacing.ComputeReactionMs(persona, 0.0, 40, 1, 7, 2, 3);
+        int pressured = AiPacing.ComputeReactionMs(persona, 1.0, 40, 1, 7, 2, 3);
+        Assert.True(pressured > calm);
+    }
+
+    [Fact]
     public void Pressure_ReactsToPublicPaceAndCalls()
     {
         var pressure = new TablePressure();
