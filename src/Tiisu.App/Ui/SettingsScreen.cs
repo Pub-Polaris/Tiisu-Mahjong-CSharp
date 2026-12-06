@@ -654,13 +654,13 @@ public sealed class SettingsScreen : Screen
     {
         if (seat is < 0 or > 3)
         {
-            return "Auto";
+            return L.T("app.ui.settings.personaAuto");
         }
 
         string id = _settings.AiSeatPersonas[seat];
         if (string.IsNullOrWhiteSpace(id))
         {
-            return "Auto";
+            return L.T("app.ui.settings.personaAuto");
         }
 
         AiPersona persona = AiPersonaCatalog.Get(id);

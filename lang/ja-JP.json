@@ -1496,6 +1496,7 @@
           "aiReactionScale": "反応速度",
           "aiPersonaSeat": "キャラ · {seat}"
         },
+        "personaAuto": "自動",
         "ruleset": {
           "qizi": "七子",
           "tuidaohu": "推倒胡"

@@ -1496,6 +1496,7 @@
           "aiReactionScale": "Reaction speed",
           "aiPersonaSeat": "Character · {seat}"
         },
+        "personaAuto": "Auto",
         "ruleset": {
           "qizi": "Tiisu",
           "tuidaohu": "Tuidao Hu"
