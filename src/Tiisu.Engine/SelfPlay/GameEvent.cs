@@ -13,6 +13,12 @@ public static class GameEventTypes
 
     /// <summary>报听（叫胡）宣言 / 错和。事件名固定 <c>call</c>。</summary>
     public const string Call = "call";
+
+    /// <summary>有副露/荣和窗口但选择过；detail 记录窗口类型。</summary>
+    public const string Pass = "pass";
+
+    /// <summary>公开反应节奏；detail 记录 thinkMs / pace。</summary>
+    public const string Reaction = "reaction";
 }
 
 /// <summary>

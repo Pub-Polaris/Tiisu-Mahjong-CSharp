@@ -655,7 +655,7 @@ public sealed class TableSceneSkia : ITableScene
             return;
         }
 
-        float badgeW = UiText.IsEnglish || UiText.IsJapanese ? 82f : 62f;
+        float badgeW = UiText.IsEnglish || UiText.IsJapanese ? 96f : 78f;
         const float badgeH = 24f;
         TableSkin skin = SkinStore.Current;
 
@@ -689,7 +689,7 @@ public sealed class TableSceneSkia : ITableScene
                 c.StrokeRoundRect(box, 7, Color.Rgb(150, 170, 160).WithAlpha(90), 1f);
             }
 
-            c.DrawText((UiText.IsEnglish ? WindShort(view.Wind) : UiText.IsJapanese ? UiText.Tr(view.Wind) : view.Wind) + "·" + level, box,
+            c.DrawText(UiText.Tr(view.Name) + "·" + level, box,
                 Color.Rgb(214, 230, 220), new TextStyle(13, Bold: true, Center: true));
         }
     }
@@ -979,8 +979,16 @@ public sealed class TableSceneSkia : ITableScene
             float y = p.CenterY + 50f + (i / 2) * 28f;
             bool first = rank[i] == 1;
             bool human = seat.IsHuman;
+            string pace = seat.PaceBand switch
+            {
+                "fast" => "»",
+                "slow" => "…",
+                _ => string.Empty,
+            };
+            string name = human ? string.Empty : " " + UiText.Tr(seat.Name);
             string text = rank[i].ToString(System.Globalization.CultureInfo.InvariantCulture)
-                          + "  " + UiText.Tr(seat.Wind) + (human ? L.T("app.table.hud.you") : string.Empty) + "  " + seat.Score;
+                          + name + pace + "  " + UiText.Tr(seat.Wind)
+                          + (human ? L.T("app.table.hud.you") : string.Empty) + "  " + seat.Score;
             c.DrawText(text, new RectF(x, y, 188, 24),
                 first ? Color.Rgb(255, 226, 140) : human ? Color.Rgb(210, 236, 220) : Color.Rgb(176, 200, 188),
                 new TextStyle(14, Bold: first || human, Center: false));

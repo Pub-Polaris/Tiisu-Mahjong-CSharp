@@ -1490,7 +1490,10 @@
           "aiStyleDefense": "守り",
           "aiStyleMeld": "副露",
           "aiStyleValue": "打点",
-          "aiStylePursuit": "追い役"
+          "aiStylePursuit": "追い役",
+          "aiPersona": "キャラクターAI",
+          "aiReactionScale": "反応速度",
+          "aiPersonaSeat": "キャラ · {seat}"
         },
         "ruleset": {
           "qizi": "七子",
@@ -1917,5 +1920,25 @@
     }
   },
   "役种表": "役種表",
-  "打牌指南": "打牌ガイド"
+  "打牌指南": "打牌ガイド",
+  "persona": {
+    "archetype": {
+      "steady": "堅守",
+      "aggressive": "攻撃",
+      "closed": "門前",
+      "observer": "観察",
+      "defensive": "防御",
+      "volatile": "波乱",
+      "balanced": "均衡",
+      "caller": "副露"
+    },
+    "yan": { "name": "硯" },
+    "sun": { "name": "隼" },
+    "xian": { "name": "弦" },
+    "deng": { "name": "灯" },
+    "shuang": { "name": "霜" },
+    "ye": { "name": "野" },
+    "yue": { "name": "月" },
+    "ling": { "name": "鈴" }
+  }
 }

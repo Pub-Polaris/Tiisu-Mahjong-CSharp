@@ -66,6 +66,12 @@ public sealed class SeatView
     public string Name { get; init; } = "AI";
     public string Wind { get; init; } = "东";
     public int Score { get; init; }
+
+    /// <summary>公开反应节奏档：fast / normal / slow；空 = 未知。</summary>
+    public string PaceBand { get; init; } = string.Empty;
+
+    /// <summary>最近一次公开反应毫秒（仅展示/调试，AI 决策不读）。</summary>
+    public int ThinkMs { get; init; }
     public bool IsDealer { get; init; }
     public bool IsHuman { get; init; }
     public bool IsTurn { get; init; }

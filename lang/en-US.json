@@ -1490,7 +1490,10 @@
           "aiStyleDefense": "Defense",
           "aiStyleMeld": "Calls",
           "aiStyleValue": "Value",
-          "aiStylePursuit": "Pursuit"
+          "aiStylePursuit": "Pursuit",
+          "aiPersona": "Character AI",
+          "aiReactionScale": "Reaction speed",
+          "aiPersonaSeat": "Character · {seat}"
         },
         "ruleset": {
           "qizi": "Tiisu",
@@ -1917,5 +1920,25 @@
     }
   },
   "役种表": "Yaku table",
-  "打牌指南": "Strategy guide"
+  "打牌指南": "Strategy guide",
+  "persona": {
+    "archetype": {
+      "steady": "Steady",
+      "aggressive": "Aggressive",
+      "closed": "Closed hand",
+      "observer": "Observer",
+      "defensive": "Defensive",
+      "volatile": "Volatile",
+      "balanced": "Balanced",
+      "caller": "Caller"
+    },
+    "yan": { "name": "Yan" },
+    "sun": { "name": "Sun" },
+    "xian": { "name": "Xian" },
+    "deng": { "name": "Deng" },
+    "shuang": { "name": "Shuang" },
+    "ye": { "name": "Ye" },
+    "yue": { "name": "Yue" },
+    "ling": { "name": "Ling" }
+  }
 }

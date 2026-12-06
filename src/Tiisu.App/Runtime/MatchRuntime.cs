@@ -161,6 +161,15 @@ public sealed class MatchRuntime
     /// <summary>四家 AI 档位（人类座位不参与，由 <see cref="AssignAiLineup"/> 每场重算）。</summary>
     private AiLevel[] _aiLevels = { AiLevel.Normal, AiLevel.Normal, AiLevel.Normal, AiLevel.Normal };
 
+    /// <summary>四家角色；人类座位为 Default 占位。</summary>
+    private AiPersona[] _aiPersonas = { AiPersonaCatalog.Default, AiPersonaCatalog.Default, AiPersonaCatalog.Default, AiPersonaCatalog.Default };
+
+    /// <summary>当前桌上压力（只由公开动作/反应驱动）。</summary>
+    private readonly TablePressure _tablePressure = new();
+
+    /// <summary>每座位最近一次公开反应时长。</summary>
+    private readonly int[] _lastReactionMs = new int[MahjongEngine.PlayerCount];
+
     /// <summary>AI 节奏等待用；玩家命令入队时 Set，让等待提前结束（审计 P3-12）。</summary>
     private readonly ManualResetEventSlim _stepSignal = new(false);
 
@@ -260,7 +269,8 @@ public sealed class MatchRuntime
         _engine.Players[0].IsDealer = true;
         _engine.UpdateSeatWinds();
         _scoresAtRoundStart = _engine.Scores.ToArray();
-        _snapshot = SnapshotBuilder.Build(_engine, PhaseWire, HumanAction.None, null, null, _settings, AiLevelWires());
+        _snapshot = SnapshotBuilder.Build(_engine, PhaseWire, HumanAction.None, null, null, _settings,
+            AiLevelWires(), reactionMs: _lastReactionMs);
     }
 
     private string _session;
@@ -710,16 +720,50 @@ public sealed class MatchRuntime
                 return;
             }
 
-            using (PerfProbe.Measure("ai.turn"))
+        int lastReactionMs = 0;
+        using (PerfProbe.Measure("ai.turn"))
+        {
+            int actingSeat = _engine.TurnIndex;
+            int shantenBefore = actingSeat is >= 0 and < 4
+                ? Shanten.Calculate(_engine.Players[actingSeat].Hand, _engine.Players[actingSeat].Melds).Shanten
+                : 9;
+            AiTurn();
+            if (actingSeat is >= 0 and < 4)
             {
-                AiTurn();
+                AiPersona persona = PersonaFor(actingSeat);
+                int reactionMs = AiPacing.ComputeReactionMs(
+                    persona,
+                    _tablePressure[actingSeat],
+                    _engine.Wall.Count,
+                    shantenBefore,
+                    MatchSeed,
+                    actingSeat,
+                    _engine.HandNumber,
+                    _settings.AiReactionScale);
+                _lastReactionMs[actingSeat] = reactionMs;
+                lastReactionMs = reactionMs;
+                _tablePressure.ObserveReaction(actingSeat, reactionMs, persona.Attack);
+                _tablePressure.Decay(actingSeat);
+                if (_settings.AiPersonaMode)
+                {
+                    RecordEvent(GameEventTypes.Reaction, actingSeat, null,
+                        "thinkMs=" + reactionMs.ToString(CultureInfo.InvariantCulture)
+                        + ";pace=" + AiPacing.Band(reactionMs));
+                }
             }
-            if (AiStepDelayMilliseconds > 0 && _phase == MatchPhase.Idle && !_engine.GameOver)
+        }
+        if (AiStepDelayMilliseconds > 0 && _phase == MatchPhase.Idle && !_engine.GameOver)
+        {
+            // 可被玩家命令提前唤醒，Sleep 不再无条件堵住命令队列（审计 P3-12）。
+            int waitMs = AiStepDelayMilliseconds;
+            if (_settings.AiPersonaMode && lastReactionMs > 0)
             {
-                // 可被玩家命令提前唤醒，Sleep 不再无条件堵住命令队列（审计 P3-12）。
-                _stepSignal.Wait(AiStepDelayMilliseconds);
-                _stepSignal.Reset();
+                waitMs = Math.Max(waitMs, Math.Min(900, lastReactionMs));
             }
+
+            _stepSignal.Wait(waitMs);
+            _stepSignal.Reset();
+        }
         }
     }
 
@@ -877,6 +921,7 @@ public sealed class MatchRuntime
             RecordCall(pi, "discard");
             _aiCallDeclarations++;
             _aiCallDeclarationsBySeat[pi]++;
+            _tablePressure.ObserveCall(pi);
             _message = WaitText(player);
         }
 
@@ -948,6 +993,27 @@ public sealed class MatchRuntime
 
         var lineup = AiLineup.FromWeights(_settings.AiWeights, MatchSeed, _settings.AiSeatLocks, humans);
         _aiLevels = lineup.Levels.ToArray();
+        _aiPersonas = lineup.Personas.ToArray();
+        for (int seat = 0; seat < 4; seat++)
+        {
+            if (humans[seat])
+            {
+                continue;
+            }
+
+            string overrideId = _settings.AiSeatPersonas is { Length: > 0 } ids && seat < ids.Length
+                ? ids[seat]
+                : string.Empty;
+            if (!string.IsNullOrWhiteSpace(overrideId))
+            {
+                _aiPersonas[seat] = AiPersonaCatalog.Get(overrideId);
+            }
+
+            if (_settings.AiPersonaMode)
+            {
+                _engine.Players[seat].Name = L.T(_aiPersonas[seat].NameKey);
+            }
+        }
 
         // A/B 评测：只覆盖焦点座位的档位（其余三家保持 settings 里锁定的 7Neuu / v4）。
         if (AiAbOverride is { } ab && ab.Seat is >= 0 and <= 3)
@@ -964,8 +1030,35 @@ public sealed class MatchRuntime
     private bool PursuitEnabledFor(int seat) =>
         _settings.AiPursuitEnabled || AbOverrideFor(seat)?.PursuitEnabled == true;
 
-    /// <summary>该座位生效的五项风格权重（A/B 焦点座位可单独设）。</summary>
-    private AiStyle StyleFor(int seat) => AbOverrideFor(seat)?.Style ?? _settings.AiStyle;
+    /// <summary>该座位生效的五项风格权重（角色化时叠加公开压力；A/B 焦点座位可单独设）。</summary>
+    private AiStyle StyleFor(int seat)
+    {
+        if (AbOverrideFor(seat)?.Style is { } abStyle)
+        {
+            return abStyle;
+        }
+
+        if (!_settings.AiPersonaMode)
+        {
+            return _settings.AiStyle;
+        }
+
+        AiPersona persona = PersonaFor(seat);
+        double pressure = _tablePressure[seat];
+        double attack = persona.Attack + pressure * persona.PressureGain * 0.25;
+        double defense = persona.Defense + pressure * persona.PressureGain * 0.25;
+        return (persona.ToStyle() with
+        {
+            Attack = attack,
+            Defense = defense,
+        }).Clamped();
+    }
+
+    /// <summary>该座位角色；人类座位或非角色化模式返回 Default。</summary>
+    private AiPersona PersonaFor(int seat) =>
+        _settings.AiPersonaMode && seat is >= 0 and < 4
+            ? _aiPersonas[seat]
+            : AiPersonaCatalog.Default;
 
     /// <summary>该座位策略网权重路径（null = 生产默认 v4）；A/B 焦点座位可指向 v2。</summary>
     private string? PolicyWeightsFor(int seat) => AbOverrideFor(seat)?.PolicyWeightsPath;
@@ -2597,6 +2690,7 @@ public sealed class MatchRuntime
             if (won)
             {
                 RecordEvent(GameEventTypes.Win, pi, null, kind);
+                _tablePressure.ObserveWin(pi);
             }
 
             string step = kind == "tiisuin"
@@ -2827,7 +2921,8 @@ public sealed class MatchRuntime
             _message,
             _settings,
             AiLevelWires(),
-            _tenpaiCache) with
+            _tenpaiCache,
+            _lastReactionMs) with
         {
             Revision = ++_snapshotRevision,
         };

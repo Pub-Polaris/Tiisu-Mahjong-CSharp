@@ -481,6 +481,29 @@ public sealed class SettingsScreen : Screen
             AddStyleSlider((StyleField)field, StyleLabelKeys[field]);
         }
 
+        _rows.Add(new Row(
+            "app.ui.settings.row.aiPersona",
+            () => OnOff(_settings.AiPersonaMode),
+            () => _settings.AiPersonaMode,
+            _ => Toggle(() => _settings.AiPersonaMode, value => _settings.AiPersonaMode = value),
+            group: SettingsGroup.Ai));
+        _rows.Add(new Row(
+            "app.ui.settings.row.aiReactionScale",
+            ReactionScaleName,
+            () => true,
+            CycleReactionScale,
+            group: SettingsGroup.Ai));
+        for (int seat = 1; seat < 4; seat++)
+        {
+            int index = seat;
+            _rows.Add(new Row(
+                L.T("app.ui.settings.row.aiPersonaSeat", ("seat", L.T(SeatNames[index]))),
+                () => PersonaName(index),
+                () => !string.IsNullOrWhiteSpace(_settings.AiSeatPersonas[index]),
+                direction => CyclePersona(index, direction),
+                group: SettingsGroup.Ai));
+        }
+
         // 按座位锁定：-1 = 随机（∅），0..3 = 简 / 普 / 难 / 修；人类座位只标注「你」。
         for (int seat = 0; seat < 4; seat++)
         {
@@ -706,6 +729,52 @@ public sealed class SettingsScreen : Screen
     {
         int index = _settings.AiStyle.MatchingPreset();
         return index >= 0 ? L.T(StylePresetKeys[index]) : L.T("app.ui.settings.aiStyle.custom");
+    }
+
+    private string PersonaName(int seat)
+    {
+        if (seat is < 0 or > 3)
+        {
+            return "Auto";
+        }
+
+        string id = _settings.AiSeatPersonas[seat];
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            return "Auto";
+        }
+
+        AiPersona persona = AiPersonaCatalog.Get(id);
+        return L.T(persona.NameKey) + " · " + L.T(persona.ArchetypeKey);
+    }
+
+    private void CyclePersona(int seat, int direction)
+    {
+        if (seat is < 1 or > 3)
+        {
+            return;
+        }
+
+        var choices = new List<string> { string.Empty };
+        choices.AddRange(AiPersonaCatalog.All.Select(p => p.Id));
+        int current = choices.FindIndex(id =>
+            string.Equals(id, _settings.AiSeatPersonas[seat], StringComparison.OrdinalIgnoreCase));
+        int next = current < 0
+            ? (direction >= 0 ? 1 : choices.Count - 1)
+            : (current + (direction >= 0 ? 1 : -1) + choices.Count) % choices.Count;
+        _settings.AiSeatPersonas[seat] = choices[next];
+        Save();
+    }
+
+    private string ReactionScaleName() =>
+        _settings.AiReactionScale.ToString("0.00", CultureInfo.InvariantCulture) + "x";
+
+    private void CycleReactionScale(int direction)
+    {
+        double[] choices = { 0.5, 0.75, 1.0, 1.25, 1.5 };
+        int index = Array.FindIndex(choices, x => Math.Abs(x - _settings.AiReactionScale) < 0.01);
+        _settings.AiReactionScale = choices[(index + direction + choices.Length) % choices.Length];
+        Save();
     }
 
     /// <summary>←→ 在三个预设之间循环；当前是自定义时，→ 落到稳守、← 落到追役。</summary>

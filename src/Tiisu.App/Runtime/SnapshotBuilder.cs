@@ -5,6 +5,7 @@ using System.Text;
 using Tiisu.App.Table;
 using Tiisu.Core;
 using Tiisu.Engine;
+using Tiisu.Engine.Ai;
 
 namespace Tiisu.App.Runtime;
 
@@ -28,7 +29,8 @@ public static class SnapshotBuilder
         string? message,
         Settings? settings,
         IReadOnlyList<string>? aiLevels = null,
-        TenpaiHintCache? tenpaiCache = null)
+        TenpaiHintCache? tenpaiCache = null,
+        IReadOnlyList<int>? reactionMs = null)
     {
         ArgumentNullException.ThrowIfNull(engine);
 
@@ -88,12 +90,15 @@ public static class SnapshotBuilder
                 }
             }
 
+            int thinkMs = reactionMs is { } reactions && i < reactions.Count ? reactions[i] : 0;
             seats[i] = new SeatView
             {
                 Index = i,
                 Name = player.Name,
                 Wind = WindNames[(int)player.SeatWind % 4],
                 Score = engine.Scores[i],
+                PaceBand = thinkMs > 0 ? AiPacing.Band(thinkMs) : string.Empty,
+                ThinkMs = thinkMs,
                 IsDealer = player.IsDealer,
                 IsHuman = player.IsHuman,
                 IsTurn = engine.TurnIndex == i && engine.State is not (EngineState.Idle or EngineState.Ended),

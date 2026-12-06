@@ -19,16 +19,21 @@ public sealed class AiLineup
     public static readonly int[] DefaultWeights = { 30, 45, 20, 5 };
 
     private readonly AiLevel[] _levels;
+    private readonly AiPersona[] _personas;
 
-    private AiLineup(AiLevel[] levels, bool[] humanSeats, int[] weights)
+    private AiLineup(AiLevel[] levels, bool[] humanSeats, int[] weights, AiPersona[] personas)
     {
         _levels = levels;
         HumanSeats = humanSeats;
         Weights = weights;
+        _personas = personas;
     }
 
     /// <summary>四家档位（人类座位忽略）。</summary>
     public IReadOnlyList<AiLevel> Levels => _levels;
+
+    /// <summary>四家角色（人类座位为 Default 占位，不参与决策）。</summary>
+    public IReadOnlyList<AiPersona> Personas => _personas;
 
     /// <summary>四家是否人类座位。</summary>
     public IReadOnlyList<bool> HumanSeats { get; }
@@ -85,7 +90,16 @@ public sealed class AiLineup
             levels[seat] = Pick(rng.NextDouble(), effective, totalWeight);
         }
 
-        return new AiLineup(levels, humans, effective);
+        int aiSeatCount = 4 - humans.Count(x => x);
+        var picked = AiPersonaCatalog.Pick(seed ^ 0x9E3779B9u, Math.Max(1, aiSeatCount));
+        var personas = new AiPersona[4];
+        int personaIndex = 0;
+        for (int seat = 0; seat < 4; seat++)
+        {
+            personas[seat] = humans[seat] ? AiPersonaCatalog.Default : picked[personaIndex++];
+        }
+
+        return new AiLineup(levels, humans, effective, personas);
     }
 
     private static AiLevel Pick(double roll, int[] weights, int totalWeight)
