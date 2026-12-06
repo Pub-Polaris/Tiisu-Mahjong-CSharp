@@ -171,6 +171,9 @@ public sealed class MatchRuntime
     /// <summary>每座位最近一次公开反应时长。</summary>
     private readonly int[] _lastReactionMs = new int[MahjongEngine.PlayerCount];
 
+    /// <summary>人类回合开始时间戳；用于把人类思考速度也变成公开节奏。</summary>
+    private long _humanTurnStartedAt;
+
     /// <summary>AI 节奏等待用；玩家命令入队时 Set，让等待提前结束（审计 P3-12）。</summary>
     private readonly ManualResetEventSlim _stepSignal = new(false);
 
@@ -711,6 +714,7 @@ public sealed class MatchRuntime
                 }
 
                 _phase = MatchPhase.HumanDiscard;
+                BeginHumanTurn();
                 if (AutoPilot)
                 {
                     AutoPilotStep();
@@ -1369,6 +1373,33 @@ public sealed class MatchRuntime
 
     // ── 人类操作（core：只做动作；public：动作 + 续跑）──────────
 
+    private void BeginHumanTurn()
+    {
+        _humanTurnStartedAt = Stopwatch.GetTimestamp();
+    }
+
+    /// <summary>人类思考速度也成为公开节奏：记录 reaction、更新压力、清空计时起点。</summary>
+    private void RecordHumanReaction()
+    {
+        int human = HumanIndex;
+        if (human < 0 || _humanTurnStartedAt == 0)
+        {
+            return;
+        }
+
+        double elapsed = (Stopwatch.GetTimestamp() - _humanTurnStartedAt) * 1000.0 / Stopwatch.Frequency;
+        _humanTurnStartedAt = 0;
+        int ms = Math.Clamp((int)Math.Round(elapsed), AiPacing.MinReactionMs, AiPacing.MaxReactionMs);
+        _lastReactionMs[human] = ms;
+        _tablePressure.ObserveReaction(human, ms, 1.0);
+        if (_settings.AiPersonaMode)
+        {
+            RecordEvent(GameEventTypes.Reaction, human, null,
+                "thinkMs=" + ms.ToString(CultureInfo.InvariantCulture)
+                + ";pace=" + AiPacing.Band(ms));
+        }
+    }
+
     public void HumanDiscard(int index)
     {
         if (!RequireHumanDiscard())
@@ -1378,6 +1409,7 @@ public sealed class MatchRuntime
 
         if (DiscardCore(index))
         {
+            RecordHumanReaction();
             RunLoop();
         }
     }
@@ -1542,6 +1574,7 @@ public sealed class MatchRuntime
 
     public void Pass()
     {
+        RecordHumanReaction();
         switch (_phase)
         {
             case MatchPhase.HumanRon:
@@ -1653,6 +1686,7 @@ public sealed class MatchRuntime
                 }
 
                 _phase = MatchPhase.HumanDiscard;
+                BeginHumanTurn();
                 EmitState();
                 return true;
             }
@@ -2225,6 +2259,11 @@ public sealed class MatchRuntime
         }
 
         _phase = player.IsHuman ? MatchPhase.HumanDiscard : MatchPhase.Idle;
+        if (player.IsHuman)
+        {
+            BeginHumanTurn();
+        }
+
         EmitState();
     }
 
@@ -3064,6 +3103,7 @@ public sealed class MatchRuntime
         // 压力/公开反应是“这一手”的状态，不跨局累积。
         _tablePressure.Reset();
         Array.Clear(_lastReactionMs);
+        _humanTurnStartedAt = 0;
 
         // 新的一手：追役目标不跨手携带（累计指标保留到整场结束）。
         foreach (var pursuit in _aiPursuit)
