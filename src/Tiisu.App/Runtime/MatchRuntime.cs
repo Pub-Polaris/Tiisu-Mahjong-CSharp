@@ -169,6 +169,9 @@ public sealed class MatchRuntime
     /// <summary>独立于 MatchSeed 的角色抽取种子；每场重抽，避免同一会话永远同三角色。</summary>
     private uint _personaSeed;
 
+    /// <summary>角色原型本地化缓存；快照每帧读取，避免重复分配。</summary>
+    private string[] _personaArchetypes = Array.Empty<string>();
+
     /// <summary>当前桌上压力（只由公开动作/反应驱动）。</summary>
     private readonly TablePressure _tablePressure = new();
 
@@ -1054,6 +1057,10 @@ public sealed class MatchRuntime
         {
             _aiLevels[ab.Seat] = ab.Level;
         }
+
+        _personaArchetypes = _settings.AiPersonaMode
+            ? _aiPersonas.Select(persona => L.T(persona.ArchetypeKey)).ToArray()
+            : Array.Empty<string>();
     }
 
     /// <summary>该座位的 A/B 焦点覆盖；不是焦点座位返回 null。</summary>
@@ -1289,11 +1296,8 @@ public sealed class MatchRuntime
     private IReadOnlyList<string> AiLevelWires() =>
         _aiLevels.Select(level => level.ToString()).ToArray();
 
-    /// <summary>快照展示用角色原型（本地化）。</summary>
-    private IReadOnlyList<string> PersonaArchetypes() =>
-        _settings.AiPersonaMode
-            ? _aiPersonas.Select(persona => L.T(persona.ArchetypeKey)).ToArray()
-            : Array.Empty<string>();
+    /// <summary>快照展示用角色原型（本地化，已在分配角色时缓存）。</summary>
+    private IReadOnlyList<string> PersonaArchetypes() => _personaArchetypes;
 
     /// <summary>出牌后的反应链：特殊流局 → 人类荣和 → 他家荣和 → 杠/碰/吃（<c>afterDiscard</c>）。</summary>
     private void AfterDiscard(Tile discarded, int discPlayer)
