@@ -48,6 +48,100 @@ internal static class DevCommands
     /// 导出自走整场的公开事件序列，供事件历史/序列编码实验。
     /// 注意：当前事件流没有「过牌/不碰」事件，只含实际发生的 draw/discard/meld/kan/call/win/flow。
     /// </summary>
+    /// <summary>
+    /// <c>--export-runtime-events &lt;out.jsonl&gt; [--games N] [--start-seed K] [--mode 4]</c>：
+    /// 用 MatchRuntime 全 AI 对局导出场次事件，包含角色名、pass、reaction。
+    /// </summary>
+    private static int ExportRuntimeEvents(string[] args)
+    {
+        Tiisu.App.Program.TryUseUtf8Console();
+        if (args.Length < 2)
+        {
+            Console.Error.WriteLine("--export-runtime-events 需要输出 jsonl 路径");
+            return 2;
+        }
+
+        string outPath = Path.GetFullPath(args[1]);
+        int games = 200;
+        uint startSeed = 1;
+        int mode = 4;
+        for (int i = 2; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--games":
+                    if (i + 1 >= args.Length || !int.TryParse(args[++i], out games) || games <= 0)
+                    {
+                        Console.Error.WriteLine("--games 需要正整数");
+                        return 2;
+                    }
+
+                    break;
+                case "--start-seed":
+                    if (i + 1 >= args.Length || !uint.TryParse(args[++i], out startSeed))
+                    {
+                        Console.Error.WriteLine("--start-seed 需要非负整数");
+                        return 2;
+                    }
+
+                    break;
+                case "--mode":
+                    if (i + 1 >= args.Length || !int.TryParse(args[++i], out mode) || mode <= 0)
+                    {
+                        Console.Error.WriteLine("--mode 需要正整数");
+                        return 2;
+                    }
+
+                    break;
+                default:
+                    Console.Error.WriteLine("未知参数: " + args[i]);
+                    return 2;
+            }
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
+        var options = new JsonSerializerOptions { WriteIndented = false };
+        using var writer = new StreamWriter(outPath, false, new System.Text.UTF8Encoding(false));
+        for (int g = 0; g < games; g++)
+        {
+            uint seed = startSeed + (uint)g;
+            var settings = new Settings
+            {
+                AiSeatLocks = new[] { 4, 4, 4, 4 },
+                AiPersonaMode = true,
+                RecordTiles = false,
+            };
+            var runtime = new MatchRuntime(
+                settings,
+                new Mulberry32Random(seed),
+                _ => { },
+                saveStore: null,
+                stats: null,
+                roundLog: null,
+                matchSeed: seed);
+            runtime.AllSeatsAi = true;
+            runtime.StartMatch(mode);
+            var row = new
+            {
+                Seed = seed,
+                Players = runtime.Engine.Players.Select(p => p.Name).ToArray(),
+                Scores = runtime.FinalScores,
+                Events = runtime.Events.Select(e => new
+                {
+                    e.Type,
+                    e.Round,
+                    e.Player,
+                    e.Tile,
+                    e.Detail,
+                }).ToArray(),
+            };
+            writer.WriteLine(JsonSerializer.Serialize(row, options));
+        }
+
+        Console.WriteLine($"runtime events: {games} games -> {outPath}");
+        return 0;
+    }
+
     private static int ExportEvents(string[] args)
     {
         Tiisu.App.Program.TryUseUtf8Console();
@@ -6110,6 +6204,9 @@ internal static class DevCommands
 
             case "--export-events":
                 return ExportEvents(args);
+
+            case "--export-runtime-events":
+                return ExportRuntimeEvents(args);
 
             case "--check-publish":
                 return CheckPublish(args);

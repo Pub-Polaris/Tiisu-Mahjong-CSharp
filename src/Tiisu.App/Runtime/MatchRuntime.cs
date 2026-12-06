@@ -1283,9 +1283,11 @@ public sealed class MatchRuntime
         }
 
         var meldObservation = SelfPlayDriver.BuildObservation(_engine, -1, discPlayer, discarded);
+        var meldOptions = AiPlayer.GetMeldOptions(meldObservation);
         var decision = AiPlayer.DecideMeld(meldObservation, _random.NextDouble());
         if (!decision.Applied)
         {
+            RecordMeldPasses(meldOptions, discPlayer, -1);
             NextTurnInternal();
             return;
         }
@@ -1295,11 +1297,32 @@ public sealed class MatchRuntime
         if (_engine.Players[decision.Target].IsCalled
             || !PursuitAllowsMeld(decision.Target, MeldTiles(decision, discarded)))
         {
+            RecordMeldPasses(meldOptions, discPlayer, -1);
             NextTurnInternal();
             return;
         }
 
+        RecordMeldPasses(meldOptions, discPlayer, decision.Target);
         ApplyMeldCore(decision.Target, decision.Type, discarded, discPlayer, decision.ChiTrio);
+    }
+
+    /// <summary>AI 有副露窗口但没动：写入公开 pass 事件（人类窗口由 UI 的过按钮记录）。</summary>
+    private void RecordMeldPasses(AiMeldOptions options, int discPlayer, int chosenSeat)
+    {
+        int human = HumanIndex;
+        for (int seat = 0; seat < MahjongEngine.PlayerCount; seat++)
+        {
+            if (seat == discPlayer || seat == chosenSeat || seat == human)
+            {
+                continue;
+            }
+
+            bool can = options.Kan.Contains(seat) || options.Pon.Contains(seat) || options.Chi == seat;
+            if (can)
+            {
+                RecordEvent(GameEventTypes.Pass, seat, null, "meld");
+            }
+        }
     }
 
     private void NextTurnInternal()
@@ -1784,6 +1807,11 @@ public sealed class MatchRuntime
         }
 
         int human = HumanIndex;
+        if (human >= 0)
+        {
+            RecordEvent(GameEventTypes.Pass, human, null, "ron");
+        }
+
         _pendingRon = null;
         _phase = MatchPhase.Idle;
         _message = null;
@@ -1811,6 +1839,11 @@ public sealed class MatchRuntime
         _pendingChiList.Clear();
         _phase = MatchPhase.Idle;
         _message = null;
+        int human = HumanIndex;
+        if (human >= 0)
+        {
+            RecordEvent(GameEventTypes.Pass, human, null, "meld");
+        }
 
         var observation = SelfPlayDriver.BuildObservation(_engine, -1, pending.Discarder, pending.Tile);
         var decision = AiPlayer.DecideMeld(observation, _random.NextDouble());
