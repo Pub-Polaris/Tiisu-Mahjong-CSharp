@@ -109,6 +109,36 @@ public sealed class PersonaSettingsTests
     }
 
     [Fact]
+    public void MatchRuntime_ApplySettingsUpdatesPersonaRotation()
+    {
+        var settings = new Settings
+        {
+            AiSeatLocks = new[] { 4, 4, 4, 4 },
+            AiPersonaMode = true,
+            AiPersonaRotate = true,
+            RecordTiles = false,
+        };
+        var runtime = new MatchRuntime(settings, new Mulberry32Random(19), _ => { }, matchSeed: 19)
+        {
+            AllSeatsAi = true,
+            AiStepDelayMilliseconds = 0,
+        };
+
+        runtime.ApplySettings(new Settings
+        {
+            AiSeatLocks = new[] { 4, 4, 4, 4 },
+            AiPersonaMode = true,
+            AiPersonaRotate = false,
+            RecordTiles = false,
+        });
+        runtime.StartMatch(1);
+        var first = runtime.Engine.Players.Select(p => p.Name).ToArray();
+        runtime.StartMatch(1);
+        var second = runtime.Engine.Players.Select(p => p.Name).ToArray();
+        Assert.Equal(first, second);
+    }
+
+    [Fact]
     public void MatchRuntime_UsesPersonaNamesAndPublicReaction()
     {
         var settings = new Settings
