@@ -1,12 +1,32 @@
 using System.Linq;
 using Tiisu.App.Runtime;
 using Tiisu.Engine.Ai;
+using Tiisu.Engine.Random;
 using Xunit;
 
 namespace Tiisu.App.Tests;
 
 public sealed class PersonaSettingsTests
 {
+    [Fact]
+    public void MatchRuntime_UsesPersonaNamesAndPublicReaction()
+    {
+        var settings = new Settings
+        {
+            AiSeatLocks = new[] { 4, 4, 4, 4 },
+            AiPersonaMode = true,
+            RecordTiles = false,
+        };
+        var runtime = new MatchRuntime(settings, new Mulberry32Random(11), _ => { }, matchSeed: 11)
+        {
+            AllSeatsAi = true,
+            AiStepDelayMilliseconds = 0,
+        };
+        runtime.StartMatch(1);
+
+        Assert.DoesNotContain(runtime.Engine.Players, p => p.Name.StartsWith("AI", System.StringComparison.Ordinal));
+        Assert.Contains(runtime.Events, e => e.Type == "reaction");
+    }
     [Fact]
     public void Settings_CloneCopiesPersonaFields()
     {
