@@ -1494,7 +1494,8 @@
           "aiPersona": "角色化 AI",
           "aiPersonaStyle": "角色风格影响决策",
           "aiReactionScale": "反应速度倍率",
-          "aiPersonaSeat": "角色 · {seat}"
+          "aiPersonaSeat": "角色 · {seat}",
+          "aiPersonaPreview": "角色预览"
         },
         "personaAuto": "自动",
         "ruleset": {

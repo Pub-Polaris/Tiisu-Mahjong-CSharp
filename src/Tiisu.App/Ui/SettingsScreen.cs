@@ -79,6 +79,7 @@ public sealed class SettingsScreen : Screen
       private int _tabHover = -1;
       private Slider? _activeSlider;
       private bool _sliderHit;
+      private int _personaPreview;
 
     public SettingsScreen(Settings settings, Action<Settings> changed, Action back,
         ISoundEffects? sound = null) : base("settings")
@@ -472,6 +473,13 @@ public sealed class SettingsScreen : Screen
                 group: SettingsGroup.Ai));
         }
 
+        _rows.Add(new Row(
+            "app.ui.settings.row.aiPersonaPreview",
+            PersonaPreviewName,
+            () => true,
+            CyclePersonaPreview,
+            group: SettingsGroup.Ai));
+
         // 按座位锁定：-1 = 随机（∅），0..3 = 简 / 普 / 难 / 修；人类座位只标注「你」。
         for (int seat = 0; seat < 4; seat++)
         {
@@ -649,6 +657,18 @@ public sealed class SettingsScreen : Screen
     // ─────────────────────────────────────────────────────────────
     // 角色化 AI
     // ─────────────────────────────────────────────────────────────
+
+    private string PersonaPreviewName()
+    {
+        AiPersona persona = AiPersonaCatalog.All[_personaPreview % AiPersonaCatalog.All.Count];
+        return L.T(persona.NameKey) + " · " + L.T(persona.ArchetypeKey);
+    }
+
+    private void CyclePersonaPreview(int direction)
+    {
+        int count = AiPersonaCatalog.All.Count;
+        _personaPreview = (_personaPreview + direction + count) % count;
+    }
 
     private string PersonaName(int seat)
     {

@@ -1494,7 +1494,8 @@
           "aiPersona": "キャラクターAI",
           "aiPersonaStyle": "キャラ性格を判断に反映",
           "aiReactionScale": "反応速度",
-          "aiPersonaSeat": "キャラ · {seat}"
+          "aiPersonaSeat": "キャラ · {seat}",
+          "aiPersonaPreview": "キャラ一覧"
         },
         "personaAuto": "自動",
         "ruleset": {

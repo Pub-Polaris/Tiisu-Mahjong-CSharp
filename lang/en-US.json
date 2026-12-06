@@ -1494,7 +1494,8 @@
           "aiPersona": "Character AI",
           "aiPersonaStyle": "Character style affects decisions",
           "aiReactionScale": "Reaction speed",
-          "aiPersonaSeat": "Character · {seat}"
+          "aiPersonaSeat": "Character · {seat}",
+          "aiPersonaPreview": "Character preview"
         },
         "personaAuto": "Auto",
         "ruleset": {
