@@ -35,33 +35,6 @@ public sealed class SettingsScreen : Screen
 
     private enum SettingsGroup { Basic, Rules, Ai }
 
-    /// <summary>五项 AI 风格权重（顺序与设置页滑条一致）。</summary>
-    private enum StyleField
-    {
-        Attack = 0,
-        Defense = 1,
-        Meld = 2,
-        Value = 3,
-        Pursuit = 4,
-    }
-
-    private static readonly string[] StyleLabelKeys =
-    {
-        "app.ui.settings.row.aiStyleAttack",
-        "app.ui.settings.row.aiStyleDefense",
-        "app.ui.settings.row.aiStyleMeld",
-        "app.ui.settings.row.aiStyleValue",
-        "app.ui.settings.row.aiStylePursuit",
-    };
-
-    /// <summary>三个预设的名称 key（顺序与 <see cref="AiStyle.Presets"/> 一致）。</summary>
-    private static readonly string[] StylePresetKeys =
-    {
-        "app.ui.settings.aiStyle.steady",
-        "app.ui.settings.aiStyle.balanced",
-        "app.ui.settings.aiStyle.pursuit",
-    };
-
     private static readonly (SettingsGroup Group, string Label)[] Groups =
     {
         (SettingsGroup.Basic, "app.ui.settings.group.basic"),
@@ -106,9 +79,6 @@ public sealed class SettingsScreen : Screen
       private int _tabHover = -1;
       private Slider? _activeSlider;
       private bool _sliderHit;
-
-      /// <summary>五项风格滑条（按 <see cref="StyleField"/> 下标）；应用预设时同步它们。</summary>
-      private readonly Slider?[] _styleSliders = new Slider?[5];
 
     public SettingsScreen(Settings settings, Action<Settings> changed, Action back,
         ISoundEffects? sound = null) : base("settings")
@@ -677,57 +647,8 @@ public sealed class SettingsScreen : Screen
     }
 
     // ─────────────────────────────────────────────────────────────
-    // 7Neuu 自动追役原型：五项风格权重
+    // 角色化 AI
     // ─────────────────────────────────────────────────────────────
-
-    private double GetStyle(StyleField field) => field switch
-    {
-        StyleField.Attack => _settings.AiStyle.Attack,
-        StyleField.Defense => _settings.AiStyle.Defense,
-        StyleField.Meld => _settings.AiStyle.Meld,
-        StyleField.Value => _settings.AiStyle.Value,
-        _ => _settings.AiStyle.Pursuit,
-    };
-
-    private void SetStyle(StyleField field, double value)
-    {
-        double clamped = Math.Clamp(Math.Round(value, 1), AiStyle.Min, AiStyle.Max);
-        _settings.AiStyle = field switch
-        {
-            StyleField.Attack => _settings.AiStyle with { Attack = clamped },
-            StyleField.Defense => _settings.AiStyle with { Defense = clamped },
-            StyleField.Meld => _settings.AiStyle with { Meld = clamped },
-            StyleField.Value => _settings.AiStyle with { Value = clamped },
-            _ => _settings.AiStyle with { Pursuit = clamped },
-        };
-    }
-
-    /// <summary>0..2 滑条，0.1 一档；拖动时实时改值（不写盘），松手 / 键盘步进才 <see cref="Save"/>。</summary>
-    private void AddStyleSlider(StyleField field, string labelKey)
-    {
-        var slider = new Slider(
-            (float)AiStyle.Min,
-            (float)AiStyle.Max,
-            (float)GetStyle(field),
-            value => SetStyle(field, value),
-            Save);
-        _styleSliders[(int)field] = slider;
-        _rows.Add(new Row(
-            labelKey,
-            () => GetStyle(field).ToString("0.0", CultureInfo.InvariantCulture),
-            () => Math.Abs(GetStyle(field) - AiStyle.Neutral) > 1e-6,
-            direction => slider.Step(direction * 0.1f),
-            () => (int)MathF.Round(slider.Value * 10f),
-            slider,
-            SettingsGroup.Ai,
-            showSliderValue: true));
-    }
-
-    private string StylePresetName()
-    {
-        int index = _settings.AiStyle.MatchingPreset();
-        return index >= 0 ? L.T(StylePresetKeys[index]) : L.T("app.ui.settings.aiStyle.custom");
-    }
 
     private string PersonaName(int seat)
     {
@@ -772,33 +693,6 @@ public sealed class SettingsScreen : Screen
         double[] choices = { 0.5, 0.75, 1.0, 1.25, 1.5 };
         int index = Array.FindIndex(choices, x => Math.Abs(x - _settings.AiReactionScale) < 0.01);
         _settings.AiReactionScale = choices[(index + direction + choices.Length) % choices.Length];
-        Save();
-    }
-
-    /// <summary>←→ 在三个预设之间循环；当前是自定义时，→ 落到稳守、← 落到追役。</summary>
-    private void CycleStylePreset(int direction)
-    {
-        int count = AiStyle.Presets.Count;
-        int current = _settings.AiStyle.MatchingPreset();
-        int next = current < 0
-            ? (direction >= 0 ? 0 : count - 1)
-            : (current + (direction >= 0 ? 1 : -1) + count) % count;
-        ApplyStylePreset(next);
-    }
-
-    private void ApplyStylePreset(int index)
-    {
-        if (index < 0 || index >= AiStyle.Presets.Count)
-        {
-            return;
-        }
-
-        _settings.AiStyle = AiStyle.Presets[index];
-        for (int field = 0; field < _styleSliders.Length; field++)
-        {
-            _styleSliders[field]?.SetValue((float)GetStyle((StyleField)field), notify: false);
-        }
-
         Save();
     }
 
