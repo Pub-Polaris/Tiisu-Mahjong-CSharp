@@ -166,6 +166,9 @@ public sealed class MatchRuntime
     /// <summary>四家角色；人类座位为 Default 占位。</summary>
     private AiPersona[] _aiPersonas = { AiPersonaCatalog.Default, AiPersonaCatalog.Default, AiPersonaCatalog.Default, AiPersonaCatalog.Default };
 
+    /// <summary>独立于 MatchSeed 的角色抽取种子；每场重抽，避免同一会话永远同三角色。</summary>
+    private uint _personaSeed;
+
     /// <summary>当前桌上压力（只由公开动作/反应驱动）。</summary>
     private readonly TablePressure _tablePressure = new();
 
@@ -259,6 +262,7 @@ public sealed class MatchRuntime
 
         // 本场种子：显式给了就用；否则从注入的随机源抽一次（同 seed 的 random 仍可复现）。
         MatchSeed = matchSeed ?? (uint)(_random.NextDouble() * uint.MaxValue);
+        _personaSeed = MatchSeed ^ 0x9E3779B9u;
 
         if (_roundLog is not null)
         {
@@ -355,6 +359,12 @@ public sealed class MatchRuntime
     /// 须在对局开始前设置（<see cref="StartMatch"/> / <see cref="Resume"/> 里重算 AI 档位）。
     /// </summary>
     public AiSeatAbOverride? AiAbOverride { get; set; }
+
+    /// <summary>A/B 诊断：四家都应用角色特质（生产默认仍由 AiPersonaStyle 控制）。</summary>
+    public bool AllSeatsPersonaStyle { get; set; }
+
+    /// <summary>每场重抽角色；A/B 关闭以保持组间可复现。</summary>
+    public bool RotatePersonaPerMatch { get; set; } = true;
 
     /// <summary>A/B 统计：神经座实际决策次数 / 与 TieredAi 不同的次数。</summary>
     public int NeuralDecisions { get; private set; }
@@ -477,6 +487,11 @@ public sealed class MatchRuntime
         _roundLog?.Clear();
         _message = null;
         _engine.HandNumber++;
+        if (RotatePersonaPerMatch)
+        {
+            _personaSeed = (uint)(_random.NextDouble() * uint.MaxValue);
+        }
+
         ApplySeatModes();
         AssignAiLineup();
         StartNewRoundInternal();
@@ -1003,7 +1018,7 @@ public sealed class MatchRuntime
             humans[i] = _engine.Players[i].IsHuman;
         }
 
-        var lineup = AiLineup.FromWeights(_settings.AiWeights, MatchSeed, _settings.AiSeatLocks, humans);
+        var lineup = AiLineup.FromWeights(_settings.AiWeights, _personaSeed, _settings.AiSeatLocks, humans);
         _aiLevels = lineup.Levels.ToArray();
         _aiPersonas = lineup.Personas.ToArray();
         for (int seat = 0; seat < 4; seat++)
@@ -1051,6 +1066,11 @@ public sealed class MatchRuntime
             return PersonaStyleFor(seat);
         }
 
+        if (AllSeatsPersonaStyle)
+        {
+            return PersonaStyleFor(seat);
+        }
+
         if (ab?.Style is { } abStyle)
         {
             return abStyle;
@@ -1080,7 +1100,7 @@ public sealed class MatchRuntime
     /// <summary>新决策点（弃牌/报听/副露）是否使用角色特质；未开启时保持旧 7Neuu/AiStyle 语义。</summary>
     private AiStyle DecisionStyleFor(int seat)
     {
-        if (AbOverrideFor(seat) is { UsePersonaStyle: true })
+        if (AllSeatsPersonaStyle || AbOverrideFor(seat) is { UsePersonaStyle: true })
         {
             return PersonaStyleFor(seat);
         }
@@ -1361,7 +1381,7 @@ public sealed class MatchRuntime
 
     private bool PersonaAllowsMeld(int seat, AiMeldDecision decision)
     {
-        if (!_settings.AiPersonaMode || !_settings.AiPersonaStyle || !decision.Applied)
+        if (!_settings.AiPersonaMode || (!_settings.AiPersonaStyle && !AllSeatsPersonaStyle) || !decision.Applied)
         {
             return true;
         }

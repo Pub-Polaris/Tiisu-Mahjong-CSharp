@@ -9,6 +9,34 @@ namespace Tiisu.App.Tests;
 public sealed class PersonaSettingsTests
 {
     [Fact]
+    public void MatchRuntime_RotatesPersonaNamesAcrossMatches()
+    {
+        var settings = new Settings
+        {
+            AiSeatLocks = new[] { 4, 4, 4, 4 },
+            AiPersonaMode = true,
+            RecordTiles = false,
+        };
+        var runtime = new MatchRuntime(settings, new Mulberry32Random(11), _ => { }, matchSeed: 11)
+        {
+            AllSeatsAi = true,
+            AiStepDelayMilliseconds = 0,
+        };
+
+        var names = new HashSet<string>(System.StringComparer.Ordinal);
+        for (int i = 0; i < 6; i++)
+        {
+            runtime.StartMatch(1);
+            foreach (var player in runtime.Engine.Players)
+            {
+                names.Add(player.Name);
+            }
+        }
+
+        Assert.True(names.Count >= 3, "6 场应出现至少 3 个不同角色名");
+    }
+
+    [Fact]
     public void MatchRuntime_UsesPersonaNamesAndPublicReaction()
     {
         var settings = new Settings

@@ -4152,7 +4152,7 @@ internal static class DevCommands
 
     /// <summary>全部可选组的规范顺序（MCTS 放最后，默认不跑）。</summary>
     internal static readonly string[] AbAiAllVariants =
-        { "baseline", "pursuit", "v2", "wide", "hard", "persona-hard", "persona-neural", "persona-policy", "simple", "normal", "mcts" };
+        { "baseline", "pursuit", "v2", "wide", "hard", "persona-hard", "persona-neural", "persona-policy", "persona-table", "simple", "normal", "mcts" };
 
     /// <summary>未显式给 <c>--variants</c> 时的默认组：不含 MCTS（200ms/步太慢）。</summary>
     internal static readonly string[] AbAiDefaultVariants = { "baseline", "simple", "normal" };
@@ -4631,6 +4631,8 @@ internal static class DevCommands
                         matchSeed: seed)
                     {
                         AllSeatsAi = true,
+                        AllSeatsPersonaStyle = variant == "persona-table",
+                        RotatePersonaPerMatch = false,
                         AiAbOverride = new MatchRuntime.AiSeatAbOverride(
                             seat, setup.Level, setup.WeightsPath, setup.Pursuit, style, setup.Mcts,
                             variant is "persona-hard" or "persona-neural" or "persona-policy",
@@ -4819,6 +4821,8 @@ internal static class DevCommands
             "焦点座位 7Neuu v4 + 角色风格；其余三家 7Neuu v4"),
         "persona-policy" => (AiLevel.Neural, null, false, false, false,
             "焦点座位角色策略权重（persona_policy_1000）；其余三家 7Neuu v4"),
+        "persona-table" => (AiLevel.Neural, null, false, false, false,
+            "四家都按角色特质决策；用于评估整桌角色风格"),
         "mcts" => (AiLevel.Shura, null, true, false, true,
             "焦点座位 Shura + MCTS（200ms/步，隔离组）；其余三家 7Neuu v4"),
         "simple" => (AiLevel.Simple, null, false, false, false,
