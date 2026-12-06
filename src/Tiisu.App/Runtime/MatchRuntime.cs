@@ -581,6 +581,7 @@ public sealed class MatchRuntime
         }
 
         _settings.CopyFrom(settings);
+        RotatePersonaPerMatch = _settings.AiPersonaRotate;
         if (_roundLog is not null)
         {
             _roundLog.Enabled = _settings.RecordTiles;
