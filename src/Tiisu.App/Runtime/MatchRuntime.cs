@@ -1312,7 +1312,7 @@ public sealed class MatchRuntime
 
         var meldObservation = SelfPlayDriver.BuildObservation(_engine, -1, discPlayer, discarded);
         var meldOptions = AiPlayer.GetMeldOptions(meldObservation);
-        var decision = AiPlayer.DecideMeld(meldObservation, _random.NextDouble());
+        var decision = AiPlayer.DecideMeld(meldObservation, _random.NextDouble(), MeldStyleFor);
         if (!decision.Applied)
         {
             RecordMeldPasses(meldOptions, discPlayer, -1);
@@ -1336,6 +1336,8 @@ public sealed class MatchRuntime
     }
 
     /// <summary>角色副露倾向的极端值裁决；中性/普通角色不改变既有决策。</summary>
+    private AiStyle MeldStyleFor(int seat) => StyleFor(seat);
+
     private bool PersonaAllowsMeld(int seat, AiMeldDecision decision)
     {
         if (!_settings.AiPersonaMode || !decision.Applied)
@@ -1927,7 +1929,7 @@ public sealed class MatchRuntime
         }
 
         var observation = SelfPlayDriver.BuildObservation(_engine, -1, pending.Discarder, pending.Tile);
-        var decision = AiPlayer.DecideMeld(observation, _random.NextDouble());
+        var decision = AiPlayer.DecideMeld(observation, _random.NextDouble(), MeldStyleFor);
         if (!decision.Applied)
         {
             NextTurnInternal();

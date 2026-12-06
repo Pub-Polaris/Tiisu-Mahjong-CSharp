@@ -1,4 +1,5 @@
 using Tiisu.Core;
+using Tiisu.Engine.Ai;
 using CoreMeld = Tiisu.Core.Meld;
 
 namespace Tiisu.Engine;
@@ -535,14 +536,22 @@ public static class AiPlayer
     /// JS <c>aiMeldDecision</c>：明杠 &gt; 碰 &gt; 吃；吃要求该家同花色 ≥5 张，
     /// 多组吃法时用 <paramref name="rnd"/> 随机选一组（对应 JS 那一次 <c>Math.random()</c>）。
     /// </summary>
-    public static AiMeldDecision DecideMeld(AiPlayerObservation obs, double rnd)
+    public static AiMeldDecision DecideMeld(
+        AiPlayerObservation obs,
+        double rnd,
+        Func<int, AiStyle>? styleFor = null)
     {
         if (obs.Discarded is not Tile discarded)
         {
             return AiMeldDecision.Pass;
         }
 
+        AiStyle StyleOf(int seat) => (styleFor?.Invoke(seat) ?? AiStyle.Default).Clamped();
+        bool WantsMeld(int seat) => StyleOf(seat).Meld >= 0.55;
+
         var opts = GetMeldOptions(obs);
+        var kanSeats = opts.Kan.Where(WantsMeld).ToList();
+        var ponSeats = opts.Pon.Where(WantsMeld).ToList();
         int human = -1;
         for (int i = 0; i < obs.Players.Count; i++)
         {
@@ -553,13 +562,13 @@ public static class AiPlayer
             }
         }
 
-        int target = Pick(opts.Kan, human);
+        int target = Pick(kanSeats, human);
         MeldType type = MeldType.Minkan;
         IReadOnlyList<Tile>? chiTrio = null;
 
         if (target < 0)
         {
-            target = Pick(opts.Pon, human);
+            target = Pick(ponSeats, human);
             type = MeldType.Pon;
         }
 
@@ -578,7 +587,9 @@ public static class AiPlayer
                     }
                 }
 
-                if (suitCnt >= 5)
+                double meld = StyleOf(chiSeat).Meld;
+                int need = meld < 0.85 ? 6 : meld > 1.3 ? 4 : 5;
+                if (suitCnt >= need)
                 {
                     var list = ChiOptions(np.Hand, discarded);
                     if (list.Count > 0)
