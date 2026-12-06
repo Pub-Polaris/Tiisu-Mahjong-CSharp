@@ -696,6 +696,8 @@ public sealed class MatchRuntime
             if (_pendingRon is not null)
             {
                 _phase = MatchPhase.HumanRon;
+                BeginHumanTurn();
+                BeginHumanTurn();
                 if (AutoPilot)
                 {
                     AutoPilotStep();
@@ -709,6 +711,7 @@ public sealed class MatchRuntime
             if (_pendingMeld is not null)
             {
                 _phase = MatchPhase.HumanMeld;
+                BeginHumanTurn();
                 if (AutoPilot)
                 {
                     AutoPilotStep();
@@ -1301,6 +1304,7 @@ public sealed class MatchRuntime
                 _pendingRon = new PendingRon(discarded, result, discPlayer);
                 _pendingChiList.Clear();
                 _phase = MatchPhase.HumanRon;
+                BeginHumanTurn();
                 _message = L.T("app.runtime.msg.ronChance", ("tile", Display(discarded)), ("fu", result.TotalFu ?? 0));
                 return;
             }
@@ -1312,6 +1316,7 @@ public sealed class MatchRuntime
                 _pendingRon = new PendingRon(discarded, null, discPlayer, misfireFu);
                 _pendingChiList.Clear();
                 _phase = MatchPhase.HumanRon;
+                BeginHumanTurn();
                 _message = L.T("app.runtime.msg.misfireRisk", ("fu", misfireFu), ("base", _engine.BaseFu));
                 return;
             }
@@ -1347,6 +1352,7 @@ public sealed class MatchRuntime
 
                 _pendingMeld = new PendingMeld(discarded, discPlayer);
                 _phase = MatchPhase.HumanMeld;
+                BeginHumanTurn();
                 _message = L.T("app.runtime.msg.meldChance", ("tile", Display(discarded)));
                 return;
             }
@@ -1509,6 +1515,7 @@ public sealed class MatchRuntime
         }
 
         MeldCore(type, chiOption);
+        RecordHumanReaction();
         RunLoop();
     }
 
@@ -1527,6 +1534,7 @@ public sealed class MatchRuntime
         }
 
         KanSelfCore(type);
+        RecordHumanReaction();
         RunLoop();
     }
 
@@ -1546,6 +1554,7 @@ public sealed class MatchRuntime
         }
 
         TsumoCore();
+        RecordHumanReaction();
         RunLoop();
     }
 
@@ -1558,6 +1567,7 @@ public sealed class MatchRuntime
         }
 
         RonCore();
+        RecordHumanReaction();
         RunLoop();
     }
 
