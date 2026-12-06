@@ -60,6 +60,33 @@ public sealed class PersonaSettingsTests
     }
 
     [Fact]
+    public void MatchRuntime_HumanTableStillRotatesAiPersonas()
+    {
+        var settings = new Settings
+        {
+            AiSeatLocks = new[] { -1, 4, 4, 4 },
+            AiPersonaMode = true,
+            RecordTiles = false,
+        };
+        var runtime = new MatchRuntime(settings, new Mulberry32Random(13), _ => { }, matchSeed: 13)
+        {
+            AiStepDelayMilliseconds = 0,
+        };
+
+        var names = new HashSet<string>(System.StringComparer.Ordinal);
+        for (int i = 0; i < 8; i++)
+        {
+            runtime.StartMatch(1);
+            foreach (var player in runtime.Engine.Players.Skip(1))
+            {
+                names.Add(player.Name);
+            }
+        }
+
+        Assert.True(names.Count >= 3, "人类牌桌连续 8 场应至少出现 3 个不同 AI 角色名");
+    }
+
+    [Fact]
     public void MatchRuntime_UsesPersonaNamesAndPublicReaction()
     {
         var settings = new Settings
