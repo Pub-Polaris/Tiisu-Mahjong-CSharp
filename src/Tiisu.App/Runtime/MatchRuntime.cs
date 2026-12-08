@@ -139,7 +139,8 @@ public sealed class MatchRuntime
         AiStyle Style,
         bool MctsEnabled,
         bool UsePersonaStyle = false,
-        string? PersonaPolicyDir = null);
+        string? PersonaPolicyDir = null,
+        string? PersonaResidualDir = null);
 
     private static readonly YakuData SharedYaku = YakuData.LoadDefault();
     private static readonly PointsConfig SharedPoints = PointsConfig.LoadDefault();
@@ -1197,6 +1198,21 @@ public sealed class MatchRuntime
         return ab?.PolicyWeightsPath;
     }
 
+    private string? PersonaResidualPathFor(int seat)
+    {
+        AiSeatAbOverride? ab = AbOverrideFor(seat);
+        if (!string.IsNullOrWhiteSpace(ab?.PersonaResidualDir))
+        {
+            string path = Path.Combine(ab.PersonaResidualDir!, "persona_residual_" + PersonaFor(seat).Id + ".json");
+            if (File.Exists(path))
+            {
+                return path;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>走新 AI（<see cref="TieredAi"/>）做一次弃牌决策，并累计耗时 / 次数。</summary>
     private AiDecision DecideAiDiscard(Player player, AiDecisionContext ctx)
     {
@@ -1237,7 +1253,9 @@ public sealed class MatchRuntime
 
                 int idx = pursuit.Active
                     ? NeuralPolicyAi.ChooseDiscard(ctx, style, pursuit, _random, weightsPath)
-                    : NeuralPolicyAi.ChooseDiscard(ctx, decisionStyle, weightsPath);
+                    : PersonaResidualPathFor(decisiveSeat) is { } residualPath
+                        ? PersonaResidualAi.ChooseDiscard(ctx, residualPath, weightsPath)
+                        : NeuralPolicyAi.ChooseDiscard(ctx, decisionStyle, weightsPath);
                 if (idx >= 0)
                 {
                     var fallback = TieredAi.Decide(ctx, _aiLevels[player.Index], _random);

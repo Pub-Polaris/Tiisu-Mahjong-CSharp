@@ -149,7 +149,11 @@ public static class NeuralPolicyAi
     /// 角色风格下的普通 7Neuu 弃牌：保留 v4 logit 排序，只做有界攻守重排。
     /// 中性风格与旧路径逐位一致；没有权重时返回 -1。
     /// </summary>
-    public static int ChooseDiscard(AiDecisionContext ctx, AiStyle style, string? weightsPath = null)
+    public static int ChooseDiscard(
+        AiDecisionContext ctx,
+        AiStyle style,
+        string? weightsPath = null,
+        double dangerCoefficient = 0.55)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         var picks = ScoreDiscards(ctx, weightsPath);
@@ -176,7 +180,7 @@ public static class NeuralPolicyAi
         for (int i = 0; i < picks.Count; i++)
         {
             double danger = ThreatModel.Danger(picks[i].Tile, threat);
-            double value = picks[i].Logit - danger * defenseBias * 0.55;
+            double value = picks[i].Logit - danger * defenseBias * dangerCoefficient;
             if (value > bestValue)
             {
                 bestValue = value;
@@ -595,7 +599,10 @@ public static class NeuralPolicyAi
         return x;
     }
 
-      private static float[] BuildFeaturesV4(AiDecisionContext ctx)
+    /// <summary>角色残差头使用与 v4 相同的 339 维输入。</summary>
+    internal static float[] BuildPolicyFeatures(AiDecisionContext ctx) => BuildFeaturesV4(ctx);
+
+    private static float[] BuildFeaturesV4(AiDecisionContext ctx)
       {
           var x = new float[SelfPlayFeatures.Count];
 
