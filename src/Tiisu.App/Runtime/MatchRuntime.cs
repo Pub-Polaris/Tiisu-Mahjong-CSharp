@@ -169,6 +169,10 @@ public sealed class MatchRuntime
     /// <summary>独立于 MatchSeed 的角色抽取种子；每场重抽，避免同一会话永远同三角色。</summary>
     private uint _personaSeed;
 
+    /// <summary>角色洗牌袋；保证连续几场不会一直重复同一组角色。</summary>
+    private readonly List<AiPersona> _personaBag = new();
+    private int _personaBagGeneration;
+
     /// <summary>角色原型本地化缓存；快照每帧读取，避免重复分配。</summary>
     private string[] _personaArchetypes = Array.Empty<string>();
 
@@ -1028,7 +1032,13 @@ public sealed class MatchRuntime
             humans[i] = _engine.Players[i].IsHuman;
         }
 
-        var lineup = AiLineup.FromWeights(_settings.AiWeights, _personaSeed, _settings.AiSeatLocks, humans);
+        int aiSeatCount = 4 - humans.Count(x => x);
+        var lineup = AiLineup.FromWeights(
+            _settings.AiWeights,
+            _personaSeed,
+            _settings.AiSeatLocks,
+            humans,
+            DrawPersonaRoster(Math.Max(1, aiSeatCount)));
         _aiLevels = lineup.Levels.ToArray();
         _aiPersonas = lineup.Personas.ToArray();
         var manualIds = new HashSet<string>(StringComparer.Ordinal);
@@ -1092,6 +1102,25 @@ public sealed class MatchRuntime
         _personaArchetypes = _settings.AiPersonaMode
             ? _aiPersonas.Select(persona => L.T(persona.ArchetypeKey)).ToArray()
             : Array.Empty<string>();
+    }
+
+    /// <summary>每场角色：固定模式按 seed 直接抽；轮换模式用洗牌袋，避免连续重复。</summary>
+    private IReadOnlyList<AiPersona> DrawPersonaRoster(int count)
+    {
+        if (!RotatePersonaPerMatch)
+        {
+            return AiPersonaCatalog.Pick(_personaSeed, count);
+        }
+
+        while (_personaBag.Count < count)
+        {
+            uint seed = _personaSeed ^ (uint)(_personaBagGeneration++ * 0x9E3779B9u);
+            _personaBag.AddRange(AiPersonaCatalog.Pick(seed, AiPersonaCatalog.All.Count));
+        }
+
+        var picked = _personaBag.Take(count).ToArray();
+        _personaBag.RemoveRange(0, count);
+        return picked;
     }
 
     /// <summary>该座位的 A/B 焦点覆盖；不是焦点座位返回 null。</summary>

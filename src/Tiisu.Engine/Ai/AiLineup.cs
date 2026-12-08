@@ -54,11 +54,13 @@ public sealed class AiLineup
     /// <param name="seed">随机种子（同一 seed 同一结果）。</param>
     /// <param name="lockSeat">按座位锁定；-1 = 跟随随机，0..3 = 固定档。null = 全部随机。</param>
     /// <param name="humanSeats">人类座位；null = 全是 AI。</param>
+    /// <param name="roster">预抽好的角色名单；null = 按 seed 抽。</param>
     public static AiLineup FromWeights(
         int[] weights,
         uint seed,
         int[]? lockSeat,
-        IReadOnlyList<bool>? humanSeats = null)
+        IReadOnlyList<bool>? humanSeats = null,
+        IReadOnlyList<AiPersona>? roster = null)
     {
         int[] effective = NormalizeWeights(weights);
         bool[] humans = NormalizeHumans(humanSeats);
@@ -91,7 +93,7 @@ public sealed class AiLineup
         }
 
         int aiSeatCount = 4 - humans.Count(x => x);
-        var picked = AiPersonaCatalog.Pick(seed ^ 0x9E3779B9u, Math.Max(1, aiSeatCount));
+        var picked = roster ?? AiPersonaCatalog.Pick(seed ^ 0x9E3779B9u, Math.Max(1, aiSeatCount));
         var personas = new AiPersona[4];
         int personaIndex = 0;
         for (int seat = 0; seat < 4; seat++)
