@@ -72,6 +72,8 @@ public sealed class MeldTurnActionTests
 
         SetPhase(runtime, MatchPhase.HumanDiscard);
         Assert.True(runtime.AvailableActions().HasFlag(HumanAction.Tsumo));
+        var tsumoCore = typeof(MatchRuntime).GetMethod("TsumoCore", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        Assert.True((bool)tsumoCore.Invoke(runtime, null)!);
     }
 
     private static void SetPhase(MatchRuntime runtime, MatchPhase phase)
