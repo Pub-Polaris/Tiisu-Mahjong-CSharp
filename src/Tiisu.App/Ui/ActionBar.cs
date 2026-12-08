@@ -359,7 +359,10 @@ public sealed class ActionBar
                         : L.T("app.runtime.tenpai.fuRange",
                             ("min", range.Min!.Value), ("max", range.Max!.Value));
                 c.DrawText(fu, new RectF(tx, y - 22, tw, 16),
-                    Color.Rgb(255, 226, 140), new TextStyle(12, Bold: true, Center: true));
+                    range.HasValue && range.Max < vm.BaseFu
+                        ? Color.Rgb(240, 150, 140)
+                        : Color.Rgb(255, 226, 140),
+                    new TextStyle(12, Bold: true, Center: true));
             }
 
             tx += tw + gap;

@@ -327,7 +327,6 @@ public static class SnapshotBuilder
             var entries = engine.ListTenpaiForHand(
                 hand, player.Melds, player.AnkanCount, player.MinkanCount, player.SeatWind, player.FirstTurn,
                 includeMinRonFu: true);
-            bool shape = player.IsCalled;
             var ids = new List<string>();
             var remain = new List<int>();
             var minFu = new List<TenpaiFuRange>();
@@ -357,7 +356,8 @@ public static class SnapshotBuilder
 
             foreach (var entry in entries)
             {
-                if (!(shape ? entry.TotalFu > 0 : entry.Success))
+                // 成形即可显示；Success=false 只代表赋/役未达起和线，真实赋数仍应展示。
+                if (entry.TotalFu <= 0)
                 {
                     continue;
                 }
@@ -366,7 +366,9 @@ public static class SnapshotBuilder
                 remain.Add(Math.Max(0, 4 - visible[entry.Tile.Index]));
                 minFu.Add(engine.Ruleset == Ruleset.TuidaoHu
                     ? default
-                    : new TenpaiFuRange(entry.MinRonFu, entry.MaxRonFu));
+                    : entry.MinRonFu is int min && entry.MaxRonFu is int max
+                        ? new TenpaiFuRange(min, max)
+                        : new TenpaiFuRange(entry.TotalFu, entry.TotalFu));
                 if (entry.Success && entry.Result is { } result)
                 {
                     int sub = engine.CalcFinalPoints(EngineSettlement.From(result), entry.TotalFu);
@@ -416,10 +418,9 @@ public static class SnapshotBuilder
             var hand = engine.TenpaiHandOf(player);
             var entries = engine.ListTenpaiForHand(
                 hand, player.Melds, player.AnkanCount, player.MinkanCount, player.SeatWind, player.FirstTurn);
-            bool shape = player.IsCalled;
             foreach (var entry in entries)
             {
-                if (shape ? entry.TotalFu > 0 : entry.Success)
+                if (entry.TotalFu > 0)
                 {
                     list.Add(TileNotation.AtlasId(entry.Tile));
                 }
