@@ -245,6 +245,7 @@ internal static class DevCommands
         string policy = "argmax";
         bool personaStyle = false;
         bool personaNeuralStyle = false;
+        double teacherStyleStrength = 1.0;
         double temperature = 1.0;
         int topK = 0;
         for (int i = 1; i < args.Length; i++)
@@ -258,6 +259,12 @@ internal static class DevCommands
             if (args[i] == "--policy" && i + 1 < args.Length) policy = args[++i].ToLowerInvariant();
             if (args[i] == "--persona-style") personaStyle = true;
             if (args[i] == "--persona-neural-style") personaNeuralStyle = true;
+            if (args[i] == "--teacher-style-strength" && i + 1 < args.Length
+                && double.TryParse(args[i + 1], System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out double ts))
+            {
+                teacherStyleStrength = Math.Clamp(ts, 0.5, 4.0);
+            }
             if (args[i] == "--temperature" && i + 1 < args.Length && double.TryParse(args[i + 1], out double temp)) temperature = Math.Clamp(temp, 0.05, 5.0);
             if (args[i] == "--top-k" && i + 1 < args.Length && int.TryParse(args[i + 1], out int k)) topK = Math.Clamp(k, 0, 14);
         }
@@ -270,6 +277,24 @@ internal static class DevCommands
         {
             var samples = new List<SelfPlaySample>();
             var personas = Tiisu.Engine.Ai.AiPersonaCatalog.Pick((uint)(gameSeed + g), 4);
+            Tiisu.Engine.Ai.AiStyle StyleForPersona(int player)
+            {
+                var style = personas[player].ToStyle();
+                if (Math.Abs(teacherStyleStrength - 1.0) < 1e-6)
+                {
+                    return style;
+                }
+
+                return (style with
+                {
+                    Attack = 1 + (style.Attack - 1) * teacherStyleStrength,
+                    Defense = 1 + (style.Defense - 1) * teacherStyleStrength,
+                    Meld = 1 + (style.Meld - 1) * teacherStyleStrength,
+                    Value = 1 + (style.Value - 1) * teacherStyleStrength,
+                    Pursuit = 1 + (style.Pursuit - 1) * teacherStyleStrength,
+                }).Clamped();
+            }
+
             var opts = new Tiisu.Engine.SelfPlay.SelfPlayOptions
             {
                 ModeTarget = mode,
@@ -299,16 +324,15 @@ internal static class DevCommands
                     ? (engine, player, rng) =>
                     {
                         var ctx = Tiisu.Engine.SelfPlay.SelfPlayDriver.BuildNeuralContext(engine, player);
-                        int idx = Tiisu.Engine.Ai.NeuralPolicyAi.ChooseDiscard(
-                            ctx,
-                            personas[player].ToStyle());
+                        var style = StyleForPersona(player);
+                        int idx = Tiisu.Engine.Ai.NeuralPolicyAi.ChooseDiscard(ctx, style);
                         if (idx >= 0)
                         {
                             return idx;
                         }
 
                         return Tiisu.Engine.Ai.TieredAi.Decide(
-                            ctx with { Style = personas[player].ToStyle() },
+                            ctx with { Style = style },
                             Tiisu.Engine.Ai.AiLevel.Hard,
                             rng).Index;
                     }
