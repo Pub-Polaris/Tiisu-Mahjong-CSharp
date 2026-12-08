@@ -160,6 +160,33 @@ public sealed class PersonaSettingsTests
     }
 
     [Fact]
+    public void MatchRuntime_HumanTableShowsAllPersonasWithinEightMatches()
+    {
+        var settings = new Settings
+        {
+            AiSeatLocks = new[] { -1, 4, 4, 4 },
+            AiPersonaMode = true,
+            RecordTiles = false,
+        };
+        var runtime = new MatchRuntime(settings, new Mulberry32Random(29), _ => { }, matchSeed: 29)
+        {
+            AiStepDelayMilliseconds = 0,
+        };
+
+        var names = new HashSet<string>(System.StringComparer.Ordinal);
+        for (int i = 0; i < 8; i++)
+        {
+            runtime.StartMatch(1);
+            foreach (var player in runtime.Engine.Players.Skip(1))
+            {
+                names.Add(player.Name);
+            }
+        }
+
+        Assert.Equal(AiPersonaCatalog.All.Count, names.Count);
+    }
+
+    [Fact]
     public void MatchRuntime_UsesPersonaNamesAndPublicReaction()
     {
         var settings = new Settings
