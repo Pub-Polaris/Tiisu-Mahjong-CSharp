@@ -707,7 +707,6 @@ public sealed class MatchRuntime
             {
                 _phase = MatchPhase.HumanRon;
                 BeginHumanTurn();
-                BeginHumanTurn();
                 if (AutoPilot)
                 {
                     AutoPilotStep();
@@ -744,6 +743,7 @@ public sealed class MatchRuntime
 
                 _phase = MatchPhase.HumanDiscard;
                 BeginHumanTurn();
+                SetHumanWinHint(player);
                 if (AutoPilot)
                 {
                     AutoPilotStep();
@@ -3032,6 +3032,33 @@ public sealed class MatchRuntime
         var player = _engine.Players[human];
         return player.LastDraw is not null
             || (player.IsDealer && player.Hand.Count == 14 && !player.SkipDraw);
+    }
+
+    /// <summary>人类摸到和牌形但没有按钮时，给出无役/赋数/禁和提示，避免误以为按钮坏了。</summary>
+    private void SetHumanWinHint(Player player)
+    {
+        if (_message is not null || !CanSelfDrawAtStartOfTurn(player.Index)
+            || player.TotalTiles() != 14 + player.KongCount())
+        {
+            return;
+        }
+
+        var observation = SelfPlayDriver.BuildObservation(_engine, player.Index);
+        WinResult result = AiPlayer.CheckTsumo(observation, _checker);
+        if (result.Success)
+        {
+            if (_engine.IsWinBanned(player))
+            {
+                _message = L.T("app.runtime.msg.winBanned");
+            }
+
+            return;
+        }
+
+        if (result.Reason == "no_yaku")
+        {
+            _message = L.T("app.runtime.msg.handCannotWin");
+        }
     }
 
     public HumanAction AvailableActions()
