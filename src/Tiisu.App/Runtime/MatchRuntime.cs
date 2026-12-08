@@ -754,7 +754,6 @@ public sealed class MatchRuntime
                 return;
             }
 
-        int lastReactionMs = 0;
         using (PerfProbe.Measure("ai.turn"))
         {
             int actingSeat = _engine.TurnIndex;
@@ -775,7 +774,6 @@ public sealed class MatchRuntime
                     _engine.HandNumber,
                     _settings.AiReactionScale);
                 _lastReactionMs[actingSeat] = reactionMs;
-                lastReactionMs = reactionMs;
                 _tablePressure.ObserveReaction(actingSeat, reactionMs, persona.Attack);
                 _tablePressure.Decay(actingSeat);
                 if (_settings.AiPersonaMode)
@@ -788,13 +786,8 @@ public sealed class MatchRuntime
         }
         if (AiStepDelayMilliseconds > 0 && _phase == MatchPhase.Idle && !_engine.GameOver)
         {
-            // 可被玩家命令提前唤醒，Sleep 不再无条件堵住命令队列（审计 P3-12）。
+            // 反应时长只作为公开节奏/压力信号，不再拉长实际等待。
             int waitMs = AiStepDelayMilliseconds;
-            if (_settings.AiPersonaMode && lastReactionMs > 0)
-            {
-                waitMs = Math.Max(waitMs, Math.Min(900, lastReactionMs));
-            }
-
             _stepSignal.Wait(waitMs);
             _stepSignal.Reset();
         }
