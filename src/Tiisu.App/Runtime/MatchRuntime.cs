@@ -1253,9 +1253,10 @@ public sealed class MatchRuntime
 
                 int idx = pursuit.Active
                     ? NeuralPolicyAi.ChooseDiscard(ctx, style, pursuit, _random, weightsPath)
-                    : PersonaResidualPathFor(decisiveSeat) is { } residualPath
-                        ? PersonaResidualAi.ChooseDiscard(ctx, residualPath, weightsPath)
-                        : NeuralPolicyAi.ChooseDiscard(ctx, decisionStyle, weightsPath);
+                        : PersonaResidualPathFor(decisiveSeat) is { } residualPath
+                            ? PersonaResidualAi.ChooseDiscard(ctx, residualPath, weightsPath)
+                            : NeuralPolicyAi.ChooseDiscard(
+                                ctx, decisionStyle, weightsPath, adaptiveDefense: true);
                 if (idx >= 0)
                 {
                     var fallback = TieredAi.Decide(ctx, _aiLevels[player.Index], _random);
@@ -1456,7 +1457,8 @@ public sealed class MatchRuntime
         // 追役原型：7Neuu 在追役状态（门清目标 / 高追役权重）下同样拒绝副露。
         if (_engine.Players[decision.Target].IsCalled
             || !PersonaAllowsMeld(decision.Target, decision)
-            || !PursuitAllowsMeld(decision.Target, MeldTiles(decision, discarded)))
+            || !PursuitAllowsMeld(decision.Target, MeldTiles(decision, discarded))
+            || MeldWorsensHand(decision.Target, decision, discarded))
         {
             RecordMeldPasses(meldOptions, discPlayer, -1);
             NextTurnInternal();
@@ -1470,6 +1472,44 @@ public sealed class MatchRuntime
 
     /// <summary>角色副露倾向的极端值裁决；中性/普通角色不改变既有决策。</summary>
     private AiStyle MeldStyleFor(int seat) => DecisionStyleFor(seat);
+
+    /// <summary>只拦“越碰越慢”的副露；不改变正常同向听 / 加速碰。</summary>
+    private bool MeldWorsensHand(int seat, AiMeldDecision decision, Tile discarded)
+    {
+        var player = _engine.Players[seat];
+        int before = Shanten.Calculate(player.Hand, player.Melds).Shanten;
+        var hand = new List<Tile>(player.Hand);
+        if (decision.Type is MeldType.Chi && decision.ChiTrio is { Count: > 0 } trio)
+        {
+            bool skippedDiscard = false;
+            foreach (Tile tile in trio)
+            {
+                if (!skippedDiscard && tile == discarded)
+                {
+                    skippedDiscard = true;
+                    continue;
+                }
+
+                hand.Remove(tile);
+            }
+        }
+        else
+        {
+            int remove = decision.Type is MeldType.Minkan ? 3 : 2;
+            for (int i = 0; i < remove; i++)
+            {
+                hand.Remove(discarded);
+            }
+        }
+
+        var melds = new List<EngineMeld>(player.Melds)
+        {
+            new(decision.Type, decision.Type is MeldType.Minkan
+                ? new[] { discarded, discarded, discarded, discarded }
+                : MeldTiles(decision, discarded)),
+        };
+        return Shanten.Calculate(hand, melds).Shanten > before;
+    }
 
     private bool PersonaAllowsMeld(int seat, AiMeldDecision decision)
     {
@@ -2116,7 +2156,8 @@ public sealed class MatchRuntime
         // 追役原型：7Neuu 追役状态下的副露约束与 CheckMelds 同口径。
         if (_engine.Players[decision.Target].IsCalled
             || !PersonaAllowsMeld(decision.Target, decision)
-            || !PursuitAllowsMeld(decision.Target, MeldTiles(decision, pending.Tile)))
+            || !PursuitAllowsMeld(decision.Target, MeldTiles(decision, pending.Tile))
+            || MeldWorsensHand(decision.Target, decision, pending.Tile))
         {
             NextTurnInternal();
             return true;

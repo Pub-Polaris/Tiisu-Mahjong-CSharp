@@ -153,7 +153,8 @@ public static class NeuralPolicyAi
         AiDecisionContext ctx,
         AiStyle style,
         string? weightsPath = null,
-        double dangerCoefficient = 0.55)
+        double dangerCoefficient = 0.55,
+        bool adaptiveDefense = false)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         var picks = ScoreDiscards(ctx, weightsPath);
@@ -163,6 +164,11 @@ public static class NeuralPolicyAi
         }
 
         style = (style ?? AiStyle.Default).Clamped();
+        if (adaptiveDefense)
+        {
+            style = AdaptiveStyle(ctx, style);
+        }
+
         double defenseBias = style.Defense - style.Attack;
         if (Math.Abs(defenseBias) < 1e-6)
         {
@@ -189,6 +195,53 @@ public static class NeuralPolicyAi
         }
 
         return picks[best].Index;
+    }
+
+    /// <summary>
+    /// 自适应攻守：手快 / 落后时压住保守倾向，手慢且牌桌紧张时提高防守。
+    /// 只调整风格里的 Defense，不改变 v4 的牌效率主排序。
+    /// </summary>
+    private static AiStyle AdaptiveStyle(AiDecisionContext ctx, AiStyle style)
+    {
+        int shanten = Shanten.Calculate(ctx.Hand, ctx.Melds).Shanten;
+        double tension = 0;
+        try
+        {
+            ThreatInput? threat = TieredAi.BuildThreatInput(ctx, TieredAi.Rivers(ctx));
+            if (threat is not null)
+            {
+                tension = ThreatModel.Tension(threat);
+            }
+        }
+        catch
+        {
+            // 威胁模型失败时退回固定风格。
+        }
+
+        int self = ctx.PlayerIndex >= 0 ? ctx.PlayerIndex : (int)ctx.SeatWind;
+        bool behind = ctx.Scores.Length > self
+            && ctx.Scores[self] < ctx.Scores.Max() - 5000;
+        bool late = ctx.WallCount <= 35;
+
+        double defense = style.Defense;
+        if (shanten <= 1)
+        {
+            // 自己已经接近听牌：不因为桌况紧张就无谓弃和。
+            defense = Math.Min(defense, 0.7);
+        }
+        else if (tension >= 0.45 || (late && shanten >= 3))
+        {
+            // 手慢且有人明显在做牌：先保命，别主动送危险张。
+            defense = Math.Max(defense, 1.25);
+        }
+
+        if (behind && shanten <= 2)
+        {
+            // 落后且手快时允许更积极的进攻。
+            defense = Math.Min(defense, 0.9);
+        }
+
+        return (style with { Defense = defense }).Clamped();
     }
 
     /// <summary>
