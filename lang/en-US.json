@@ -1713,6 +1713,8 @@
         "tileNotInHand": "That tile is not in your hand",
         "handNot14": "Hand is not 14 tiles; cannot self-draw",
         "handCannotWin": "Hand cannot win",
+        "winNoYaku": "No yaku — cannot win",
+        "winBelowFu": "Below {base} fu (currently {fu}) — cannot win",
         "winBanned": "Winning is forbidden this round/turn",
         "meldUnavailable": "That meld is not available",
         "pushFlowUnavailable": "Hand does not meet the push-flow condition",

@@ -3057,7 +3057,11 @@ public sealed class MatchRuntime
 
         if (result.Reason == "no_yaku")
         {
-            _message = L.T("app.runtime.msg.handCannotWin");
+            _message = result.ActiveYaku.Count == 0
+                ? L.T("app.runtime.msg.winNoYaku")
+                : L.T("app.runtime.msg.winBelowFu",
+                    ("fu", result.ThresholdFu),
+                    ("base", _engine.BaseFu));
         }
     }
 

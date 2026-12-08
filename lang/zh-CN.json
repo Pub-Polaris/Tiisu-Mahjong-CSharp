@@ -1713,6 +1713,8 @@
         "tileNotInHand": "这张牌不在手里",
         "handNot14": "手牌不是 14 张，不能自摸",
         "handCannotWin": "手牌不能和",
+        "winNoYaku": "无役，不能和牌",
+        "winBelowFu": "赋数不足 {base}（当前 {fu}），不能和牌",
         "winBanned": "本局禁和（或本巡禁和），不能宣布和牌",
         "meldUnavailable": "这个副露不可用",
         "pushFlowUnavailable": "当前手牌不满足推牌流局条件",

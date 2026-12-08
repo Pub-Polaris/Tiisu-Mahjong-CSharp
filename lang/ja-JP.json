@@ -1713,6 +1713,8 @@
         "tileNotInHand": "その牌は手牌にありません",
         "handNot14": "手牌が14枚ではないためツモ和了できません",
         "handCannotWin": "手牌は和了できません",
+        "winNoYaku": "役なしのため和了できません",
+        "winBelowFu": "符が不足しています（現在 {fu}、基準 {base}）",
         "winBanned": "本局／本巡は和了禁止のため宣言できません",
         "meldUnavailable": "その副露は使用できません",
         "pushFlowUnavailable": "現在の手牌は押し流局の条件を満たしていません",
