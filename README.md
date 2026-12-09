@@ -19,6 +19,7 @@
 - UI 已嵌入文渊圆体完整字体（WenYuan Rounded SC），并提供霞鹜新晰黑＋可选字体。
 - 报牌语音不随包分发，首次使用时用本机 Windows SAPI 生成。
 - 自博弈 v4 策略权重已接入，但**仅作参考/实验**，不代表棋力结论。
+- **权重不随安装包分发**：首次启动从 HuggingFace 镜像下载到 `%APPDATA%\TiisuMahjong\models`；没有权重时 AI 只会弃牌，且该局不计分。
 
 ## 反馈
 
