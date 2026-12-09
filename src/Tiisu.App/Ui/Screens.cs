@@ -1277,6 +1277,7 @@ public sealed class MenuScreen : Screen
     private int _focusButton = -1;
     private float _textScale = 1f;
     private string _playerName = string.Empty;
+    private bool _resumeAvailable;
 
     public MenuScreen(UiLayout layout, Func<string, bool> onAction, Action<string>? openUrl = null,
         string? playerName = null) : base("menu")
@@ -1340,6 +1341,11 @@ public sealed class MenuScreen : Screen
                     break;
 
                 case "button":
+                    if (string.Equals(el.Id, "btnResume", StringComparison.Ordinal) && !_resumeAvailable)
+                    {
+                        break;
+                    }
+
                     bool isHover = _hover.Contains(el.Id);
                     var fill = isHover ? Color.Rgb(52, 86, 78) : ParseColor(el.Fill, Color.Rgb(34, 52, 56));
                     c.FillRoundRect(el.Rect, el.Radius <= 0 ? 10 : el.Radius, fill);
@@ -1368,6 +1374,9 @@ public sealed class MenuScreen : Screen
 
     /// <summary>档案改名/切换后刷新菜单右上角的玩家按钮。</summary>
     public void RefreshPlayerName(string name) => SetPlayerName(name);
+
+    /// <summary>没有可恢复存档时隐藏“继续上局”。</summary>
+    public void SetResumeAvailable(bool available) => _resumeAvailable = available;
 
     private static TextStyle FitButtonStyle(ICanvas c, string text, RectF rect, float size)
     {
@@ -1496,6 +1505,11 @@ public sealed class MenuScreen : Screen
 
             if (el.Type == "button" && el.Rect.Contains(x, y) && !string.IsNullOrEmpty(el.Action))
             {
+                if (string.Equals(el.Id, "btnResume", StringComparison.Ordinal) && !_resumeAvailable)
+                {
+                    return true;
+                }
+
                 return _onAction(el.Action!);
             }
         }

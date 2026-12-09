@@ -514,6 +514,7 @@ public sealed class MatchRuntime
         AssignAiLineup();
         StartNewRoundInternal();
         RunLoop();
+        _saveStore?.SaveNow(CaptureSave(inProgress: true));
     }
 
     /// <summary>人类座位开关（smoke 的 <c>--smoke-ai-call</c> 需要四家全 AI）。</summary>
@@ -534,6 +535,39 @@ public sealed class MatchRuntime
 
         _modeTarget = Math.Max(1, save.ModeTarget);
         _engine.SetMode(_modeTarget);
+
+        if (save.Snapshot is { } snapshot
+            && Enum.TryParse(save.Phase, out MatchPhase savedPhase)
+            && savedPhase is MatchPhase.Idle or MatchPhase.HumanDiscard or MatchPhase.HumanMeld
+                or MatchPhase.HumanRon or MatchPhase.RoundEnded or MatchPhase.MatchOver)
+        {
+            _engine.RestoreSnapshot(snapshot);
+            _firstDeal = false;
+            ResetCounters();
+            _roundLog?.Clear();
+            _phase = savedPhase;
+            _message = L.T("app.runtime.msg.resumed", ("label", _engine.RoundLabel()));
+            if (savedPhase == MatchPhase.HumanDiscard)
+            {
+                BeginHumanTurn();
+                EmitState();
+                return;
+            }
+
+            if (savedPhase is MatchPhase.HumanMeld or MatchPhase.HumanRon
+                && TryRestorePendingWindow(savedPhase))
+            {
+                return;
+            }
+
+            EmitState();
+            if (savedPhase is MatchPhase.Idle)
+            {
+                RunLoop();
+            }
+
+            return;
+        }
 
         // 强类型恢复，不再反射写引擎私有字段（复核 P3-13）。
         _engine.RestoreProgress(
@@ -564,6 +598,57 @@ public sealed class MatchRuntime
         StartNewRoundInternal();
         Emit(new MessageEvent(L.T("app.runtime.msg.resumed", ("label", _engine.RoundLabel())), false));
         RunLoop();    }
+
+    /// <summary>恢复存档时重建人类副露/荣和窗口；失败返回 false。</summary>
+    private bool TryRestorePendingWindow(MatchPhase phase)
+    {
+        int human = HumanIndex;
+        if (human < 0 || _engine.RoundDiscards.Count == 0)
+        {
+            return false;
+        }
+
+        RoundDiscard last = _engine.RoundDiscards[^1];
+        if (phase == MatchPhase.HumanMeld)
+        {
+            var observation = SelfPlayDriver.BuildObservation(_engine, -1, last.PlayerIndex, last.Tile);
+            var options = AiPlayer.GetMeldOptions(observation);
+            bool canKan = options.Kan.Contains(human);
+            bool canPon = options.Pon.Contains(human);
+            bool canChi = options.Chi == human;
+            if (!canKan && !canPon && !canChi)
+            {
+                return false;
+            }
+
+            _pendingChiList.Clear();
+            if (canChi)
+            {
+                _pendingChiList.AddRange(AiPlayer.ChiOptions(_engine.Players[human].Hand, last.Tile));
+            }
+
+            _pendingMeld = new PendingMeld(last.Tile, last.PlayerIndex);
+            _phase = MatchPhase.HumanMeld;
+            _message = L.T("app.runtime.msg.meldChance", ("tile", Display(last.Tile)));
+            BeginHumanTurn();
+            EmitState();
+            return true;
+        }
+
+        WinResult? result = TryRon(human, last.Tile);
+        if (result is null)
+        {
+            return false;
+        }
+
+        _pendingRon = new PendingRon(last.Tile, result, last.PlayerIndex);
+        _phase = MatchPhase.HumanRon;
+        _message = L.T("app.runtime.msg.ronChance",
+            ("tile", Display(last.Tile)), ("fu", result.TotalFu ?? 0));
+        BeginHumanTurn();
+        EmitState();
+        return true;
+    }
 
     /// <summary>完整重置（回到未开局）。</summary>
     public void ResetAll()
@@ -687,6 +772,8 @@ public sealed class MatchRuntime
         CallWinBanned = _engine.CallWinBanned.ToArray(),
         CallWinBannedNextHand = _engine.CallWinBannedNextHand.ToArray(),
         PotPoints = _engine.PotPoints,
+        Snapshot = _engine.CaptureSnapshot(),
+        Phase = _phase.ToString(),
     };
 
     // ── 主循环 ───────────────────────────────────────────────────

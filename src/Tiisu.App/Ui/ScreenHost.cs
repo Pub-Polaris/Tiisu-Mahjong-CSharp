@@ -121,6 +121,7 @@ internal sealed class ScreenHostCore : IDisposable
         });
         _replay = new ReplayScreen(() => SwitchTo(_menu));
         _menu = new MenuScreen(menuLayout, OnMenuAction, HandleLink, profile.DisplayName);
+        _menu.SetResumeAvailable(_session.HasSave);
         _profilesScreen = new ProfileScreen(
             _profiles,
             profile.Id,
@@ -394,6 +395,10 @@ internal sealed class ScreenHostCore : IDisposable
         else
         {
             _sound.StopBgm();
+        }
+        if (next is MenuScreen menu)
+        {
+            menu.SetResumeAvailable(_session.HasSave);
         }
         if (ReferenceEquals(next, _current))
         {

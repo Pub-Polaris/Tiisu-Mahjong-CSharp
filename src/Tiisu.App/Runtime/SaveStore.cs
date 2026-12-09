@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
+using Tiisu.Engine;
 
 namespace Tiisu.App.Runtime;
 
@@ -236,4 +237,12 @@ public sealed class SaveState
     /// <summary>场供池（自摸余数累积）。</summary>
     [JsonPropertyName("potPoints")]
     public int PotPoints { get; set; }
+
+    /// <summary>当前局面快照；旧存档没有此字段时仍可按旧流程续局。</summary>
+    [JsonPropertyName("snapshot")]
+    public EngineSnapshot? Snapshot { get; set; }
+
+    /// <summary>保存时的 UI 阶段（idle / human_discard / round_end 等）。</summary>
+    [JsonPropertyName("phase")]
+    public string Phase { get; set; } = string.Empty;
 }
