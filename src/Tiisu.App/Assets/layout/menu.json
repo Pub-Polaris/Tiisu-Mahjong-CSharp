@@ -12,6 +12,9 @@
     { "id": "btnProfile", "type": "button", "x": 1030, "y": 20, "w": 200, "h": 38, "radius": 10,
       "text": "玩家", "action": "profiles", "fontSize": 15,
       "fill": "#1a282e", "border": "#335048", "fontColor": "#dfe7df" },
+    { "id": "btnAiInfo", "type": "button", "x": 820, "y": 20, "w": 190, "h": 38, "radius": 10,
+      "text": "AI 信息", "action": "aiinfo", "fontSize": 15,
+      "fill": "#1a282e", "border": "#335048", "fontColor": "#dfe7df" },
 
     { "id": "tileA", "type": "tile", "x": 532, "y": 188, "w": 64, "h": 88, "tileId": "7m" },
     { "id": "tileB", "type": "tile", "x": 608, "y": 188, "w": 64, "h": 88, "tileId": "7p" },
@@ -41,9 +44,6 @@
       "fill": "#21333a", "border": "#b99b55", "fontColor": "#f2e6be" },
     { "id": "btnResume", "type": "button", "x": 104, "y": 572, "w": 492, "h": 44, "radius": 10,
       "text": "继续上局", "action": "resume", "fontSize": 16,
-      "fill": "#1a282e", "border": "#335048", "fontColor": "#dfe7df" },
-    { "id": "btnAiInfo", "type": "button", "x": 684, "y": 572, "w": 492, "h": 44, "radius": 10,
-      "text": "AI 信息", "action": "aiinfo", "fontSize": 16,
       "fill": "#1a282e", "border": "#335048", "fontColor": "#dfe7df" },
 
     { "id": "btnSettings", "type": "button", "x": 704, "y": 380, "w": 220, "h": 44, "radius": 10,
