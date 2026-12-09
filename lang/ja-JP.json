@@ -1216,6 +1216,21 @@
       }
     },
     "ui": {
+      "aiInfo": {
+        "title": "AI 情報",
+        "subtitle": "ローカル 7Neuu ポリシー · 公開情報のみ",
+        "model": "モデル",
+        "device": "推論デバイス",
+        "status": "重み",
+        "available": "インストール済み · {format}",
+        "missing": "未インストール · AI は捨て牌のみ、本局は集計なし",
+        "path": "パス",
+        "sha": "SHA-256",
+        "personas": "キャラクター",
+        "fairness": "公平性",
+        "fairnessText": "牌山や他家の手牌は読まず、自分の手牌と公開場況のみ使用します。",
+        "back": "戻る"
+      },
       "rules": {
         "title": "ルール",
         "subtitle": "七子麻雀 · 標準リーチ麻雀との違い",

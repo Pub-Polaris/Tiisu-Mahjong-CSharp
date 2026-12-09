@@ -1216,6 +1216,21 @@
       }
     },
     "ui": {
+      "aiInfo": {
+        "title": "AI 信息",
+        "subtitle": "本地 7Neuu 策略网 · 只读公开信息",
+        "model": "模型",
+        "device": "推理设备",
+        "status": "权重状态",
+        "available": "已安装 · {format}",
+        "missing": "未安装 · 当前 AI 只弃牌且不计分",
+        "path": "路径",
+        "sha": "SHA-256",
+        "personas": "角色",
+        "fairness": "公平性",
+        "fairnessText": "不读牌山、不读别家手牌；只使用自己手牌与公开场况。",
+        "back": "返回"
+      },
       "rules": {
         "title": "规则速查",
         "subtitle": "七子麻将 · 和「标准日麻」不同的地方",

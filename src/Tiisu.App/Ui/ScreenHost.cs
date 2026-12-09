@@ -48,6 +48,7 @@ internal sealed class ScreenHostCore : IDisposable
     private readonly MenuScreen _menu;
     private readonly SettingsScreen _settingsScreen;
     private readonly RulesScreen _rules;
+    private readonly AiInfoScreen _aiInfo;
     private readonly LicensesScreen _licenses;
     private readonly TutorialScreen _tutorial;
     private readonly StatsScreen _stats;
@@ -127,6 +128,7 @@ internal sealed class ScreenHostCore : IDisposable
             p => _switchProfile(p),
             name => _menu.RefreshPlayerName(name));
         _rules = new RulesScreen(() => SwitchTo(_menu));
+        _aiInfo = new AiInfoScreen(() => SwitchTo(_menu));
         _settingsScreen = new SettingsScreen(_settings, OnSettingsChanged, () =>
         {
             var back = _settingsReturn ?? _menu;
@@ -244,6 +246,10 @@ internal sealed class ScreenHostCore : IDisposable
 
             case "rules":
                 SwitchTo(_rules);
+                return true;
+
+            case "aiinfo":
+                SwitchTo(_aiInfo);
                 return true;
 
             case "stats":

@@ -42,6 +42,9 @@
     { "id": "btnResume", "type": "button", "x": 104, "y": 572, "w": 492, "h": 44, "radius": 10,
       "text": "继续上局", "action": "resume", "fontSize": 16,
       "fill": "#1a282e", "border": "#335048", "fontColor": "#dfe7df" },
+    { "id": "btnAiInfo", "type": "button", "x": 684, "y": 572, "w": 492, "h": 44, "radius": 10,
+      "text": "AI 信息", "action": "aiinfo", "fontSize": 16,
+      "fill": "#1a282e", "border": "#335048", "fontColor": "#dfe7df" },
 
     { "id": "btnSettings", "type": "button", "x": 704, "y": 380, "w": 220, "h": 44, "radius": 10,
       "text": "设置", "action": "settings", "fontSize": 16,

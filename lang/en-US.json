@@ -1216,6 +1216,21 @@
       }
     },
     "ui": {
+      "aiInfo": {
+        "title": "AI info",
+        "subtitle": "Local 7Neuu policy · public information only",
+        "model": "Model",
+        "device": "Device",
+        "status": "Weights",
+        "available": "Installed · {format}",
+        "missing": "Missing · AI discards only, round not scored",
+        "path": "Path",
+        "sha": "SHA-256",
+        "personas": "Personas",
+        "fairness": "Fairness",
+        "fairnessText": "No wall order, no opponents' concealed hands; own hand and public table state only.",
+        "back": "Back"
+      },
       "rules": {
         "title": "Rules",
         "subtitle": "Tiisu Mahjong · Differences from standard riichi",
