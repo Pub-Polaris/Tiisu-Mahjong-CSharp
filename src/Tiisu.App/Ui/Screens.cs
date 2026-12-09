@@ -1179,8 +1179,8 @@ public sealed class TableScreen : Screen
     {
         if (index == 2
             && MessageBox.Show(
-                L.T("app.ui.table.leaveBody"),
-                L.T("app.ui.table.leaveTitle"),
+                L.T("app.ui.table.pause.leaveBody"),
+                L.T("app.ui.table.pause.leaveTitle"),
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question) != DialogResult.Yes)
         {
