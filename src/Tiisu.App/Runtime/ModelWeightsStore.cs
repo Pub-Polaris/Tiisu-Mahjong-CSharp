@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -16,6 +17,7 @@ public static class ModelWeightsStore
 {
     public const string FileName = "policy_weights_v4.json";
     private const long MaxBytes = 32L * 1024 * 1024;
+    private const string ExpectedSha256 = "B3650D2819D6BD3FEC75805A83F994EDA9E7A0696F25599D14C5951C2B581680";
 
     public static string DirectoryPath => Path.Combine(AppData.Current, "models");
     public static string FilePath => Path.Combine(DirectoryPath, FileName);
@@ -79,7 +81,7 @@ public static class ModelWeightsStore
                     }
                 }
 
-                if (!Validate(temp))
+                if (!Validate(temp) || !ValidateHash(temp))
                 {
                     File.Delete(temp);
                     continue;
@@ -126,6 +128,20 @@ public static class ModelWeightsStore
             }
 
             return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>下载文件的 SHA-256 必须与权重发布版本一致。</summary>
+    public static bool ValidateHash(string path)
+    {
+        try
+        {
+            byte[] hash = SHA256.HashData(File.ReadAllBytes(path));
+            return string.Equals(Convert.ToHexString(hash), ExpectedSha256, StringComparison.OrdinalIgnoreCase);
         }
         catch
         {

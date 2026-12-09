@@ -5179,6 +5179,16 @@ internal static class DevCommands
             + $"{Fmt(v.StrategyEntropy)}\t{v.YakuCoverage}\t{model}");
     }
 
+    /// <summary>下载 7Neuu 权重到用户模型目录并校验。</summary>
+    private static int DownloadWeights()
+    {
+        bool ok = ModelWeightsStore.DownloadAsync().GetAwaiter().GetResult();
+        Console.WriteLine(ok
+            ? $"weights: OK -> {ModelWeightsStore.FilePath}"
+            : "weights: FAILED (check network or mirror)");
+        return ok ? 0 : 1;
+    }
+
     /// <summary><c>--smoke-ruleset-switch</c>：设置切到推倒胡并重置后，引擎必须真的换成推倒胡。</summary>
     private static int SmokeRulesetSwitch()
     {
@@ -6357,6 +6367,8 @@ internal static class DevCommands
                 return SmokeAb(args);
             case "--ab-ai":
                 return AbAi(args);
+            case "--download-weights":
+                return DownloadWeights();
             case "--smoke-ruleset-switch":
                 return SmokeRulesetSwitch();
             case "--smoke-neural":
