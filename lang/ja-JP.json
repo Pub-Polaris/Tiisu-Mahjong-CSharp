@@ -1438,7 +1438,28 @@
       },
       "menu": {
         "navHint": "↑↓←→ 選択 · Enter 決定",
-        "profileButton": "プレイヤー：{name}"
+        "profileButton": "プレイヤー：{name}",
+        "mode1": "一局",
+        "mode4": "東風戦",
+        "mode8": "南風戦",
+        "mode16": "全荘"
+      },
+      "newGame": {
+        "title": "新しい対局",
+        "slotLabel": "保存スロットを選択",
+        "slot": "スロット {slot}",
+        "modeLabel": "対局形式を選択",
+        "overwrite": "このスロットには対局があります。新しい対局で上書きしますか？",
+        "back": "戻る"
+      },
+      "loadGame": {
+        "title": "続きから",
+        "subtitle": "保存スロットを選択",
+        "slot": "スロット {slot}",
+        "empty": "空のスロット",
+        "detail": "モード {mode} · {hand} 局目",
+        "versionMismatch": "バージョンが変更されたため、この保存は使用できません。新しい対局を開始してください。",
+        "back": "戻る"
       },
       "profile": {
         "title": "ローカルプレイヤー",

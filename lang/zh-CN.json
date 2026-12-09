@@ -1438,7 +1438,28 @@
       },
       "menu": {
         "navHint": "↑↓←→ 选择 · Enter 确认",
-        "profileButton": "玩家：{name}"
+        "profileButton": "玩家：{name}",
+        "mode1": "一局",
+        "mode4": "东风场",
+        "mode8": "南风场",
+        "mode16": "全庄"
+      },
+      "newGame": {
+        "title": "新游戏",
+        "slotLabel": "选择存档位",
+        "slot": "存档 {slot}",
+        "modeLabel": "选择场次",
+        "overwrite": "该存档位已有对局，开始新游戏会覆盖，继续吗？",
+        "back": "返回"
+      },
+      "loadGame": {
+        "title": "继续游戏",
+        "subtitle": "选择一个存档位",
+        "slot": "存档 {slot}",
+        "empty": "空存档位",
+        "detail": "模式 {mode} · 第 {hand} 局",
+        "versionMismatch": "版本号已变更，该存档不再兼容；本局需要重新开始。",
+        "back": "返回"
       },
       "profile": {
         "title": "本地玩家",

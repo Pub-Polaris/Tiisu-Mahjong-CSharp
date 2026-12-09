@@ -758,6 +758,7 @@ public sealed class MatchRuntime
     {
         Session = _session,
         SavedAt = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
+        Version = BuildInfo.Version.Split(' ')[0],
         PlayerUUID = string.Empty,
         ModeTarget = _modeTarget,
         HandsPlayed = _engine.HandsPlayed,

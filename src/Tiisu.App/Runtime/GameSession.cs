@@ -25,6 +25,7 @@ public sealed class GameSession : IDisposable
     private readonly SynchronizationContext? _uiContext;
     private readonly MatchRuntime _runtime;
     private readonly SaveStore? _saveStore;
+    private readonly string _directory;
 
     private TableViewModel _latest;
     private string? _lastError;
@@ -49,6 +50,7 @@ public sealed class GameSession : IDisposable
         _uiContext = uiContext ?? SynchronizationContext.Current;
 
         string directory = dataDirectory ?? AppData.Current;
+        _directory = directory;
 
         // 「存档 / 恢复上局」已恢复：有磁盘 store 时启用。
         StatsStore? stats = null;
@@ -82,6 +84,33 @@ public sealed class GameSession : IDisposable
 
     /// <summary>是否有可恢复的进行中对局。</summary>
     public bool HasSave => _saveStore?.Load() is { InProgress: true };
+
+    /// <summary>切换当前存档位（1..3）。</summary>
+    public void SelectSlot(int slot)
+    {
+        if (_saveStore is not null)
+        {
+            _saveStore.Slot = slot;
+        }
+    }
+
+    /// <summary>读取指定存档位；版本不兼容时返回 null 并置位 LastVersionMismatch。</summary>
+    public SaveState? LoadSave(int slot)
+    {
+        SelectSlot(slot);
+        return _saveStore?.Load();
+    }
+
+    public bool HasSaveAt(int slot)
+    {
+        var store = new SaveStore(_directory) { Enabled = true, Slot = slot };
+        return store.Load() is { InProgress: true };
+    }
+
+    public bool LastSaveVersionMismatch => _saveStore?.LastVersionMismatch == true;
+
+    /// <summary>三个存档位里是否有任意可继续对局。</summary>
+    public bool HasAnySave => HasSaveAt(1) || HasSaveAt(2) || HasSaveAt(3);
 
     /// <summary>读取存档；无存档 / 损坏返回 null。</summary>
     public SaveState? LoadSave() => _saveStore?.Load();

@@ -1438,7 +1438,28 @@
       },
       "menu": {
         "navHint": "↑↓←→ Select · Enter Confirm",
-        "profileButton": "Player: {name}"
+        "profileButton": "Player: {name}",
+        "mode1": "One hand",
+        "mode4": "East game",
+        "mode8": "South game",
+        "mode16": "Full game"
+      },
+      "newGame": {
+        "title": "New game",
+        "slotLabel": "Choose save slot",
+        "slot": "Slot {slot}",
+        "modeLabel": "Choose match length",
+        "overwrite": "This slot already has a match. Starting a new game will overwrite it. Continue?",
+        "back": "Back"
+      },
+      "loadGame": {
+        "title": "Continue",
+        "subtitle": "Choose a save slot",
+        "slot": "Slot {slot}",
+        "empty": "Empty slot",
+        "detail": "Mode {mode} · hand {hand}",
+        "versionMismatch": "The version has changed; this save is no longer compatible. Start a new game.",
+        "back": "Back"
       },
       "profile": {
         "title": "Local Players",

@@ -49,6 +49,8 @@ internal sealed class ScreenHostCore : IDisposable
     private readonly SettingsScreen _settingsScreen;
     private readonly RulesScreen _rules;
     private readonly AiInfoScreen _aiInfo;
+    private readonly NewGameScreen _newGame;
+    private readonly LoadGameScreen _loadGame;
     private readonly LicensesScreen _licenses;
     private readonly TutorialScreen _tutorial;
     private readonly StatsScreen _stats;
@@ -121,7 +123,7 @@ internal sealed class ScreenHostCore : IDisposable
         });
         _replay = new ReplayScreen(() => SwitchTo(_menu));
         _menu = new MenuScreen(menuLayout, OnMenuAction, HandleLink, profile.DisplayName);
-        _menu.SetResumeAvailable(_session.HasSave);
+        _menu.SetResumeAvailable(_session.HasAnySave);
         _profilesScreen = new ProfileScreen(
             _profiles,
             profile.Id,
@@ -130,6 +132,41 @@ internal sealed class ScreenHostCore : IDisposable
             name => _menu.RefreshPlayerName(name));
         _rules = new RulesScreen(() => SwitchTo(_menu));
         _aiInfo = new AiInfoScreen(() => SwitchTo(_menu));
+        _newGame = new NewGameScreen((mode, slot) =>
+        {
+            _session.SelectSlot(slot);
+            if (_session.HasSaveAt(slot)
+                && MessageBox.Show(L.T("app.ui.newGame.overwrite"), L.T("app.ui.newGame.title"),
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                return;
+            }
+
+            _session.Post(GameCommand.StartMatch(mode));
+            SwitchTo(_table);
+        }, () => SwitchTo(_menu));
+        _loadGame = new LoadGameScreen(slot =>
+        {
+            SaveState? save = _session.LoadSave(slot);
+            if (save is null && _session.LastSaveVersionMismatch)
+            {
+                MessageBox.Show(L.T("app.ui.loadGame.versionMismatch"), L.T("app.ui.loadGame.title"),
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+
+            return save;
+        }, slot =>
+        {
+            SaveState? save = _session.LoadSave(slot);
+            if (save is null || !save.InProgress)
+            {
+                return;
+            }
+
+            _session.SelectSlot(slot);
+            SwitchTo(_table);
+            _session.Post(GameCommand.Resume(save));
+        }, () => SwitchTo(_menu));
         _settingsScreen = new SettingsScreen(_settings, OnSettingsChanged, () =>
         {
             var back = _settingsReturn ?? _menu;
@@ -218,6 +255,14 @@ internal sealed class ScreenHostCore : IDisposable
 
         switch (action)
         {
+            case "newgame":
+                SwitchTo(_newGame);
+                return true;
+
+            case "loadgame":
+                SwitchTo(_loadGame);
+                return true;
+
             case "resume":
             {
                 SaveState? save = _session.LoadSave();
@@ -398,7 +443,7 @@ internal sealed class ScreenHostCore : IDisposable
         }
         if (next is MenuScreen menu)
         {
-            menu.SetResumeAvailable(_session.HasSave);
+            menu.SetResumeAvailable(_session.HasAnySave);
         }
         if (ReferenceEquals(next, _current))
         {

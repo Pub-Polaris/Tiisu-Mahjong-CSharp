@@ -39,6 +39,17 @@ public sealed class SaveStore : IDisposable
     private SaveState? _pending;
     private DateTime _lastWriteUtc = DateTime.MinValue;
     private bool _disposed;
+    private int _slot = 1;
+
+    /// <summary>存档位 1..3；1 使用旧 state.json，2/3 在 saves/ 子目录。</summary>
+    public int Slot
+    {
+        get => _slot;
+        set => _slot = Math.Clamp(value, 1, 3);
+    }
+
+    /// <summary>最近一次 Load 是否因为版本不兼容而失败。</summary>
+    public bool LastVersionMismatch { get; private set; }
 
     /// <summary>存档读写总开关。默认 false（功能停用）；置 true 才会真正读写磁盘。</summary>
     public bool Enabled { get; set; }
@@ -52,11 +63,14 @@ public sealed class SaveStore : IDisposable
 
     public string DirectoryPath { get; }
 
-    public string StatePath => Path.Combine(DirectoryPath, "state.json");
+    public string StatePath => Slot == 1
+        ? Path.Combine(DirectoryPath, "state.json")
+        : Path.Combine(DirectoryPath, "saves", "slot" + Slot + ".json");
 
     /// <summary>读存档；功能停用 / 不存在 / 损坏返回 null（调用方按"无存档"处理）。</summary>
     public SaveState? Load()
     {
+        LastVersionMismatch = false;
         if (!Enabled || !File.Exists(StatePath))
         {
             return null;
@@ -64,12 +78,36 @@ public sealed class SaveStore : IDisposable
 
         try
         {
-            return JsonSerializer.Deserialize<SaveState>(File.ReadAllText(StatePath, Encoding.UTF8), ReadOptions);
+            var state = JsonSerializer.Deserialize<SaveState>(File.ReadAllText(StatePath, Encoding.UTF8), ReadOptions);
+            if (state is null)
+            {
+                return null;
+            }
+
+            if (!VersionCompatible(state.Version))
+            {
+                LastVersionMismatch = true;
+                return null;
+            }
+
+            return state;
         }
         catch
         {
             return null;
         }
+    }
+
+    private static bool VersionCompatible(string? saved)
+    {
+        if (string.IsNullOrWhiteSpace(saved))
+        {
+            // 旧版本存档没有版本号：按旧格式尝试读取。
+            return true;
+        }
+
+        static string Semantic(string value) => value.Split(' ')[0];
+        return string.Equals(Semantic(saved), Semantic(BuildInfo.Version), StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>节流写入：距上次落盘 ≥200ms 立即写，否则合并到 200ms 窗口末尾。停用时直接忽略。</summary>
@@ -152,7 +190,8 @@ public sealed class SaveStore : IDisposable
         Directory.CreateDirectory(DirectoryPath);
         try
         {
-            File.WriteAllText(StatePath, JsonSerializer.Serialize(state, WriteOptions), new UTF8Encoding(false));
+            Directory.CreateDirectory(Path.GetDirectoryName(StatePath)!);
+        File.WriteAllText(StatePath, JsonSerializer.Serialize(state, WriteOptions), new UTF8Encoding(false));
             _lastWriteUtc = DateTime.UtcNow;
         }
         catch (IOException)
@@ -191,6 +230,10 @@ public sealed class SaveState
 
     [JsonPropertyName("savedAt")]
     public string SavedAt { get; set; } = string.Empty;
+
+    /// <summary>写入存档时的语义版本（major.minor.patch）。</summary>
+    [JsonPropertyName("version")]
+    public string Version { get; set; } = string.Empty;
 
     [JsonPropertyName("playerUUID")]
     public string PlayerUUID { get; set; } = string.Empty;
