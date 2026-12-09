@@ -43,7 +43,7 @@ public sealed class AiInfoScreen : Screen
             (L.T("app.ui.aiInfo.model"), "7Neuu v4"),
             (L.T("app.ui.aiInfo.device"), "CPU"),
             (L.T("app.ui.aiInfo.status"), status),
-            (L.T("app.ui.aiInfo.path"), path ?? "-"),
+            (L.T("app.ui.aiInfo.path"), DisplayPath(path)),
             (L.T("app.ui.aiInfo.sha"), sha),
             (L.T("app.ui.aiInfo.personas"), PersonaNames()),
             (L.T("app.ui.aiInfo.fairness"), L.T("app.ui.aiInfo.fairnessText")),
@@ -78,6 +78,32 @@ public sealed class AiInfoScreen : Screen
         }
 
         return string.Join(" / ", names);
+    }
+
+    private static string DisplayPath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return "-";
+        }
+
+        string display = path!;
+        string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        if (display.StartsWith(appData, StringComparison.OrdinalIgnoreCase))
+        {
+            display = "%APPDATA%" + display[appData.Length..];
+        }
+
+        // 路径太长会挤出信息框；保留头尾，中间省略。
+        const int max = 52;
+        if (display.Length > max)
+        {
+            int head = 24;
+            int tail = max - head - 1;
+            display = display[..head] + "…" + display[^tail..];
+        }
+
+        return display;
     }
 
     private static string ShortSha(string path)
