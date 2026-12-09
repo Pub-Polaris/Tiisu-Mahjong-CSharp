@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Windows.Forms;
 using Tiisu.App.Assets;
 using Tiisu.App.Rendering;
 using Tiisu.App.Runtime;
@@ -1176,6 +1177,16 @@ public sealed class TableScreen : Screen
 
     private void ActivatePause(int index)
     {
+        if (index == 2
+            && MessageBox.Show(
+                L.T("app.ui.table.leaveBody"),
+                L.T("app.ui.table.leaveTitle"),
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question) != DialogResult.Yes)
+        {
+            return;
+        }
+
         _pauseMenu = false;
         switch (index)
         {

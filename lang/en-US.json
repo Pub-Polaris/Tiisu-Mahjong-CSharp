@@ -1430,7 +1430,9 @@
           "title": "Menu",
           "resume": "Resume",
           "settings": "Settings",
-          "mainMenu": "Main Menu"
+          "mainMenu": "Main Menu",
+          "leaveTitle": "Return to main menu?",
+          "leaveBody": "The current game is saved automatically and can be continued from the main menu."
         },
         "pattern": "Pattern"
       },

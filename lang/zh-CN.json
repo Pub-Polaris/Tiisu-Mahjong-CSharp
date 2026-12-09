@@ -1430,7 +1430,9 @@
           "title": "菜单",
           "resume": "继续",
           "settings": "设置",
-          "mainMenu": "主菜单"
+          "mainMenu": "主菜单",
+          "leaveTitle": "回到主菜单？",
+          "leaveBody": "当前对局会自动保存，可从主菜单继续上局。"
         },
         "pattern": "牌型"
       },
