@@ -170,15 +170,6 @@ public sealed class MatchRuntime
     private readonly int[] _aiCallDeclarationsBySeat = new int[MahjongEngine.PlayerCount];
     private int _aiCallDeclarations;
 
-    /// <summary>7Neuu 自动追役原型：每座位一个判定器（新一手 <see cref="AiPursuit.Reset"/>）。</summary>
-    private readonly AiPursuit[] _aiPursuit =
-    {
-        new(), new(), new(), new(),
-    };
-
-    /// <summary>追役状态下做出的弃牌决策数（本场累计，供 A/B 指标）。</summary>
-    private int _aiPursuitDecisions;
-
     private MahjongEngine _engine;
     private WinChecker _checker;
     private int _modeTarget = 1;
@@ -346,18 +337,14 @@ public sealed class MatchRuntime
 
     public int NeuralDifferent { get; private set; }
 
-    /// <summary>7Neuu 自动追役原型：本场累计进入追役次数（四家合计）。</summary>
-    public int AiPursuitEntries => _aiPursuit.Sum(tracker => tracker.Entries);
+    /// <summary>追役已从主线移除；保留只读指标以兼容旧 A/B 报告。</summary>
+    public int AiPursuitEntries => 0;
 
-    /// <summary>7Neuu 自动追役原型：本场累计退出追役次数（四家合计）。</summary>
-    public int AiPursuitExits => _aiPursuit.Sum(tracker => tracker.Exits);
+    /// <summary>追役已从主线移除。</summary>
+    public int AiPursuitExits => 0;
 
-    /// <summary>7Neuu 自动追役原型：追役状态下的弃牌决策次数（本场累计）。</summary>
-    public int AiPursuitDecisions => _aiPursuitDecisions;
-
-    /// <summary>四家当前追役状态快照（未开启 / 未追役时全为 <see cref="PursuitState.Inactive"/>）。</summary>
-    public IReadOnlyList<PursuitState> AiPursuitStates =>
-        _aiPursuit.Select(tracker => tracker.Current).ToArray();
+    /// <summary>追役已从主线移除。</summary>
+    public int AiPursuitDecisions => 0;
 
     /// <summary>
     /// 本场每局统计（按局顺序；每局结束追加一条，开新场 / 重置时清空）。
@@ -846,7 +833,7 @@ public sealed class MatchRuntime
         else
         {
             var call = AiCallPolicy.Evaluate(ctx, _aiLevels[pi], AiTuning.Default, PreferenceOrder(aiDecision));
-            if (call.Declare && call.DiscardIndex >= 0 && PursuitAllowsCall(pi))
+            if (call.Declare && call.DiscardIndex >= 0)
             {
                 discardIndex = call.DiscardIndex;
                 declareCall = true;
@@ -960,10 +947,6 @@ public sealed class MatchRuntime
     private AiSeatAbOverride? AbOverrideFor(int seat) =>
         AiAbOverride is { } ab && ab.Seat == seat ? ab : null;
 
-    /// <summary>该座位是否开启自动追役（settings 全局开关，或 A/B 焦点座位单独开）。</summary>
-    private bool PursuitEnabledFor(int seat) =>
-        _settings.AiPursuitEnabled || AbOverrideFor(seat)?.PursuitEnabled == true;
-
     /// <summary>该座位生效的五项风格权重（A/B 焦点座位可单独设）。</summary>
     private AiStyle StyleFor(int seat) => AbOverrideFor(seat)?.Style ?? _settings.AiStyle;
 
@@ -992,24 +975,10 @@ public sealed class MatchRuntime
 
             if (NeuralSeats.Contains(seatIndex) || _aiLevels[player.Index] == AiLevel.Neural)
             {
-                // 7Neuu 自动追役原型：只有该座位档位是 Neural 且开启追役时才跑判定；
-                // A/B 焦点座位可用单独的权重路径（v2）与风格，其余座位仍走默认 v4。
+                // A/B 焦点座位可用单独的权重路径（v2），其余座位仍走默认 v4。
                 int decisiveSeat = player.Index;
                 string? weightsPath = PolicyWeightsFor(decisiveSeat);
-                AiStyle style = StyleFor(decisiveSeat);
-                PursuitState pursuit = PursuitState.Inactive;
-                if (PursuitEnabledFor(decisiveSeat) && _aiLevels[decisiveSeat] == AiLevel.Neural)
-                {
-                    pursuit = _aiPursuit[decisiveSeat].Observe(ctx, style);
-                    if (pursuit.Active)
-                    {
-                        _aiPursuitDecisions++;
-                    }
-                }
-
-                int idx = pursuit.Active
-                    ? NeuralPolicyAi.ChooseDiscard(ctx, style, pursuit, _random, weightsPath)
-                    : NeuralPolicyAi.ChooseDiscard(ctx, weightsPath);
+                int idx = NeuralPolicyAi.ChooseDiscard(ctx, weightsPath);
                 if (idx >= 0)
                 {
                     var fallback = TieredAi.Decide(ctx, _aiLevels[player.Index], _random);
@@ -1032,36 +1001,6 @@ public sealed class MatchRuntime
             _aiDecisionTotalMilliseconds +=
                 (Stopwatch.GetTimestamp() - started) * 1000.0 / Stopwatch.Frequency;
         }
-    }
-
-    /// <summary>
-    /// 追役原型：该座位此刻是否允许报听。未开启 / 非 7Neuu / 不在追役状态时恒为 true
-    /// （= 旧行为）；门清目标接近成型才允许锁手报听。
-    /// </summary>
-    private bool PursuitAllowsCall(int seat)
-    {
-        if (!PursuitEnabledFor(seat) || _aiLevels[seat] != AiLevel.Neural)
-        {
-            return true;
-        }
-
-        var state = _aiPursuit[seat].Current;
-        return !state.Active || AiPursuit.AllowsCall(state, StyleFor(seat));
-    }
-
-    /// <summary>
-    /// 追役原型：该座位此刻是否允许这副露。字一色永远允许（唯一例外）；
-    /// 门清目标一律拒绝；混一色 / 清一色按副露 / 追役权重折算，目标花色以外的副露拒绝。
-    /// </summary>
-    private bool PursuitAllowsMeld(int seat, IReadOnlyList<Tile>? meldTiles)
-    {
-        if (!PursuitEnabledFor(seat) || _aiLevels[seat] != AiLevel.Neural)
-        {
-            return true;
-        }
-
-        var state = _aiPursuit[seat].Current;
-        return !state.Active || AiPursuit.AllowsMeld(state, StyleFor(seat), meldTiles);
     }
 
     /// <summary>一副露涉及的牌（吃取三张组合，碰 / 杠按三张同牌近似）。</summary>
@@ -1198,9 +1137,7 @@ public sealed class MatchRuntime
         }
 
         // 报听后禁吃碰（含明杠）：AI 决策层直接避开，不依赖规则层抛异常。
-        // 追役原型：7Neuu 在追役状态（门清目标 / 高追役权重）下同样拒绝副露。
-        if (_engine.Players[decision.Target].IsCalled
-            || !PursuitAllowsMeld(decision.Target, MeldTiles(decision, discarded)))
+        if (_engine.Players[decision.Target].IsCalled)
         {
             NextTurnInternal();
             return;
@@ -1728,9 +1665,7 @@ public sealed class MatchRuntime
         }
 
         // 报听后禁吃碰（含明杠）：AI 决策层直接避开。
-        // 追役原型：7Neuu 追役状态下的副露约束与 CheckMelds 同口径。
-        if (_engine.Players[decision.Target].IsCalled
-            || !PursuitAllowsMeld(decision.Target, MeldTiles(decision, pending.Tile)))
+        if (_engine.Players[decision.Target].IsCalled)
         {
             NextTurnInternal();
             return true;
@@ -2898,12 +2833,6 @@ public sealed class MatchRuntime
         _message = null;
         _roundLog?.Clear();
 
-        // 新的一手：追役目标不跨手携带（累计指标保留到整场结束）。
-        foreach (var pursuit in _aiPursuit)
-        {
-            pursuit.Reset();
-        }
-
         int dealer = _engine.DealerIndex;
         if (_firstDeal)
         {
@@ -2942,12 +2871,6 @@ public sealed class MatchRuntime
         _roundStats.Clear();
         Array.Clear(_aiCallDeclarationsBySeat);
         _aiCallDeclarations = 0;
-        _aiPursuitDecisions = 0;
-        foreach (var pursuit in _aiPursuit)
-        {
-            pursuit.Reset();
-            pursuit.ResetStatistics();
-        }
     }
 
     private void ApplyOptionalYaku()

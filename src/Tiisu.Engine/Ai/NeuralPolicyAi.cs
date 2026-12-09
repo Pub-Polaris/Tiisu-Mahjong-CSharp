@@ -22,20 +22,12 @@ public sealed record NeuralModelInfo(string Path, int Features, int Hidden, int 
 /// <summary>
 /// 小策略网推理（P2-1）：支持 v2（181 维）与 v4（339 维，自博弈特征）权重。
 /// 权重由 <c>ml/train_policy.py</c> 导出；文件缺失时返回 -1，调用方回退 <see cref="TieredAi"/>。
-///
-/// <para>
-/// 默认路径（<see cref="ChooseDiscard(AiDecisionContext)"/>）是纯 argmax，行为与旧版完全一致；
-/// 追役原型走 <see cref="ChooseDiscard(AiDecisionContext, AiStyle, PursuitState, IRandomSource, string?)"/>：
-/// 普通状态仍 argmax，只有 <see cref="PursuitState.Active"/> 时才按温度采样并叠加目标进度 bonus。
-/// </para>
+/// 默认路径是纯 argmax；采样/探索由 <see cref="SampleDiscard"/> 负责。
 /// </summary>
 public static class NeuralPolicyAi
 {
     private const int V2FeatureCount = 181;
     private const int PlayerSlots = 4;
-
-    /// <summary>追役采样里放铳危险度的权重（危险度 0..1 → 分数单位）。</summary>
-    private const double PursuitDangerWeight = 1.2;
 
     private static readonly object WeightLock = new();
     private static readonly object DiagnosticsLock = new();
@@ -146,7 +138,7 @@ public static class NeuralPolicyAi
     }
 
     /// <summary>
-    /// 策略网对每张手牌的原始 logit（按手牌下标，与 <see cref="AiDecisionContext.Hand"/> 一一对应）；
+    /// 策略网对每张手牌的原始 logit（按手牌下标，与 <see cref="AiDecisionContext.Hand"/> 一一对应）。
     /// <paramref name="weightsPath"/> 语义同 <see cref="ChooseDiscard(AiDecisionContext, string?)"/>。
     /// </summary>
     public static IReadOnlyList<NeuralDiscardScore> ScoreDiscards(AiDecisionContext ctx, string? weightsPath = null)
@@ -154,88 +146,6 @@ public static class NeuralPolicyAi
         ArgumentNullException.ThrowIfNull(ctx);
         var weights = ResolveWeights(weightsPath);
         return weights is null ? Array.Empty<NeuralDiscardScore>() : ScoreDiscardsWith(ctx, weights);
-    }
-
-    /// <summary>
-    /// 7Neuu + 自动追役原型的弃牌：
-    /// <list type="bullet">
-    /// <item>普通状态（<see cref="PursuitState.Active"/> = false）：与 <see cref="ChooseDiscard(AiDecisionContext)"/>
-    /// 完全相同的 argmax（玩家五项风格权重不改变普通弃牌）。</item>
-    /// <item>追役状态：logit 做 z-score 归一化后，叠加 <see cref="AiPursuit.DiscardBonus"/> 与防守危险惩罚，
-    /// 用 <see cref="PursuitState.Temperature"/> 做 softmax 温度采样。</item>
-    /// </list>
-    /// <paramref name="weightsPath"/> 语义同 <see cref="ChooseDiscard(AiDecisionContext, string?)"/>：
-    /// null = 默认 v4，非 null = 该座位显式权重（A/B 焦点座位 v2）。
-    /// 无权重返回 -1（调用方回退 <see cref="TieredAi"/>）。
-    /// </summary>
-    public static int ChooseDiscard(
-        AiDecisionContext ctx,
-        AiStyle style,
-        PursuitState pursuit,
-        IRandomSource rng,
-        string? weightsPath = null)
-    {
-        ArgumentNullException.ThrowIfNull(ctx);
-        ArgumentNullException.ThrowIfNull(rng);
-        style = (style ?? AiStyle.Default).Clamped();
-
-        var picks = ScoreDiscards(ctx, weightsPath);
-        if (picks.Count == 0)
-        {
-            return -1;
-        }
-
-        // 普通强度模式：argmax（与旧版行为逐位一致）。
-        if (!pursuit.Active)
-        {
-            return Argmax(picks);
-        }
-
-        int n = picks.Count;
-        var values = new double[n];
-        double mean = 0.0;
-        for (int i = 0; i < n; i++)
-        {
-            values[i] = picks[i].Logit;
-            mean += values[i];
-        }
-
-        mean /= n;
-        double variance = 0.0;
-        for (int i = 0; i < n; i++)
-        {
-            double delta = values[i] - mean;
-            variance += delta * delta;
-        }
-
-        double std = Math.Sqrt(variance / n);
-        double inverseStd = std > 1e-6 ? 1.0 / std : 0.0;
-
-        ThreatInput? threat = null;
-        double defense = Math.Clamp(style.Defense, AiStyle.Min, AiStyle.Max);
-        if (defense > 1e-6)
-        {
-            threat = TieredAi.BuildThreatInput(ctx, TieredAi.Rivers(ctx));
-        }
-
-        for (int i = 0; i < n; i++)
-        {
-            values[i] = (values[i] - mean) * inverseStd;
-            values[i] += AiPursuit.DiscardBonus(pursuit, ctx, picks[i].Tile, style);
-            if (threat is not null)
-            {
-                values[i] -= ThreatModel.Danger(picks[i].Tile, threat) * PursuitDangerWeight * defense;
-            }
-
-            if (!double.IsFinite(values[i]))
-            {
-                // finite 检查：任何 NaN / ∞ 都退回 argmax，不让坏值污染采样。
-                return Argmax(picks);
-            }
-        }
-
-        int sampled = SampleScores(values, pursuit.Temperature, rng);
-        return sampled < 0 ? Argmax(picks) : picks[sampled].Index;
     }
 
     /// <summary>
