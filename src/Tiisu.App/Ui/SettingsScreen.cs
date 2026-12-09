@@ -19,54 +19,16 @@ public sealed class SettingsScreen : Screen
 {
     private static readonly int[] ThinkChoices = { 5, 10, 15, 20, 30, 60 };
 
-    /// <summary>权重预设：默认 30/45/20/5，其余几组供 ←→ 循环。</summary>
-    private static readonly int[][] WeightPresets =
-    {
-        new[] { 30, 45, 20, 5 },
-        new[] { 50, 35, 15, 0 },
-        new[] { 10, 35, 40, 15 },
-        new[] { 0, 0, 100, 0 },
-        new[] { 0, 0, 0, 100 },
-    };
-
     private const float RowTop = 136f;
     private const float TabTop = 84f;
     private const float TabHeight = 30f;
 
-    private enum SettingsGroup { Basic, Rules, Ai }
-
-    /// <summary>五项 AI 风格权重（顺序与设置页滑条一致）。</summary>
-    private enum StyleField
-    {
-        Attack = 0,
-        Defense = 1,
-        Meld = 2,
-        Value = 3,
-        Pursuit = 4,
-    }
-
-    private static readonly string[] StyleLabelKeys =
-    {
-        "app.ui.settings.row.aiStyleAttack",
-        "app.ui.settings.row.aiStyleDefense",
-        "app.ui.settings.row.aiStyleMeld",
-        "app.ui.settings.row.aiStyleValue",
-        "app.ui.settings.row.aiStylePursuit",
-    };
-
-    /// <summary>三个预设的名称 key（顺序与 <see cref="AiStyle.Presets"/> 一致）。</summary>
-    private static readonly string[] StylePresetKeys =
-    {
-        "app.ui.settings.aiStyle.steady",
-        "app.ui.settings.aiStyle.balanced",
-        "app.ui.settings.aiStyle.pursuit",
-    };
+    private enum SettingsGroup { Basic, Rules }
 
     private static readonly (SettingsGroup Group, string Label)[] Groups =
     {
         (SettingsGroup.Basic, "app.ui.settings.group.basic"),
         (SettingsGroup.Rules, "app.ui.settings.group.rules"),
-        (SettingsGroup.Ai, "app.ui.settings.group.ai"),
     };
     private const float RowStep = 32f;
     private const float RowHeight = 30f;
@@ -106,9 +68,6 @@ public sealed class SettingsScreen : Screen
       private int _tabHover = -1;
       private Slider? _activeSlider;
       private bool _sliderHit;
-
-      /// <summary>五项风格滑条（按 <see cref="StyleField"/> 下标）；应用预设时同步它们。</summary>
-      private readonly Slider?[] _styleSliders = new Slider?[5];
 
     public SettingsScreen(Settings settings, Action<Settings> changed, Action back,
         ISoundEffects? sound = null) : base("settings")
@@ -468,66 +427,6 @@ public sealed class SettingsScreen : Screen
         }
     }
 
-    /// <summary>全桌统一难度：四家锁定值一致时显示档位；否则为自定义。</summary>
-    private int TableDifficultyTier()
-    {
-        var locks = _settings.AiSeatLocks;
-        if (locks is not { Length: 4 })
-        {
-            return -2;
-        }
-
-        int tier = locks[HumanSeat == 0 ? 1 : 0];
-        for (int i = 0; i < 4; i++)
-        {
-            if (i == HumanSeat)
-            {
-                continue;
-            }
-
-            if (locks[i] != tier)
-            {
-                return -2;
-            }
-        }
-
-        return tier;
-    }
-
-    private string TableDifficultyName() => TableDifficultyTier() switch
-    {
-        -2 => L.T("app.ui.settings.difficulty.custom"),
-        -1 => L.T("app.ui.settings.difficulty.random"),
-        0 => L.T("app.ui.settings.difficulty.easy"),
-        1 => L.T("app.ui.settings.difficulty.normal"),
-        2 => L.T("app.ui.settings.difficulty.hard"),
-        3 => L.T("app.ui.settings.difficulty.shura"),
-        4 => "7Neuu",
-        _ => L.T("app.ui.settings.difficulty.random"),
-    };
-
-    private void CycleTableDifficulty()
-    {
-        int[] tiers = { -1, 0, 1, 2, 3, 4 };
-        int current = TableDifficultyTier();
-        int index = Array.IndexOf(tiers, current);
-        int next = tiers[(index + 1 + tiers.Length) % tiers.Length];
-        _settings.AiSeatLocks = new[] { HumanSeat == 0 ? -1 : next, next, next, next };
-        if (HumanSeat != 0)
-        {
-            _settings.AiSeatLocks[HumanSeat] = -1;
-        }
-
-        Save();
-    }
-
-    /// <summary>权重展示：<c>30/45/20/5</c>（简单/普通/困难/修罗）。</summary>
-    private string WeightText()
-    {
-        var weights = _settings.AiWeights;
-        return weights is { Length: 4 } ? string.Join("/", weights) : "30/45/20/5";
-    }
-
     /// <summary>锁档名：-1 = 随机，0..3 = 简单 / 普通 / 困难 / 修罗，4 = 7Neuu。</summary>
     private static string LockName(int value) => value switch
     {
@@ -572,133 +471,6 @@ public sealed class SettingsScreen : Screen
         }
 
         return next < -1 ? 4 : next;
-    }
-
-    private void CycleWeights(int direction)
-    {
-        int index = -1;
-        var current = _settings.AiWeights;
-        if (current is { Length: 4 })
-        {
-            for (int i = 0; i < WeightPresets.Length; i++)
-            {
-                if (SameWeights(current, WeightPresets[i]))
-                {
-                    index = i;
-                    break;
-                }
-            }
-        }
-
-        if (index < 0)
-        {
-            index = direction >= 0 ? 0 : WeightPresets.Length - 1;
-        }
-        else
-        {
-            index = (index + direction + WeightPresets.Length) % WeightPresets.Length;
-        }
-
-        _settings.AiWeights = (int[])WeightPresets[index].Clone();
-        Save();
-    }
-
-    private static bool SameWeights(int[] a, int[] b)
-    {
-        if (a.Length != b.Length)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < a.Length; i++)
-        {
-            if (a[i] != b[i])
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    // ─────────────────────────────────────────────────────────────
-    // 7Neuu 自动追役原型：五项风格权重
-    // ─────────────────────────────────────────────────────────────
-
-    private double GetStyle(StyleField field) => field switch
-    {
-        StyleField.Attack => _settings.AiStyle.Attack,
-        StyleField.Defense => _settings.AiStyle.Defense,
-        StyleField.Meld => _settings.AiStyle.Meld,
-        StyleField.Value => _settings.AiStyle.Value,
-        _ => _settings.AiStyle.Pursuit,
-    };
-
-    private void SetStyle(StyleField field, double value)
-    {
-        double clamped = Math.Clamp(Math.Round(value, 1), AiStyle.Min, AiStyle.Max);
-        _settings.AiStyle = field switch
-        {
-            StyleField.Attack => _settings.AiStyle with { Attack = clamped },
-            StyleField.Defense => _settings.AiStyle with { Defense = clamped },
-            StyleField.Meld => _settings.AiStyle with { Meld = clamped },
-            StyleField.Value => _settings.AiStyle with { Value = clamped },
-            _ => _settings.AiStyle with { Pursuit = clamped },
-        };
-    }
-
-    /// <summary>0..2 滑条，0.1 一档；拖动时实时改值（不写盘），松手 / 键盘步进才 <see cref="Save"/>。</summary>
-    private void AddStyleSlider(StyleField field, string labelKey)
-    {
-        var slider = new Slider(
-            (float)AiStyle.Min,
-            (float)AiStyle.Max,
-            (float)GetStyle(field),
-            value => SetStyle(field, value),
-            Save);
-        _styleSliders[(int)field] = slider;
-        _rows.Add(new Row(
-            labelKey,
-            () => GetStyle(field).ToString("0.0", CultureInfo.InvariantCulture),
-            () => Math.Abs(GetStyle(field) - AiStyle.Neutral) > 1e-6,
-            direction => slider.Step(direction * 0.1f),
-            () => (int)MathF.Round(slider.Value * 10f),
-            slider,
-            SettingsGroup.Ai,
-            showSliderValue: true));
-    }
-
-    private string StylePresetName()
-    {
-        int index = _settings.AiStyle.MatchingPreset();
-        return index >= 0 ? L.T(StylePresetKeys[index]) : L.T("app.ui.settings.aiStyle.custom");
-    }
-
-    /// <summary>←→ 在三个预设之间循环；当前是自定义时，→ 落到稳守、← 落到追役。</summary>
-    private void CycleStylePreset(int direction)
-    {
-        int count = AiStyle.Presets.Count;
-        int current = _settings.AiStyle.MatchingPreset();
-        int next = current < 0
-            ? (direction >= 0 ? 0 : count - 1)
-            : (current + (direction >= 0 ? 1 : -1) + count) % count;
-        ApplyStylePreset(next);
-    }
-
-    private void ApplyStylePreset(int index)
-    {
-        if (index < 0 || index >= AiStyle.Presets.Count)
-        {
-            return;
-        }
-
-        _settings.AiStyle = AiStyle.Presets[index];
-        for (int field = 0; field < _styleSliders.Length; field++)
-        {
-            _styleSliders[field]?.SetValue((float)GetStyle((StyleField)field), notify: false);
-        }
-
-        Save();
     }
 
     private void CycleThink(int direction)
