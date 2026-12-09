@@ -32,9 +32,11 @@ public sealed class NewGameScreen : Screen
         c.DrawText(L.T("app.ui.newGame.slotLabel"), new RectF(150, 118, Width - 300, 24),
             Color.Rgb(159, 180, 170), new TextStyle(16));
 
+        float slotGroup = 3 * 250 + 2 * 30;
+        float slotX = (Width - slotGroup) / 2f;
         for (int i = 0; i < 3; i++)
         {
-            _slots[i] = new RectF(150 + i * 280, 150, 250, 50);
+            _slots[i] = new RectF(slotX + i * 280, 150, 250, 50);
             bool selected = _slot == i + 1;
             c.FillRoundRect(_slots[i], 10, selected ? Color.Rgb(52, 86, 78) : Color.Rgb(26, 38, 34));
             c.StrokeRoundRect(_slots[i], 10, selected ? Color.Rgb(242, 201, 76) : Color.Rgb(96, 122, 108), 1.5f);
@@ -43,10 +45,12 @@ public sealed class NewGameScreen : Screen
         }
 
         c.DrawText(L.T("app.ui.newGame.modeLabel"), new RectF(150, 226, Width - 300, 24),
-            Color.Rgb(159, 180, 170), new TextStyle(16));
+            Color.Rgb(159, 180, 170), new TextStyle(16, Center: true));
+        float modeGroup = 2 * 300 + 40;
+        float modeX = (Width - modeGroup) / 2f;
         for (int i = 0; i < 4; i++)
         {
-            _modeButtons[i] = new RectF(150 + (i % 2) * 320, 260 + (i / 2) * 100, 300, 78);
+            _modeButtons[i] = new RectF(modeX + (i % 2) * 340, 260 + (i / 2) * 100, 300, 78);
             c.FillRoundRect(_modeButtons[i], 14, Color.Rgb(33, 51, 58));
             c.StrokeRoundRect(_modeButtons[i], 14, Color.Rgb(185, 155, 85), 1.5f);
             c.DrawText(ModeText(_modes[i]), _modeButtons[i], Color.Rgb(242, 230, 190),

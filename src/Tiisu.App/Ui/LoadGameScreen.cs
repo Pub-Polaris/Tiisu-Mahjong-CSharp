@@ -23,6 +23,14 @@ public sealed class LoadGameScreen : Screen
         _back = back;
     }
 
+    private static string ModeText(int mode) => mode switch
+    {
+        1 => L.T("app.ui.menu.mode1"),
+        4 => L.T("app.ui.menu.mode4"),
+        8 => L.T("app.ui.menu.mode8"),
+        _ => L.T("app.ui.menu.mode16"),
+    };
+
     public override void Draw(ICanvas c, double time)
     {
         c.FillLinearGradient(new RectF(0, 0, Width, Height), 0, Color.Rgb(18, 26, 30), Color.Rgb(8, 12, 16));
@@ -42,7 +50,7 @@ public sealed class LoadGameScreen : Screen
                 Color.Rgb(242, 201, 76), new TextStyle(18, Bold: true));
             string detail = save is null
                 ? L.T("app.ui.loadGame.empty")
-                : L.T("app.ui.loadGame.detail", ("mode", save.ModeTarget), ("hand", save.HandNumber));
+                : L.T("app.ui.loadGame.detail", ("mode", ModeText(save.ModeTarget)), ("hand", save.HandNumber));
             c.DrawText(detail, new RectF(_rows[i].X + 150, _rows[i].Y + 20, _rows[i].W - 170, 46),
                 Color.Rgb(220, 228, 220), new TextStyle(17));
         }

@@ -1341,24 +1341,23 @@ public sealed class MenuScreen : Screen
                     break;
 
                 case "button":
-                    if (string.Equals(el.Id, "btnResume", StringComparison.Ordinal) && !_resumeAvailable)
-                    {
-                        break;
-                    }
-
-                    bool isHover = _hover.Contains(el.Id);
-                    var fill = isHover ? Color.Rgb(52, 86, 78) : ParseColor(el.Fill, Color.Rgb(34, 52, 56));
+                    bool disabled = string.Equals(el.Id, "btnResume", StringComparison.Ordinal) && !_resumeAvailable;
+                    bool isHover = !disabled && _hover.Contains(el.Id);
+                    var fill = disabled
+                        ? Color.Rgb(24, 32, 36)
+                        : isHover ? Color.Rgb(52, 86, 78) : ParseColor(el.Fill, Color.Rgb(34, 52, 56));
                     c.FillRoundRect(el.Rect, el.Radius <= 0 ? 10 : el.Radius, fill);
                     bool focused = _focusButton >= 0 && _focusButton < _buttons.Count && ReferenceEquals(_buttons[_focusButton], el);
                     c.StrokeRoundRect(el.Rect, el.Radius <= 0 ? 10 : el.Radius,
-                        focused ? Color.Rgb(242, 201, 76) : ParseColor(el.Border, Color.Rgb(196, 168, 96)),
-                        focused ? 2.5f : 1.5f);
+                        disabled ? Color.Rgb(62, 78, 74)
+                            : focused ? Color.Rgb(242, 201, 76) : ParseColor(el.Border, Color.Rgb(196, 168, 96)),
+                        focused && !disabled ? 2.5f : 1.5f);
                     string label = string.Equals(el.Id, "btnProfile", StringComparison.Ordinal)
                         ? L.T("app.ui.menu.profileButton", ("name", _playerName))
                         : UiText.Tr(el.Text ?? el.Id);
                     var style = FitButtonStyle(c, label, el.Rect, el.FontSize);
                     c.DrawText(label, el.Rect,
-                        ParseColor(el.FontColor, Color.Rgb(240, 236, 220)), style);
+                        disabled ? Color.Rgb(105, 118, 112) : ParseColor(el.FontColor, Color.Rgb(240, 236, 220)), style);
                     break;
             }
         }
