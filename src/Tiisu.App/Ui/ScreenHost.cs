@@ -215,7 +215,18 @@ internal sealed class ScreenHostCore : IDisposable
 
         switch (action)
         {
-            // 「继续上局」已整体停用：菜单没有入口，这里也不再有 resume 分支。
+            case "resume":
+            {
+                SaveState? save = _session.LoadSave();
+                if (save is null || !save.InProgress)
+                {
+                    return true;
+                }
+
+                SwitchTo(_table);
+                _session.Post(GameCommand.Resume(save));
+                return true;
+            }
 
             case "next":
                 SwitchTo(_table);

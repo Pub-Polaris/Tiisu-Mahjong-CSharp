@@ -154,6 +154,7 @@ public sealed class MatchRuntime
     private readonly Action<UiEvent> _emit;
     private readonly SaveStore? _saveStore;
     private readonly StatsStore? _stats;
+    private bool _discardOnly;
     private readonly RoundLogWriter? _roundLog;
     private readonly List<GameEvent> _events = new();
     private readonly List<ChiOption> _pendingChiList = new();
@@ -264,6 +265,7 @@ public sealed class MatchRuntime
         _settings = (settings ?? new Settings()).Clone();
         RotatePersonaPerMatch = _settings.AiPersonaRotate;
         _random = random ?? new SharedRandomSource();
+        _discardOnly = !NeuralPolicyAi.HasUsableWeights();
         _emit = emit ?? (_ => { });
         _saveStore = saveStore;
         _stats = stats;
@@ -297,6 +299,9 @@ public sealed class MatchRuntime
     // ── 对外只读状态 ─────────────────────────────────────────────
 
     public MahjongEngine Engine => _engine;
+
+    /// <summary>无 7Neuu 权重时对局不计分、AI 只弃牌。</summary>
+    public bool IsCounted => !_discardOnly;
 
     public MatchPhase Phase => _phase;
 
@@ -488,8 +493,11 @@ public sealed class MatchRuntime
     }
 
     /// <summary><c>startMode(target)</c>：setMode → handNumber++ → startNewRound。</summary>
+    private void RefreshModelState() => _discardOnly = !NeuralPolicyAi.HasUsableWeights();
+
     public void StartMatch(int mode)
     {
+        RefreshModelState();
         _modeTarget = Math.Max(1, mode);
         _engine.SetMode(_modeTarget);
         _firstDeal = true;
@@ -517,6 +525,7 @@ public sealed class MatchRuntime
     /// <summary>会话恢复：应用存档头 → handNumber++ → 开新局（与 Web 侧 <c>maybeResume</c> 同序）。</summary>
     public void Resume(SaveState? save)
     {
+        RefreshModelState();
         if (save is null || !save.InProgress)
         {
             Notify(L.T("app.runtime.msg.noSave"), false);
@@ -860,6 +869,26 @@ public sealed class MatchRuntime
         else
         {
             player.FirstTurn = false;
+        }
+
+        if (_discardOnly)
+        {
+            // 无权重模式：不副露、不报听、不和牌，只按手牌末张弃牌。
+            int index = player.Hand.Count - 1;
+            var autoDiscard = index >= 0 ? _engine.Discard(player, player.Hand[index]) : null;
+            if (autoDiscard is null)
+            {
+                _lastOutcome = MakeOutcome("flow", Array.Empty<int>(), "exhaustive");
+                _engine.Flow();
+                return;
+            }
+
+            _phase = MatchPhase.Idle;
+            RecordEvent(GameEventTypes.Discard, pi, autoDiscard.Value, null);
+            RecordStep(pi, "discard", autoDiscard.Value);
+            EmitState();
+            AfterDiscard(autoDiscard.Value, pi);
+            return;
         }
 
         var observation = SelfPlayDriver.BuildObservation(_engine, pi);
@@ -1441,6 +1470,12 @@ public sealed class MatchRuntime
                 _message = L.T("app.runtime.msg.meldChance", ("tile", Display(discarded)));
                 return;
             }
+        }
+
+        if (_discardOnly)
+        {
+            NextTurnInternal();
+            return;
         }
 
         var meldObservation = SelfPlayDriver.BuildObservation(_engine, -1, discPlayer, discarded);
@@ -2664,6 +2699,11 @@ public sealed class MatchRuntime
 
     private List<RonCandidate> CheckRonForAi(Tile discarded, int discPlayer)
     {
+        if (_discardOnly)
+        {
+            return new List<RonCandidate>();
+        }
+
         var observation = SelfPlayDriver.BuildObservation(_engine, -1, discPlayer, discarded);
         var candidates = AiPlayer.CheckRonDetailed(observation, _checker);
         if (candidates.Count == 0)
@@ -2934,7 +2974,10 @@ public sealed class MatchRuntime
         _roundStats.Add(BuildRoundStat(outcome, details));
 
         _scoresBeforeWin = null;
-        _stats?.RecordRound(result, names);
+        if (!_discardOnly)
+        {
+            _stats?.RecordRound(result, names);
+        }
         RecordEvent(
             GameEventTypes.RoundEnd,
             -1,
@@ -3061,7 +3104,10 @@ public sealed class MatchRuntime
         }
 
         _matchStatsRecorded = true;
-        _stats?.RecordMatchEnd(_engine.Scores, _engine.Players.Select(p => p.Name).ToArray());
+        if (!_discardOnly)
+        {
+            _stats?.RecordMatchEnd(_engine.Scores, _engine.Players.Select(p => p.Name).ToArray());
+        }
     }
 
     // ── 快照 / 动作 / 事件 ───────────────────────────────────────

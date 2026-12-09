@@ -44,9 +44,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\..\ml\policy_weights_v4.json" Link="Assets\ml\policy_weights_v4.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
     <None Include="..\..\docs\REFERENCES.md" Link="Assets\docs\REFERENCES.md">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

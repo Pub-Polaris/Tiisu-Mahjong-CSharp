@@ -877,8 +877,19 @@ public static class NeuralPolicyAi
         }
     }
 
+    /// <summary>用户外置权重路径；由 App 在启动时设置，Engine 不依赖 App 目录结构。</summary>
+    public static string? UserWeightsPath { get; set; }
+
+    /// <summary>当前是否有可加载的 7Neuu 权重。</summary>
+    public static bool HasUsableWeights(string? weightsPath = null) => ResolveWeights(weightsPath) is not null;
+
     private static IEnumerable<string> CandidatePaths()
     {
+        if (!string.IsNullOrWhiteSpace(UserWeightsPath))
+        {
+            yield return UserWeightsPath!;
+        }
+
         string? env = Tiisu.Core.TiisuConfig.Current.PolicyWeights;
         if (!string.IsNullOrEmpty(env))
         {

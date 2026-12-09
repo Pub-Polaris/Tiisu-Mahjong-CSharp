@@ -24,6 +24,7 @@ public sealed class GameSession : IDisposable
     private readonly Thread _worker;
     private readonly SynchronizationContext? _uiContext;
     private readonly MatchRuntime _runtime;
+    private readonly SaveStore? _saveStore;
 
     private TableViewModel _latest;
     private string? _lastError;
@@ -49,18 +50,20 @@ public sealed class GameSession : IDisposable
 
         string directory = dataDirectory ?? AppData.Current;
 
-        // 「存档 / 恢复上局」已整体停用：不建 SaveStore，state.json 不读也不写。
-        // 统计与牌谱日志不受影响。
+        // 「存档 / 恢复上局」已恢复：有磁盘 store 时启用。
         StatsStore? stats = null;
         RoundLogWriter? log = null;
+        SaveStore? save = null;
         if (useStores)
         {
             stats = new StatsStore(directory);
             log = new RoundLogWriter(directory) { Enabled = settings.RecordTiles };
+            save = new SaveStore(directory) { Enabled = true };
         }
 
+        _saveStore = save;
         _runtime = new MatchRuntime(settings, random ?? new SystemRandomSource(), Dispatch,
-            saveStore: null, stats: stats, roundLog: log)
+            saveStore: save, stats: stats, roundLog: log)
         {
             AiStepDelayMilliseconds = aiStepDelayMilliseconds,
         };
@@ -76,6 +79,12 @@ public sealed class GameSession : IDisposable
 
     /// <summary>UI 每帧只读这个快照。</summary>
     public TableViewModel LatestSnapshot => Volatile.Read(ref _latest);
+
+    /// <summary>是否有可恢复的进行中对局。</summary>
+    public bool HasSave => _saveStore?.Load() is { InProgress: true };
+
+    /// <summary>读取存档；无存档 / 损坏返回 null。</summary>
+    public SaveState? LoadSave() => _saveStore?.Load();
 
     /// <summary>运行阶段（只读枚举，供 UI 决定是否画"下一局"等提示）。</summary>
     public MatchPhase Phase => _runtime.Phase;

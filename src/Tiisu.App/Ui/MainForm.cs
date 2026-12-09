@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using Tiisu.Localization;
 using Tiisu.App.Assets;
@@ -33,6 +34,7 @@ public sealed class MainForm : Form
         _profiles = PlayerProfileStore.LoadOrCreate();
         _profile = _profiles.ResolveLaunchProfile(_options.Profile);
         AppData.Use(_profile.Directory);
+        Tiisu.Engine.Ai.NeuralPolicyAi.UserWeightsPath = ModelWeightsStore.FilePath;
 
         Text = L.T("app.ui.window.title");
 
@@ -76,15 +78,54 @@ public sealed class MainForm : Form
             _profileSwitchTimer = null;
         };
 
-        Shown += (_, _) =>
+        Shown += async (_, _) =>
         {
             _host.Focus();
             if (_options.Fullscreen)
             {
                 BeginInvoke(ToggleFullscreen);
             }
+
+            await EnsureModelWeightsAsync();
         };
         Activated += (_, _) => _host.Focus();
+    }
+
+    /// <summary>首次启动/缺权重时询问并下载；失败不阻塞，进入“无权重对局”模式。</summary>
+    private async Task EnsureModelWeightsAsync()
+    {
+        if (ModelWeightsStore.IsInstalled)
+        {
+            return;
+        }
+
+        DialogResult answer = MessageBox.Show(
+            this,
+            L.T("app.runtime.weights.missingBody", ("url", "https://huggingface.co/PP12546/Tiisu-Mahjong-MLP")),
+            L.T("app.runtime.weights.missingTitle"),
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Information);
+        if (answer != DialogResult.Yes)
+        {
+            return;
+        }
+
+        try
+        {
+            UseWaitCursor = true;
+            bool ok = await ModelWeightsStore.DownloadAsync();
+            UseWaitCursor = false;
+            MessageBox.Show(
+                this,
+                L.T(ok ? "app.runtime.weights.downloaded" : "app.runtime.weights.downloadFailed"),
+                L.T("app.runtime.weights.missingTitle"),
+                MessageBoxButtons.OK,
+                ok ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+        }
+        catch
+        {
+            UseWaitCursor = false;
+        }
     }
 
     private Control CreateHost(PlayerProfile profile) =>

@@ -1693,6 +1693,12 @@
       }
     },
     "runtime": {
+      "weights": {
+        "missingTitle": "AI weights missing",
+        "missingBody": "7Neuu weights were not found. Download them from HuggingFace now, or place them in the model directory later.\nWithout weights the AI only discards and the round is not scored.\n\n{url}",
+        "downloaded": "AI weights downloaded",
+        "downloadFailed": "AI weight download failed. Retry online, or download manually and place the file in the model directory."
+      },
       "msg": {
         "snapshotStale": "The view is behind (snapshot version mismatch); the last action was ignored. Try again.",
         "noSave": "No save to resume",

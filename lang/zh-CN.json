@@ -1693,6 +1693,12 @@
       }
     },
     "runtime": {
+      "weights": {
+        "missingTitle": "缺少 AI 权重",
+        "missingBody": "未找到 7Neuu 权重。可以现在从 HuggingFace 下载，或稍后手动放到模型目录。\n下载后 AI 会正常打牌；没有权重时 AI 只会弃牌，且本局不计分。\n\n{url}",
+        "downloaded": "AI 权重下载完成",
+        "downloadFailed": "AI 权重下载失败。可以联网重试，或手动下载后放到模型目录继续游戏。"
+      },
       "msg": {
         "snapshotStale": "画面还没跟上（快照版本不一致），刚才的操作已忽略，请再按一次",
         "noSave": "没有可恢复的存档",
