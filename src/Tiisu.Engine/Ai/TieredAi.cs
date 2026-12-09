@@ -116,16 +116,11 @@ public static class TieredAi
     /// <summary>
     /// 完整决策（含 NeedDeepThink / 失误标记 / 候选排名）。
     /// </summary>
-    /// <param name="mctsEnabled">
-    /// 修罗档 MCTS 开关；为 null 时取 <see cref="AiDecisionContext.MctsEnabled"/>。
-    /// 只影响 <see cref="AiLevel.Shura"/>，其余档位不受影响。
-    /// </param>
     public static AiDecision Decide(
         AiDecisionContext ctx,
         AiLevel level,
         IRandomSource rng,
-        AiTuning? tuning = null,
-        bool? mctsEnabled = null)
+        AiTuning? tuning = null)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         ArgumentNullException.ThrowIfNull(rng);
@@ -138,13 +133,6 @@ public static class TieredAi
 
         var candidates = RankCandidates(ctx, level, rng, tuning);
         bool needDeepThink = ComputeNeedDeepThink(candidates, tuning);
-
-        if (level == AiLevel.Shura && (mctsEnabled ?? ctx.MctsEnabled))
-        {
-            var options = MctsOptions.Adaptive(needDeepThink, tuning);
-            int mctsIndex = MctsAi.ChooseDiscard(ctx, rng, options, candidates, tuning);
-            return new AiDecision(mctsIndex, level, needDeepThink, false, candidates) { Mcts = true };
-        }
 
         int selected = 0;
         bool mistake = false;
