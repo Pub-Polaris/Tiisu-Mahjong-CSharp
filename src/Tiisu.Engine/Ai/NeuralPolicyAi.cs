@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Tiisu.Engine.Random;
@@ -835,6 +836,11 @@ public static class NeuralPolicyAi
                 return null;
             }
 
+            if (string.Equals(Path.GetExtension(path), ".safetensors", StringComparison.OrdinalIgnoreCase))
+            {
+                return TryLoadSafetensors(path);
+            }
+
             var node = JsonNode.Parse(File.ReadAllText(path));
             if (node is not JsonObject obj || obj["layers"] is not JsonArray layers || layers.Count < 3)
             {
@@ -877,6 +883,109 @@ public static class NeuralPolicyAi
         }
     }
 
+    /// <summary>
+    /// 读取 FP32 safetensors：8 字节小端 header 长度 + JSON header + 原始张量。
+    /// 只接受 F32；dtype/shape/offset 不合规返回 null。
+    /// </summary>
+    private static Weights? TryLoadSafetensors(string path)
+    {
+        byte[] bytes = File.ReadAllBytes(path);
+        if (bytes.Length < 8)
+        {
+            return null;
+        }
+
+        ulong headerLength = BitConverter.ToUInt64(bytes, 0);
+        if (headerLength == 0 || headerLength > 1_000_000 || 8 + headerLength > (ulong)bytes.Length)
+        {
+            return null;
+        }
+
+        int dataStart = 8 + (int)headerLength;
+        JsonNode? headerNode = JsonNode.Parse(
+            Encoding.UTF8.GetString(bytes, 8, (int)headerLength));
+        if (headerNode is not JsonObject header)
+        {
+            return null;
+        }
+
+        float[]? fc1w = ReadSafetensor(header, bytes, dataStart, "fc1.weight", new[] { 128, 339 });
+        float[]? fc1b = ReadSafetensor(header, bytes, dataStart, "fc1.bias", new[] { 128 });
+        float[]? fc2w = ReadSafetensor(header, bytes, dataStart, "fc2.weight", new[] { 128, 128 });
+        float[]? fc2b = ReadSafetensor(header, bytes, dataStart, "fc2.bias", new[] { 128 });
+        float[]? fc3w = ReadSafetensor(header, bytes, dataStart, "fc3.weight", new[] { 34, 128 });
+        float[]? fc3b = ReadSafetensor(header, bytes, dataStart, "fc3.bias", new[] { 34 });
+        float[]? mean = ReadSafetensor(header, bytes, dataStart, "feature_mean", new[] { 339 });
+        float[]? std = ReadSafetensor(header, bytes, dataStart, "feature_std", new[] { 339 });
+        if (fc1w is null || fc1b is null || fc2w is null || fc2b is null
+            || fc3w is null || fc3b is null || mean is null || std is null)
+        {
+            return null;
+        }
+
+        return new Weights
+        {
+            Hidden = 128,
+            Features = 339,
+            LayerCount = 3,
+            FeatureMean = mean,
+            FeatureStd = std,
+            L1 = fc1w,
+            B1 = fc1b,
+            L2 = fc2w,
+            B2 = fc2b,
+            L3 = fc3w,
+            B3 = fc3b,
+        };
+    }
+
+    private static float[]? ReadSafetensor(
+        JsonObject header, byte[] bytes, int dataStart, string name, int[] expectedShape)
+    {
+        if (header[name] is not JsonObject entry
+            || (string?)entry["dtype"] != "F32"
+            || entry["shape"] is not JsonArray shape
+            || entry["data_offsets"] is not JsonArray offsets
+            || shape.Count != expectedShape.Length
+            || offsets.Count != 2)
+        {
+            return null;
+        }
+
+        for (int i = 0; i < expectedShape.Length; i++)
+        {
+            if ((int?)shape[i] != expectedShape[i])
+            {
+                return null;
+            }
+        }
+
+        long start = (long?)offsets[0] ?? -1;
+        long end = (long?)offsets[1] ?? -1;
+        int count = expectedShape.Aggregate(1, (a, b) => a * b);
+        if (start < 0 || end < start || end - start != count * sizeof(float)
+            || dataStart + end > bytes.Length)
+        {
+            return null;
+        }
+
+        var result = new float[count];
+        Buffer.BlockCopy(bytes, dataStart + (int)start, result, 0, count * sizeof(float));
+        return result;
+    }
+
+    /// <summary>下载/替换权重后重建默认权重缓存。</summary>
+    public static void ResetWeightsCache()
+    {
+        lock (WeightLock)
+        {
+            WeightCache.Clear();
+            _defaultWeights = null;
+            _defaultLoadTried = false;
+            _defaultLoadedFrom = null;
+        }
+    }
+
     /// <summary>用户外置权重路径；由 App 在启动时设置，Engine 不依赖 App 目录结构。</summary>
     public static string? UserWeightsPath { get; set; }
 
@@ -897,6 +1006,7 @@ public static class NeuralPolicyAi
         }
 
         string baseDir = AppContext.BaseDirectory;
+        yield return Path.Combine(baseDir, "Assets", "ml", "policy_weights_v4.safetensors");
         yield return Path.Combine(baseDir, "Assets", "ml", "policy_weights_v4.json");
         yield return Path.Combine(baseDir, "Assets", "ml", "policy_weights_v2.json");
         yield return Path.Combine(baseDir, "Assets", "ml", "policy_weights.json");

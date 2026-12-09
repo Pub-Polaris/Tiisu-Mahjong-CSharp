@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
 using System.Security.Cryptography;
@@ -6,28 +7,43 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Tiisu.Engine.Ai;
 
 namespace Tiisu.App.Runtime;
 
 /// <summary>
 /// 7Neuu 权重外置存储：安装包不带权重，运行时从 HuggingFace / 镜像下载。
-/// 只写用户数据目录，先写临时文件，校验 JSON 结构后再原子替换。
+/// 优先 safetensors；旧 JSON 保留兼容。只写用户数据目录，先写临时文件，
+/// 校验结构和 SHA-256 后再原子替换。
 /// </summary>
 public static class ModelWeightsStore
 {
-    public const string FileName = "policy_weights_v4.json";
+    public const string FileName = "policy_weights_v4.safetensors";
+    public const string JsonFileName = "policy_weights_v4.json";
     private const long MaxBytes = 32L * 1024 * 1024;
-    private const string ExpectedSha256 = "B3650D2819D6BD3FEC75805A83F994EDA9E7A0696F25599D14C5951C2B581680";
+
+    private sealed record Source(Uri Uri, string FileName, string Sha256);
 
     public static string DirectoryPath => Path.Combine(AppData.Current, "models");
     public static string FilePath => Path.Combine(DirectoryPath, FileName);
-    public static bool IsInstalled => File.Exists(FilePath);
+    public static string JsonPath => Path.Combine(DirectoryPath, JsonFileName);
 
-    /// <summary>主地址 + 镜像地址；后面可根据仓库版本增加。</summary>
-    public static IReadOnlyList<Uri> Sources { get; } = new[]
+    /// <summary>已安装的权重路径：safetensors 优先，旧 JSON 兼容。</summary>
+    public static string? InstalledPath =>
+        File.Exists(FilePath) ? FilePath : File.Exists(JsonPath) ? JsonPath : null;
+
+    public static bool IsInstalled => InstalledPath is not null;
+
+    private static readonly Source[] Sources =
     {
-        new Uri("https://huggingface.co/PP12546/Tiisu-Mahjong-MLP/resolve/main/" + FileName),
-        new Uri("https://hf-mirror.com/PP12546/Tiisu-Mahjong-MLP/resolve/main/" + FileName),
+        new(new Uri("https://huggingface.co/PP12546/Tiisu-Mahjong-MLP/resolve/main/" + FileName),
+            FileName, "1C7EA37E3942D2023D124BC4BF13B5FCDA97EE11915810BC77101CEC7878D2F4"),
+        new(new Uri("https://hf-mirror.com/PP12546/Tiisu-Mahjong-MLP/resolve/main/" + FileName),
+            FileName, "1C7EA37E3942D2023D124BC4BF13B5FCDA97EE11915810BC77101CEC7878D2F4"),
+        new(new Uri("https://huggingface.co/PP12546/Tiisu-Mahjong-MLP/resolve/main/" + JsonFileName),
+            JsonFileName, "B3650D2819D6BD3FEC75805A83F994EDA9E7A0696F25599D14C5951C2B581680"),
+        new(new Uri("https://hf-mirror.com/PP12546/Tiisu-Mahjong-MLP/resolve/main/" + JsonFileName),
+            JsonFileName, "B3650D2819D6BD3FEC75805A83F994EDA9E7A0696F25599D14C5951C2B581680"),
     };
 
     public static void EnsureDirectory() => Directory.CreateDirectory(DirectoryPath);
@@ -39,14 +55,15 @@ public static class ModelWeightsStore
     {
         EnsureDirectory();
         using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
-        foreach (Uri uri in Sources)
+        foreach (Source source in Sources)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            string temp = FilePath + ".tmp";
+            string target = Path.Combine(DirectoryPath, source.FileName);
+            string temp = target + ".tmp" + Path.GetExtension(target);
             try
             {
                 using HttpResponseMessage response = await http.GetAsync(
-                    uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    source.Uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
                 if (!response.IsSuccessStatusCode)
                 {
                     continue;
@@ -81,13 +98,15 @@ public static class ModelWeightsStore
                     }
                 }
 
-                if (!Validate(temp) || !ValidateHash(temp))
+                bool valid = ValidateForFile(temp, source.FileName)
+                    && string.Equals(Sha256Of(temp), source.Sha256, StringComparison.OrdinalIgnoreCase);
+                if (!valid)
                 {
-                    File.Delete(temp);
+                    TryDelete(temp);
                     continue;
                 }
 
-                File.Move(temp, FilePath, overwrite: true);
+                File.Move(temp, target, overwrite: true);
                 progress?.Report(1);
                 return true;
             }
@@ -105,8 +124,13 @@ public static class ModelWeightsStore
         return false;
     }
 
-    /// <summary>权重 JSON 的最低结构校验；不做执行，只确保加载器能读。</summary>
-    public static bool Validate(string path)
+    private static bool ValidateForFile(string path, string sourceFileName) =>
+        string.Equals(Path.GetExtension(sourceFileName), ".safetensors", StringComparison.OrdinalIgnoreCase)
+            ? NeuralPolicyAi.HasUsableWeights(path)
+            : ValidateJson(path);
+
+    /// <summary>旧 JSON 的最低结构校验。</summary>
+    public static bool ValidateJson(string path)
     {
         try
         {
@@ -118,16 +142,11 @@ public static class ModelWeightsStore
 
             using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
             JsonElement root = doc.RootElement;
-            if (!root.TryGetProperty("features", out JsonElement features)
-                || features.GetInt32() != 339
-                || !root.TryGetProperty("layers", out JsonElement layers)
-                || layers.ValueKind != JsonValueKind.Array
-                || layers.GetArrayLength() < 3)
-            {
-                return false;
-            }
-
-            return true;
+            return root.TryGetProperty("features", out JsonElement features)
+                   && features.GetInt32() == 339
+                   && root.TryGetProperty("layers", out JsonElement layers)
+                   && layers.ValueKind == JsonValueKind.Array
+                   && layers.GetArrayLength() >= 3;
         }
         catch
         {
@@ -135,19 +154,22 @@ public static class ModelWeightsStore
         }
     }
 
-    /// <summary>下载文件的 SHA-256 必须与权重发布版本一致。</summary>
+    /// <summary>兼容旧测试/调用名。</summary>
+    public static bool Validate(string path) =>
+        string.Equals(Path.GetExtension(path), ".safetensors", StringComparison.OrdinalIgnoreCase)
+            ? NeuralPolicyAi.HasUsableWeights(path)
+            : ValidateJson(path);
+
     public static bool ValidateHash(string path)
     {
-        try
-        {
-            byte[] hash = SHA256.HashData(File.ReadAllBytes(path));
-            return string.Equals(Convert.ToHexString(hash), ExpectedSha256, StringComparison.OrdinalIgnoreCase);
-        }
-        catch
-        {
-            return false;
-        }
+        string name = Path.GetFileName(path);
+        Source? source = Array.Find(Sources, s => string.Equals(s.FileName, name, StringComparison.OrdinalIgnoreCase));
+        return source is not null
+            && string.Equals(Sha256Of(path), source.Sha256, StringComparison.OrdinalIgnoreCase);
     }
+
+    private static string Sha256Of(string path) =>
+        Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
 
     private static void TryDelete(string path)
     {

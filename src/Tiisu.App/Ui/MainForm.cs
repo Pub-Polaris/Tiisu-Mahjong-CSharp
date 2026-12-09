@@ -34,7 +34,8 @@ public sealed class MainForm : Form
         _profiles = PlayerProfileStore.LoadOrCreate();
         _profile = _profiles.ResolveLaunchProfile(_options.Profile);
         AppData.Use(_profile.Directory);
-        Tiisu.Engine.Ai.NeuralPolicyAi.UserWeightsPath = ModelWeightsStore.FilePath;
+        Tiisu.Engine.Ai.NeuralPolicyAi.UserWeightsPath =
+            ModelWeightsStore.InstalledPath ?? ModelWeightsStore.FilePath;
 
         Text = L.T("app.ui.window.title");
 
@@ -115,6 +116,12 @@ public sealed class MainForm : Form
             UseWaitCursor = true;
             bool ok = await ModelWeightsStore.DownloadAsync();
             UseWaitCursor = false;
+            if (ok)
+            {
+                Tiisu.Engine.Ai.NeuralPolicyAi.UserWeightsPath = ModelWeightsStore.InstalledPath;
+                Tiisu.Engine.Ai.NeuralPolicyAi.ResetWeightsCache();
+            }
+
             MessageBox.Show(
                 this,
                 L.T(ok ? "app.runtime.weights.downloaded" : "app.runtime.weights.downloadFailed"),
