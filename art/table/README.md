@@ -101,15 +101,6 @@ $env:TIISU_STATIC_LAYER = "off"
 文字、手牌、牌河、按钮状态仍然每帧实时绘制；预合成在设备像素网格上做，窗口缩放/DPI 变化只会
 重建一次，像素相位与直接绘制完全一致。
 
-## 自检
-
-```powershell
-dotnet run --project art/table/skin-demo/verify -c Debug
-```
-
-覆盖「没皮肤即回退、六个区域、静态层只该建的时候建、缺区域回退、坏清单容错」。
-退出码 0 = 全过。
-
 ## 示例图集的来源
 
 `art/table/skin-demo/skin-atlas.png` 由同目录 `generate.py`（Python + Pillow）生成，**可以整套替换**；
