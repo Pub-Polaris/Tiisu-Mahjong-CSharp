@@ -12,14 +12,16 @@ public sealed class NewGameScreen : Screen
 {
     private readonly Action<int, int> _start;
     private readonly Action _back;
+    private readonly Func<int, SaveState?> _load;
     private readonly int[] _modes = { 1, 4, 8, 16 };
     private int _slot = 1;
     private RectF _backButton;
     private readonly RectF[] _slots = new RectF[3];
     private readonly RectF[] _modeButtons = new RectF[4];
 
-    public NewGameScreen(Action<int, int> start, Action back) : base("newgame")
+    public NewGameScreen(Func<int, SaveState?> load, Action<int, int> start, Action back) : base("newgame")
     {
+        _load = load;
         _start = start;
         _back = back;
     }
@@ -36,21 +38,28 @@ public sealed class NewGameScreen : Screen
         float slotX = (Width - slotGroup) / 2f;
         for (int i = 0; i < 3; i++)
         {
-            _slots[i] = new RectF(slotX + i * 280, 150, 250, 50);
+            _slots[i] = new RectF(slotX + i * 280, 160, 250, 68);
             bool selected = _slot == i + 1;
             c.FillRoundRect(_slots[i], 10, selected ? Color.Rgb(52, 86, 78) : Color.Rgb(26, 38, 34));
             c.StrokeRoundRect(_slots[i], 10, selected ? Color.Rgb(242, 201, 76) : Color.Rgb(96, 122, 108), 1.5f);
-            c.DrawText(L.T("app.ui.newGame.slot", ("slot", i + 1)), _slots[i],
+            c.DrawText(L.T("app.ui.newGame.slot", ("slot", i + 1)),
+                new RectF(_slots[i].X, _slots[i].Y + 6, _slots[i].W, 26),
                 Color.Rgb(240, 236, 220), new TextStyle(18, Bold: true, Center: true));
+            SaveState? save = _load(i + 1);
+            string detail = save is null
+                ? L.T("app.ui.loadGame.empty")
+                : L.T("app.ui.loadGame.detail", ("mode", ModeText(save.ModeTarget)), ("hand", save.HandNumber));
+            c.DrawText(detail, new RectF(_slots[i].X + 6, _slots[i].Y + 36, _slots[i].W - 12, 22),
+                Color.Rgb(159, 180, 170), new TextStyle(13, Center: true));
         }
 
-        c.DrawText(L.T("app.ui.newGame.modeLabel"), new RectF(150, 226, Width - 300, 24),
+        c.DrawText(L.T("app.ui.newGame.modeLabel"), new RectF(150, 262, Width - 300, 24),
             Color.Rgb(159, 180, 170), new TextStyle(16, Center: true));
         float modeGroup = 2 * 300 + 40;
         float modeX = (Width - modeGroup) / 2f;
         for (int i = 0; i < 4; i++)
         {
-            _modeButtons[i] = new RectF(modeX + (i % 2) * 340, 260 + (i / 2) * 100, 300, 78);
+            _modeButtons[i] = new RectF(modeX + (i % 2) * 340, 296 + (i / 2) * 100, 300, 78);
             c.FillRoundRect(_modeButtons[i], 14, Color.Rgb(33, 51, 58));
             c.StrokeRoundRect(_modeButtons[i], 14, Color.Rgb(185, 155, 85), 1.5f);
             c.DrawText(ModeText(_modes[i]), _modeButtons[i], Color.Rgb(242, 230, 190),

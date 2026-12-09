@@ -132,7 +132,7 @@ internal sealed class ScreenHostCore : IDisposable
             name => _menu.RefreshPlayerName(name));
         _rules = new RulesScreen(() => SwitchTo(_menu));
         _aiInfo = new AiInfoScreen(() => SwitchTo(_menu));
-        _newGame = new NewGameScreen((mode, slot) =>
+        _newGame = new NewGameScreen(slot => _session.LoadSave(slot), (mode, slot) =>
         {
             _session.SelectSlot(slot);
             if (_session.HasSaveAt(slot)
