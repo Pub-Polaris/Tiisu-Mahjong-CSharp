@@ -418,43 +418,10 @@ public sealed class SettingsScreen : Screen
             group: SettingsGroup.Rules));
 
         _rows.Add(new Row(
-            "app.ui.settings.row.aiWeights",
-            WeightText,
-            () => true,
-            CycleWeights));
-        _rows.Add(new Row(
-            "app.ui.settings.row.mcts",
-            () => OnOff(_settings.AiMctsEnabled),
-            () => _settings.AiMctsEnabled,
-            _ => Toggle(() => _settings.AiMctsEnabled, value => _settings.AiMctsEnabled = value)));
-
-        _rows.Add(new Row(
-            "app.ui.settings.row.tableDifficulty",
-            TableDifficultyName,
-            () => TableDifficultyTier() >= 0,
-            _ => CycleTableDifficulty()));
-
-        // ── 7Neuu 自动追役原型（A 期）：开关 + 三预设 + 五项风格滑条 ──
-        _rows.Add(new Row(
-            "app.ui.settings.row.aiPursuit",
-            () => OnOff(_settings.AiPursuitEnabled),
-            () => _settings.AiPursuitEnabled,
-            _ => Toggle(() => _settings.AiPursuitEnabled, value => _settings.AiPursuitEnabled = value),
-            group: SettingsGroup.Ai));
-        // 旧五项滑条不再作为主界面入口；AiStyle 仍保留在 settings.json，
-        // 供旧存档/高级兼容路径使用。角色化模式由下面的人格角色控制。
-
-        _rows.Add(new Row(
             "app.ui.settings.row.aiPersona",
             () => OnOff(_settings.AiPersonaMode),
             () => _settings.AiPersonaMode,
             _ => Toggle(() => _settings.AiPersonaMode, value => _settings.AiPersonaMode = value),
-            group: SettingsGroup.Ai));
-        _rows.Add(new Row(
-            "app.ui.settings.row.aiPersonaStyle",
-            () => OnOff(_settings.AiPersonaStyle),
-            () => _settings.AiPersonaStyle,
-            _ => Toggle(() => _settings.AiPersonaStyle, value => _settings.AiPersonaStyle = value),
             group: SettingsGroup.Ai));
         _rows.Add(new Row(
             "app.ui.settings.row.aiPersonaRotate",

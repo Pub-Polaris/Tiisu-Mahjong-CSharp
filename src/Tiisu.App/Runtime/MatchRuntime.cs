@@ -1151,8 +1151,7 @@ public sealed class MatchRuntime
         AiAbOverride is { } ab && ab.Seat == seat ? ab : null;
 
     /// <summary>该座位是否开启自动追役（settings 全局开关，或 A/B 焦点座位单独开）。</summary>
-    private bool PursuitEnabledFor(int seat) =>
-        _settings.AiPursuitEnabled || AbOverrideFor(seat)?.PursuitEnabled == true;
+    private bool PursuitEnabledFor(int seat) => false;
 
     /// <summary>该座位生效的五项风格权重（角色化时叠加公开压力；A/B 焦点座位可单独设）。</summary>
     private AiStyle StyleFor(int seat)
@@ -1195,17 +1194,7 @@ public sealed class MatchRuntime
     }
 
     /// <summary>新决策点（弃牌/报听/副露）是否使用角色特质；未开启时保持旧 7Neuu/AiStyle 语义。</summary>
-    private AiStyle DecisionStyleFor(int seat)
-    {
-        if (AllSeatsPersonaStyle || AbOverrideFor(seat) is { UsePersonaStyle: true })
-        {
-            return PersonaStyleFor(seat);
-        }
-
-        return _settings.AiPersonaMode && _settings.AiPersonaStyle
-            ? PersonaStyleFor(seat)
-            : AiStyle.Default;
-    }
+    private AiStyle DecisionStyleFor(int seat) => AiStyle.Default;
 
     /// <summary>该座位角色；人类座位返回 Default。</summary>
     private AiPersona PersonaFor(int seat) =>

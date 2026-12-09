@@ -251,7 +251,7 @@ public sealed class AiPursuitSettingsTests
     }
 
     [Fact]
-    public void 开启追役_四家全7Neuu_整手牌能跑完并进入过追役()
+    public void 追役已从主线移除_设置开启也不进入追役()
     {
         var settings = new Settings
         {
@@ -261,18 +261,16 @@ public sealed class AiPursuitSettingsTests
         };
 
         int entries = 0;
-        int decisions = 0;
         for (uint seed = 1; seed <= 16 && entries == 0; seed++)
         {
             var runtime = PlayOneHand(settings, seed);
             Assert.All(runtime.AiLevels, level => Assert.Equal(AiLevel.Neural, level));
             Assert.Equal(0, runtime.AuditIssueCount);
             entries += runtime.AiPursuitEntries;
-            decisions += runtime.AiPursuitDecisions;
+            Assert.Equal(0, runtime.AiPursuitDecisions);
         }
 
-        Assert.True(entries > 0, $"多手牌内应至少进入一次追役（decisions={decisions}）");
-        Assert.True(decisions > 0, "进入追役后应至少有一次追役状态下的弃牌决策");
+        Assert.Equal(0, entries);
     }
 
     private static MatchRuntime PlayOneHand(Settings settings, uint seed)
