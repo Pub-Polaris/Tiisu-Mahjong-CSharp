@@ -446,40 +446,6 @@ public sealed class SettingsScreen : Screen
             },
             group: SettingsGroup.Rules));
 
-        _rows.Add(new Row(
-            "app.ui.settings.row.aiWeights",
-            WeightText,
-            () => true,
-            CycleWeights));
-        _rows.Add(new Row(
-            "app.ui.settings.row.mcts",
-            () => OnOff(_settings.AiMctsEnabled),
-            () => _settings.AiMctsEnabled,
-            _ => Toggle(() => _settings.AiMctsEnabled, value => _settings.AiMctsEnabled = value)));
-
-        _rows.Add(new Row(
-            "app.ui.settings.row.tableDifficulty",
-            TableDifficultyName,
-            () => TableDifficultyTier() >= 0,
-            _ => CycleTableDifficulty()));
-
-        // ── 7Neuu 自动追役原型（A 期）：开关 + 三预设 + 五项风格滑条 ──
-        _rows.Add(new Row(
-            "app.ui.settings.row.aiPursuit",
-            () => OnOff(_settings.AiPursuitEnabled),
-            () => _settings.AiPursuitEnabled,
-            _ => Toggle(() => _settings.AiPursuitEnabled, value => _settings.AiPursuitEnabled = value),
-            group: SettingsGroup.Ai));
-        _rows.Add(new Row(
-            "app.ui.settings.row.aiStylePreset",
-            StylePresetName,
-            () => _settings.AiStyle.MatchingPreset() >= 0,
-            CycleStylePreset,
-            group: SettingsGroup.Ai));
-        for (int field = 0; field < StyleLabelKeys.Length; field++)
-        {
-            AddStyleSlider((StyleField)field, StyleLabelKeys[field]);
-        }
 
         // 按座位锁定：-1 = 随机（∅），0..3 = 简 / 普 / 难 / 修；人类座位只标注「你」。
         for (int seat = 0; seat < 4; seat++)
