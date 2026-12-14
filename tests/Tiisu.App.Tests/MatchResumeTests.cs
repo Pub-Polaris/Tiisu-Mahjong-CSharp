@@ -53,6 +53,36 @@ public sealed class MatchResumeTests
     }
 
     [Fact]
+    public void Resume_快照恢复后结算基线使用当前点数()
+    {
+        var first = new MatchRuntime(
+            new Settings(),
+            new Mulberry32Random(31),
+            _ => { },
+            saveStore: null,
+            stats: null,
+            roundLog: null,
+            matchSeed: 31);
+        first.StartMatch(16);
+        SaveState save = first.CaptureSave(inProgress: true);
+        int[] scores = { 60000, 70000, 80000, 98000 };
+        save.Scores = scores;
+        save.Snapshot!.Scores = scores;
+
+        var second = new MatchRuntime(
+            new Settings(),
+            new Mulberry32Random(37),
+            _ => { },
+            saveStore: null,
+            stats: null,
+            roundLog: null,
+            matchSeed: 37);
+        second.Resume(save);
+
+        Assert.Equal(scores, second.ScoresAtRoundStart);
+    }
+
+    [Fact]
     public void Resume_恢复当前手牌和牌山()
     {
         var first = new MatchRuntime(

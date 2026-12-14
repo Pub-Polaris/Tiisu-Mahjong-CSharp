@@ -405,6 +405,9 @@ public sealed class MatchRuntime
     /// </summary>
     public IReadOnlyList<RoundStat> RoundStats => _roundStats;
 
+    /// <summary>本局开始时的点数基线（续局后按快照恢复，用于结算分数变化）。</summary>
+    public IReadOnlyList<int> ScoresAtRoundStart => _scoresAtRoundStart;
+
     // ── 命令入口 ─────────────────────────────────────────────────
 
     public void Execute(GameCommand command)
@@ -542,6 +545,9 @@ public sealed class MatchRuntime
                 or MatchPhase.HumanRon or MatchPhase.RoundEnded or MatchPhase.MatchOver)
         {
             _engine.RestoreSnapshot(snapshot);
+            // 快照是局中状态；用恢复时的点数作为本局结算前的基线，
+            // 否则会拿开赛初始点数去减，出现“一家和牌、家家加分”。
+            _scoresAtRoundStart = _engine.Scores.ToArray();
             _firstDeal = false;
             ResetCounters();
             _roundLog?.Clear();
@@ -3427,7 +3433,12 @@ public sealed class MatchRuntime
             Revision = ++_snapshotRevision,
         };
 
-        _saveStore?.Save(CaptureSave(!_engine.MatchOver));
+        // 未开局时引擎是空的；此时落盘会在存档 1 造出一个“空存档”。
+        if (_engine.HandNumber > 0)
+        {
+            _saveStore?.Save(CaptureSave(!_engine.MatchOver));
+        }
+
         Emit(new StateChangedEvent(_snapshot));
     }
 

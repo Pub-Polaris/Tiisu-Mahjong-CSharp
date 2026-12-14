@@ -15,9 +15,9 @@ public sealed class SaveStoreTests
         {
             using var store = new SaveStore(dir) { Enabled = true };
             store.Slot = 1;
-            store.SaveNow(new SaveState { InProgress = true, ModeTarget = 1, Version = SemanticVersion() });
+            store.SaveNow(new SaveState { InProgress = true, ModeTarget = 1, Version = SemanticVersion(), HandNumber = 1 });
             store.Slot = 2;
-            store.SaveNow(new SaveState { InProgress = true, ModeTarget = 4, Version = SemanticVersion() });
+            store.SaveNow(new SaveState { InProgress = true, ModeTarget = 4, Version = SemanticVersion(), HandNumber = 1 });
 
             store.Slot = 1;
             Assert.Equal(1, store.Load()!.ModeTarget);
@@ -38,9 +38,25 @@ public sealed class SaveStoreTests
         try
         {
             using var store = new SaveStore(dir) { Enabled = true };
-            store.SaveNow(new SaveState { InProgress = true, Version = "0.0.1" });
+            store.SaveNow(new SaveState { InProgress = true, Version = "0.0.1", HandNumber = 1 });
             Assert.Null(store.Load());
             Assert.True(store.LastVersionMismatch);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void EmptyEngineSave_IsNotTreatedAsSave()
+    {
+        string dir = TempDir();
+        try
+        {
+            using var store = new SaveStore(dir) { Enabled = true };
+            store.SaveNow(new SaveState { InProgress = true, Version = SemanticVersion(), HandNumber = 0 });
+            Assert.Null(store.Load());
         }
         finally
         {

@@ -79,8 +79,9 @@ public sealed class SaveStore : IDisposable
         try
         {
             var state = JsonSerializer.Deserialize<SaveState>(File.ReadAllText(StatePath, Encoding.UTF8), ReadOptions);
-            if (state is null)
+            if (state is null || state.HandNumber <= 0)
             {
+                // 空引擎落盘产生的假存档（handNumber=0）按无存档处理。
                 return null;
             }
 
