@@ -336,11 +336,14 @@ public static class AiPlayer
     }
 
     /// <summary>JS <c>canKakan</c>：手里有牌且已碰过同一张。</summary>
-    public static Tile? CanKakan(AiPlayerView view)
+    public static Tile? CanKakan(AiPlayerView view) => CanKakan(view.Hand, view.Melds);
+
+    /// <summary>无复制重载：直接读手牌与副露列表。</summary>
+    public static Tile? CanKakan(IReadOnlyList<Tile> hand, IReadOnlyList<Meld> melds)
     {
-        foreach (var tile in view.Hand)
+        foreach (var tile in hand)
         {
-            if (FindPonMeld(view.Melds, tile) is not null)
+            if (FindPonMeld(melds, tile) is not null)
             {
                 return tile;
             }

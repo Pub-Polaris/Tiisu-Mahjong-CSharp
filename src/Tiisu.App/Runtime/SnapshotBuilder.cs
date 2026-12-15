@@ -138,14 +138,7 @@ public static class SnapshotBuilder
                 && (!player.IsCalled || engine.CallAllowsAnkan(player, ankan, out _));
             if (!hasAnkan)
             {
-                var view = new AiPlayerView();
-                view.Hand.AddRange(player.Hand);
-                foreach (var meld in player.Melds)
-                {
-                    view.Melds.Add(meld);
-                }
-
-                hasKakan = AiPlayer.CanKakan(view) is Tile kakan
+                hasKakan = AiPlayer.CanKakan(player.Hand, player.Melds) is Tile kakan
                     && (!player.IsCalled || engine.CallAllowsKakan(player, kakan, out _));
             }
 
