@@ -30,24 +30,31 @@ public sealed record TenpaiHints(
 public sealed class TenpaiHintCache
 {
     private readonly object _gate = new();
-    private MahjongEngine? _engine;
-    private Key _key;
-    private TenpaiHints _value = TenpaiHints.Empty;
+    private readonly Entry[] _slots = new Entry[4];
+
+    private struct Entry
+    {
+        public MahjongEngine? Engine;
+        public Key Key;
+        public TenpaiHints Value;
+    }
 
     public TenpaiHints Get(MahjongEngine engine, Player player, Settings settings)
     {
         var key = Key.From(engine, player, settings);
+        int slot = player.Index is >= 0 and < 4 ? player.Index : 0;
         lock (_gate)
         {
-            if (ReferenceEquals(_engine, engine) && _key.Equals(key))
+            ref Entry entry = ref _slots[slot];
+            if (ReferenceEquals(entry.Engine, engine) && entry.Key.Equals(key))
             {
-                return _value;
+                return entry.Value;
             }
 
             var value = SnapshotBuilder.BuildTenpaiHints(engine, player);
-            _engine = engine;
-            _key = key;
-            _value = value;
+            entry.Engine = engine;
+            entry.Key = key;
+            entry.Value = value;
             return value;
         }
     }
