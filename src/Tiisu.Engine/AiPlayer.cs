@@ -258,6 +258,8 @@ public static class AiPlayer
         return false;
     }
 
+    private static readonly int[] NeighborOffsets = { -2, -1, 1, 2 };
+
     private static int NeighborCount(Tile tile, IReadOnlyList<Tile> hand)
     {
         if (tile.Suit == Suit.Honor)
@@ -266,8 +268,7 @@ public static class AiPlayer
         }
 
         int c = 0;
-        int[] offsets = { -2, -1, 1, 2 };
-        foreach (int offset in offsets)
+        foreach (int offset in NeighborOffsets)
         {
             int n = tile.Num + offset;
             if (n < 1 || n > 9)
@@ -314,22 +315,18 @@ public static class AiPlayer
     /// <summary>JS <c>canAnkan</c>：手里第一张凑满 4 张的牌（countTiles 的插入序 = 手牌顺序）。</summary>
     public static Tile? CanAnkan(IReadOnlyList<Tile> hand)
     {
-        var counts = new Dictionary<Tile, int>();
+        Span<int> counts = stackalloc int[36];
         foreach (var tile in hand)
         {
-            counts.TryGetValue(tile, out int c);
-            counts[tile] = c + 1;
+            if (tile.Index is >= 0 and < 36)
+            {
+                counts[tile.Index]++;
+            }
         }
 
-        var seen = new HashSet<Tile>();
         foreach (var tile in hand)
         {
-            if (!seen.Add(tile))
-            {
-                continue;
-            }
-
-            if (counts[tile] == 4)
+            if (tile.Index is >= 0 and < 36 && counts[tile.Index] == 4)
             {
                 return tile;
             }
@@ -341,14 +338,8 @@ public static class AiPlayer
     /// <summary>JS <c>canKakan</c>：手里有牌且已碰过同一张。</summary>
     public static Tile? CanKakan(AiPlayerView view)
     {
-        var seen = new HashSet<Tile>();
         foreach (var tile in view.Hand)
         {
-            if (!seen.Add(tile))
-            {
-                continue;
-            }
-
             if (FindPonMeld(view.Melds, tile) is not null)
             {
                 return tile;
