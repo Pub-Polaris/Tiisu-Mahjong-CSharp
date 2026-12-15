@@ -283,6 +283,9 @@ public readonly record struct TableStaticKey(
 /// <summary>牌桌渲染：按 Yoga 算出的矩形绘制。</summary>
 public sealed class TableSceneSkia : ITableScene
 {
+    private long _centerInfoRevision = -1;
+    private string _centerInfoLanguage = string.Empty;
+    private readonly string[] _centerInfoRows = new string[4];
 
     /// <summary>
     /// 观感。默认 <see cref="TableRenderStyle.Flat"/>（Light 牌身 + 真透视桌面）；
@@ -959,7 +962,7 @@ public sealed class TableSceneSkia : ITableScene
     /// 中央板上的动态信息：局数 / 余牌 / 本场·场赏 / 实时点数顺位 / 风位小方块。
     /// 底板已在静态层里画好，这里只叠文字与小方框（皮肤提供按钮区域时，风位小方块也换成皮肤九宫格）。
     /// </summary>
-    private static void DrawCenterInfo(ICanvas c, TableViewModel vm, RectF p)
+    private void DrawCenterInfo(ICanvas c, TableViewModel vm, RectF p)
     {
         TableSkin skin = SkinStore.Current;
         c.DrawText(UiText.Tr(vm.RoundLabel), new RectF(p.X, p.CenterY - 62, p.W, 34),
@@ -988,6 +991,8 @@ public sealed class TableSceneSkia : ITableScene
             rank[ordered[r]] = r + 1;
         }
 
+        bool refreshCenterText = _centerInfoRevision != vm.Revision
+            || !string.Equals(_centerInfoLanguage, L.Language, StringComparison.Ordinal);
         for (int i = 0; i < 4; i++)
         {
             var seat = Seat(vm, i);
@@ -995,12 +1000,18 @@ public sealed class TableSceneSkia : ITableScene
             float y = p.CenterY + 50f + (i / 2) * 28f;
             bool first = rank[i] == 1;
             bool human = seat.IsHuman;
-            string text = rank[i].ToString(System.Globalization.CultureInfo.InvariantCulture)
-                          + "  " + UiText.Tr(seat.Wind) + (human ? L.T("app.table.hud.you") : string.Empty) + "  " + seat.Score;
+            if (refreshCenterText)
+            {
+                _centerInfoRows[i] = rank[i].ToString(System.Globalization.CultureInfo.InvariantCulture)
+                            + "  " + UiText.Tr(seat.Wind) + (human ? L.T("app.table.hud.you") : string.Empty) + "  " + seat.Score;
+            }
+            string text = _centerInfoRows[i] ?? string.Empty;
             c.DrawText(text, new RectF(x, y, 188, 24),
                 first ? Color.Rgb(255, 226, 140) : human ? Color.Rgb(210, 236, 220) : Color.Rgb(176, 200, 188),
                 new TextStyle(14, Bold: first || human, Center: false));
         }
+        _centerInfoRevision = vm.Revision;
+        _centerInfoLanguage = L.Language;
 
 
         const float s = 38f, m = 14f;
