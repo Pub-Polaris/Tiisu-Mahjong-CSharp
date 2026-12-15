@@ -58,6 +58,10 @@ public sealed class TableLayoutSpec
     internal readonly Dictionary<(int Index, int N, int Drawn, float Fx, float Fy, float Fw, float Fh,
         float HandW, float HandH, float HandGap, float DrawnGap), RectF[]> _handRectCache = new();
 
+    internal readonly Dictionary<(int Index, int N, int Drawn, float Fx, float Fy, float Fw, float Fh,
+        float HandW, float HandH, float HandGap, float DrawnGap), long> _handRectStamps = new();
+    internal long _handRectClock;
+
     public float CenterSize = 400f;
     public float EdgePad = 24f;
     public float PlateGap = 14f;
@@ -742,6 +746,7 @@ public sealed class TableSceneSkia : ITableScene
             along, depth, l.HandGap, l.DrawnGap);
         if (l._handRectCache.TryGetValue(cacheKey, out RectF[]? cachedRects))
         {
+            l._handRectStamps[cacheKey] = ++l._handRectClock;
             return cachedRects;
         }
 
@@ -783,13 +788,16 @@ public sealed class TableSceneSkia : ITableScene
                 : new RectF(cross, a, depth, along);
         }
 
-        // 窗口尺寸变化会带来新键；封顶避免缓存无限增长（复核 P2-6）。
-        if (l._handRectCache.Count >= 128)
+        // 窗口尺寸变化会带来新键；封顶后淘汰最久未使用的键。
+        if (l._handRectCache.Count >= 128 && l._handRectStamps.Count > 0)
         {
-            l._handRectCache.Clear();
+            var oldest = l._handRectStamps.MinBy(kv => kv.Value);
+            l._handRectCache.Remove(oldest.Key);
+            l._handRectStamps.Remove(oldest.Key);
         }
 
         l._handRectCache[cacheKey] = rects;
+        l._handRectStamps[cacheKey] = ++l._handRectClock;
         return rects;
     }
 
