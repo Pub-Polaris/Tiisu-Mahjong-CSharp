@@ -2437,7 +2437,10 @@ public sealed class MatchRuntime
             }
         }
 
-        AuditRoundResult(result);
+        if (Tiisu.Core.TiisuConfig.Current.RoundAuditEnabled)
+        {
+            AuditRoundResult(result);
+        }
         _roundStats.Add(BuildRoundStat(outcome, details));
 
         _scoresBeforeWin = null;

@@ -27,6 +27,14 @@ public sealed class TiisuConfig
 
     public bool PerfEnabled { get; private set; }
 
+    /// <summary>每局结束后的自检审计；默认 Debug 开、Release 关。</summary>
+    public bool RoundAuditEnabled { get; private set; } =
+#if DEBUG
+        true;
+#else
+        false;
+#endif
+
     public string PolicyWeights { get; private set; } = string.Empty;
 
     public string DevRoot { get; private set; } = string.Empty;
@@ -90,6 +98,9 @@ public sealed class TiisuConfig
                 case "perf.enabled":
                     config.PerfEnabled = ToBool(value);
                     break;
+                case "debug.audit_round":
+                    config.RoundAuditEnabled = ToBool(value);
+                    break;
                 case "ai.policy_weights":
                     config.PolicyWeights = ToText(value);
                     break;
@@ -144,6 +155,9 @@ public sealed class TiisuConfig
 
         # 自走/回放时逐步打印（DevTools 用）
         play_trace = false
+
+        # 每局结算后的审计（默认 Debug 开、Release 关）
+        audit_round = false
 
         [perf]
         # 实际游戏性能埋点：牌桌 HUD + %TEMP%\tiisu-perf.log
