@@ -372,9 +372,10 @@ public sealed partial class MahjongEngine
     /// <summary>
     /// 错和判定 + 判罚：报听后主动宣布和牌，但该手赋 &lt; 起和线。
     /// <para>
-    /// 普通（<c>Z = 赋 × 700 ≤ 2100</c>）：违规家向其他三家各付 Z，本巡禁和。
-    /// 重罚（<c>Z &gt; 2100</c>，即赋 ≥ 4）：子家违规 → 庄家 14000、另两家各 7000；
-    /// 庄家违规 → 三家各 7000；本局 + 下局禁和。两种都解除报听、本次和牌不成立。
+    /// 普通（<c>Z = 赋 × 700</c>）：违规家向其他三家各付 Z，本巡禁和。
+    /// 重罚：除去附加役（表外）后，门槛赋仍差 3 赋以上（<c>BaseFu - fu &gt;= 3</c>）：
+    /// 子家违规 → 庄家 14000、另两家各 7000；庄家违规 → 三家各 7000；本局 + 下局禁和。
+    /// 两种都解除报听、本次和牌不成立。
     /// </para>
     /// 返回 null 表示不构成错和（未报听 / 赋已达起和线）。
     /// </summary>
@@ -392,7 +393,8 @@ public sealed partial class MahjongEngine
         }
 
         int z = fu * 700;
-        bool severe = z > 2100;
+        // fu 已是剔除可选役/表外附加役后的门槛赋；仍差 3 赋以上才构成重罚。
+        bool severe = BaseFu - fu >= 3;
         var paid = new int[PlayerCount];
 
         if (severe)
