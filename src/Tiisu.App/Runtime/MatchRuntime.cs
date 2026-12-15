@@ -1739,7 +1739,7 @@ public sealed class MatchRuntime
         string picked = reason is not null && options.Contains(reason) ? reason : options[0];
         string code = picked switch
         {
-            "九种九牌" => "nine_orphans",
+            EngineReasons.NineOrphans => "nine_orphans",
             "十三不靠" => "thirteen_unrelated",
             _ => "special",
         };
@@ -2310,7 +2310,7 @@ public sealed class MatchRuntime
             // 结算阶段发生的转账（三和子跳庄 3500）不在 pre-win 快照里，要补进明细账。
             foreach (var transfer in result.Adjustments ?? Array.Empty<Tiisu.Engine.ScoreTransfer>())
             {
-                if (transfer.Reason is "三和子跳庄")
+                if (transfer.Reason is EngineReasons.TripleChildJump)
                 {
                     expected[transfer.From] -= transfer.Amount;
                     expected[transfer.To] += transfer.Amount;

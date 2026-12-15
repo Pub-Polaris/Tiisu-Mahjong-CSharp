@@ -185,7 +185,7 @@ public sealed partial class MahjongEngine
                     _scores[DealerIndex] += 3500;
                     _scores[child.PlayerIndex] -= 3500;
                     _roundTransfers.Add(new ScoreTransfer(
-                        child.PlayerIndex, DealerIndex, 3500, "三和子跳庄"));
+                        child.PlayerIndex, DealerIndex, 3500, EngineReasons.TripleChildJump));
                 }
 
                 winners = childWinners;

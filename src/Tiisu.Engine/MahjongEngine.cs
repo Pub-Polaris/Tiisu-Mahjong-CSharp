@@ -591,7 +591,7 @@ public sealed partial class MahjongEngine
     }
 
     /// <summary>兼容旧调用名。</summary>
-    public void DeclareNineOrphans(int playerIndex) => DeclarePushFlow("九种九牌", playerIndex);
+    public void DeclareNineOrphans(int playerIndex) => DeclarePushFlow(EngineReasons.NineOrphans, playerIndex);
 
     /// <summary>
     /// 下一局调度。JS 用 <c>setTimeout</c>；引擎不引入计时器（也禁止引入），只记录意图，
@@ -949,7 +949,7 @@ public sealed partial class MahjongEngine
         var options = new List<string>();
         if (IsNineOrphans(hand))
         {
-            options.Add("九种九牌");
+            options.Add(EngineReasons.NineOrphans);
         }
 
         if (IsThirteenUnrelated(hand))
