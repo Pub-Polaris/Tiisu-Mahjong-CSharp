@@ -31,6 +31,7 @@ public sealed class TableScreen : Screen
     private readonly Action? _backToMenu;
     private readonly Action? _openSettings;
     private readonly ISoundEffects? _sound;
+    private readonly SoundCueTracker _cues = new();
     /// <summary>结算覆盖层：左侧直接画和牌者手牌，右侧只给结果；多人和牌可翻页。</summary>
     private RoundResult? _settlement;
     private bool _settlementHidden;
@@ -360,7 +361,7 @@ public sealed class TableScreen : Screen
                 Color.Rgb(255, 220, 160), new TextStyle(16, Bold: true, Center: true));
         }
 
-        PlayCues(vm);
+        _cues.Play(vm, _sound, _settlement);
         DrawHud(c, vm);
 
         if (PerfProbe.Enabled)
