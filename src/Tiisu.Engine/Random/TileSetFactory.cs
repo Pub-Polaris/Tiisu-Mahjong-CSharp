@@ -11,6 +11,9 @@ public static class TileSetFactory
 {
     public const int DeckSize = 136;
 
+    /// <summary>限定牌组：1/2/3/7/8/9 数牌 + 全部字牌，共 100 张。</summary>
+    public const int HonorLimitedDeckSize = 100;
+
     /// <summary>岭上（马）张数。</summary>
     public const int DeadWallMaCount = 4;
 
@@ -21,8 +24,16 @@ public static class TileSetFactory
     /// <c>createDeck()</c>：万/饼/索 1-9 ×4，字牌 东南西北白发中 ×4，共 136。
     /// 顺序即 JS 的 push 顺序（万 → 饼 → 索 → 字）。
     /// </summary>
-    public static List<Tile> CreateDeck()
+    public static List<Tile> CreateDeck() => CreateDeck(Ruleset.Qizi);
+
+    /// <summary>按规则集创建牌组；未知规则集按七子处理。</summary>
+    public static List<Tile> CreateDeck(Ruleset ruleset)
     {
+        if (ruleset == Ruleset.HonorLimited)
+        {
+            return CreateHonorLimitedDeck();
+        }
+
         var deck = new List<Tile>(DeckSize);
         for (int suit = 0; suit < 3; suit++)
         {
@@ -45,6 +56,37 @@ public static class TileSetFactory
 
         return deck;
     }
+
+    /// <summary>100 张限定牌组：数牌只含 1/2/3/7/8/9，字牌全含。</summary>
+    private static List<Tile> CreateHonorLimitedDeck()
+    {
+        var deck = new List<Tile>(HonorLimitedDeckSize);
+        int[] numbers = { 1, 2, 3, 7, 8, 9 };
+        for (int suit = 0; suit < 3; suit++)
+        {
+            foreach (int num in numbers)
+            {
+                for (int copy = 0; copy < 4; copy++)
+                {
+                    deck.Add(new Tile((Suit)suit, num));
+                }
+            }
+        }
+
+        for (int num = 1; num <= 7; num++)
+        {
+            for (int copy = 0; copy < 4; copy++)
+            {
+                deck.Add(new Tile(Suit.Honor, num));
+            }
+        }
+
+        return deck;
+    }
+
+    /// <summary>规则集对应的牌组张数。</summary>
+    public static int DeckSizeFor(Ruleset ruleset) =>
+        ruleset == Ruleset.HonorLimited ? HonorLimitedDeckSize : DeckSize;
 
     /// <summary><c>shuffle(arr)</c>：i 从 length−1 递减到 1，j = floor(rnd × (i+1))，交换。</summary>
     public static void Shuffle(IList<Tile> deck, IRandomSource random)
@@ -110,12 +152,13 @@ public static class TileSetFactory
     public static WallLayout Cut(IReadOnlyList<Tile> deck, int skipTiles)
     {
         ArgumentNullException.ThrowIfNull(deck);
-        if (deck.Count != DeckSize)
+        int deckSize = deck.Count;
+        if (deckSize < DeadWallMaCount + DealTileCount)
         {
-            throw new ArgumentException(L.T("engine.err.deckSize", ("expected", DeckSize), ("actual", deck.Count)), nameof(deck));
+            throw new ArgumentException(L.T("engine.err.deckSize", ("expected", DeckSize), ("actual", deckSize)), nameof(deck));
         }
 
-        int skip = Math.Clamp(skipTiles, 0, DeckSize);
+        int skip = Math.Clamp(skipTiles, 0, deckSize);
         int wangCount = Math.Max(0, skip - DeadWallMaCount);
 
         var rinshan = new List<Tile>(DeadWallMaCount);
@@ -136,13 +179,13 @@ public static class TileSetFactory
         }
 
         // drawOrder = live ++ wangDui；wall = reverse(drawOrder)，pop 即先摸活牌山。
-        var wall = new List<Tile>(DeckSize - DeadWallMaCount);
+        var wall = new List<Tile>(deckSize - DeadWallMaCount);
         for (int i = wangCount - 1; i >= 0; i--)
         {
             wall.Add(wang[i]);
         }
 
-        for (int i = DeckSize - 1; i >= skip; i--)
+        for (int i = deckSize - 1; i >= skip; i--)
         {
             wall.Add(deck[i]);
         }

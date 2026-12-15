@@ -14,10 +14,21 @@ public sealed partial class MahjongEngine
     /// </summary>
     public void DeclareWin(int winIndex, bool selfDraw, WinSettlement result, int? discarderIndex = null)
     {
+        if (Ruleset == Ruleset.HonorLimited && !selfDraw)
+        {
+            return;
+        }
+
         State = EngineState.Ended;
         GameOver = true;
         TurnIndex = winIndex;
         var winner = _players[winIndex];
+
+        if (Ruleset == Ruleset.HonorLimited)
+        {
+            DeclareHonorLimitedWin(winIndex, selfDraw, result);
+            return;
+        }
 
         // 大七星（tiisuin）：做成七种字牌七对子 → 无条件直接结束整场（不计分）
         if (result.SevenHonors)
@@ -96,6 +107,26 @@ public sealed partial class MahjongEngine
         ScheduleNextRound(2500);
     }
 
+    /// <summary>
+    /// 限定牌组模式：只允许自摸；赢家直接加 <c>总赋</c> 分，不扣其他人、不算庄家/本场/场供/赐马。
+    /// </summary>
+    private void DeclareHonorLimitedWin(int winIndex, bool selfDraw, WinSettlement result)
+    {
+        if (!selfDraw)
+        {
+            // 荣和在本模式不成立；调用方应先通过 AllowsRon 拦下。
+            return;
+        }
+
+        State = EngineState.Ended;
+        GameOver = true;
+        TurnIndex = winIndex;
+        PotPoints = 0;
+        _scores[winIndex] += result.TotalFu;
+        RevealHands = true;
+        ScheduleNextRound(2500);
+    }
+
     /// <summary>大七星（tiisuin）：立即结束整场。语料里没有，但状态影响照 JS 复刻（不含网络上报）。</summary>
     public void DeclareTiisuin(int winIndex, int? discarderIndex)
     {
@@ -114,6 +145,11 @@ public sealed partial class MahjongEngine
     /// </summary>
     public void DeclareMultiRon(IReadOnlyList<RonWinner> winners, int discarderIndex)
     {
+        if (!AllowsRon)
+        {
+            return;
+        }
+
         if (winners.Count == 0)
         {
             return;
@@ -266,6 +302,11 @@ public sealed partial class MahjongEngine
     /// </summary>
     public int CalcFinalPoints(WinSettlement result, int fu)
     {
+        if (Ruleset == Ruleset.HonorLimited)
+        {
+            return fu;
+        }
+
         var yaku = result.ActiveYaku;
 
         var fixedPoints = yaku.FirstOrDefault(y => y.FixedPoints is not null);

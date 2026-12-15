@@ -203,6 +203,11 @@ public sealed partial class WinChecker
             };
         }
 
+        if (Ruleset == Ruleset.HonorLimited)
+        {
+            return CheckHonorLimited(hand, selfDraw, hasCalled, ankanCount, minkanCount, melds, winTile, context);
+        }
+
         if (!MaxSplit)
         {
             return CheckOne(hand, selfDraw, hasCalled, ankanCount, minkanCount, melds, winTile, context);

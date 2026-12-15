@@ -177,14 +177,18 @@ public sealed class MatchRuntime
 
     /// <summary>当前生效的规则集（推倒胡是唯一非默认值）。</summary>
     private Ruleset CurrentRuleset =>
-        _settings.Ruleset == Ruleset.TuidaoHu ? Ruleset.TuidaoHu : Ruleset.Qizi;
+        _settings.Ruleset == Ruleset.TuidaoHu
+            ? Ruleset.TuidaoHu
+            : _settings.Ruleset == Ruleset.HonorLimited
+                ? Ruleset.HonorLimited
+                : Ruleset.Qizi;
 
     /// <summary>判役器唯一构造点，避免两处写法漂移（审计 P3-4）。</summary>
     private WinChecker CreateChecker() => new(SharedYaku, _settings.OptionalYaku, CurrentRuleset);
     private readonly RoundConfirmationGate _roundGate = new();
     private readonly TenpaiHintCache _tenpaiCache = new();
 
-    private MatchPhase _phase = MatchPhase.Idle;
+    private volatile MatchPhase _phase = MatchPhase.Idle;
     private long _snapshotRevision;
     private RoundOutcome? _lastOutcome;
 
@@ -2043,6 +2047,11 @@ public sealed class MatchRuntime
     /// </summary>
     internal WinResult? TryRon(int playerIndex, Tile tile)
     {
+        if (!_engine.AllowsRon)
+        {
+            return null;
+        }
+
         var player = _engine.Players[playerIndex];
         int meldTiles = 0;
         int kongs = 0;
@@ -2777,9 +2786,19 @@ public sealed class MatchRuntime
         {
             _emit(uiEvent);
         }
-        catch
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            // UI 侧异常不能拖死引擎线程。
+            // UI 侧异常不能拖死引擎线程，但必须留痕。
+            try
+            {
+                System.IO.File.AppendAllText(
+                    System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tiisu-error.log"),
+                    $"[{DateTime.Now:O}] ui-event {ex}{Environment.NewLine}");
+            }
+            catch
+            {
+                // 日志失败不影响引擎。
+            }
         }
     }
 
@@ -2841,7 +2860,7 @@ public sealed class MatchRuntime
             dealer = TileSetFactory.DetermineDealer(DiceDealer);
         }
 
-        var layout = RoundDealFactory.Cut(dealer, _random);
+        var layout = RoundDealFactory.Cut(dealer, _random, CurrentRuleset);
         DiceCut = layout.Dice;
         _engine.SetDiceInfo(DiceDealer, DiceCut, layout.SkipTiles);
         _engine.StartNewRound(layout.Deal);

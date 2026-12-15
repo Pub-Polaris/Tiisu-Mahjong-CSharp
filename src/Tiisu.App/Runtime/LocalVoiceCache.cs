@@ -29,6 +29,7 @@ internal sealed class LocalVoiceCache
     private readonly object _gate = new();
     private readonly Dictionary<string, byte[]> _cache = new(StringComparer.Ordinal);
     private bool _generationStarted;
+    private Task? _generationTask;
 
     public static string CacheDir => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -78,7 +79,30 @@ internal sealed class LocalVoiceCache
             _generationStarted = true;
         }
 
-        Task.Run(GenerateMissing);
+        _generationTask = Task.Run(GenerateMissing).ContinueWith(
+            t => LogError(t.Exception),
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted,
+            TaskScheduler.Default);
+    }
+
+    private static void LogError(Exception? ex)
+    {
+        if (ex is null)
+        {
+            return;
+        }
+
+        try
+        {
+            File.AppendAllText(
+                Path.Combine(Path.GetTempPath(), "tiisu-error.log"),
+                $"[{DateTime.Now:O}] voice-cache {ex}{Environment.NewLine}");
+        }
+        catch
+        {
+            // 日志失败不影响语音降级。
+        }
     }
 
     private void GenerateMissing()

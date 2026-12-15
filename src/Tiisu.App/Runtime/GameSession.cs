@@ -183,9 +183,24 @@ public sealed class GameSession : IDisposable
         {
             _uiContext.Post(_ => handler(uiEvent), null);
         }
-        catch (InvalidOperationException)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            // UI 线程已退出（窗口关闭中）。
+            if (ex is InvalidOperationException or ObjectDisposedException)
+            {
+                // UI 线程已退出（窗口关闭中）。
+                return;
+            }
+
+            try
+            {
+                System.IO.File.AppendAllText(
+                    System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tiisu-error.log"),
+                    $"[{DateTime.Now:O}] ui-dispatch {ex}{Environment.NewLine}");
+            }
+            catch
+            {
+                // 日志失败不影响引擎。
+            }
         }
     }
 

@@ -84,8 +84,14 @@ public sealed partial class MahjongEngine
     /// <summary>判役器（自走时 AiPlayer 需要同一实例，避免重复加载 ike.json / 役表）。</summary>
     public WinChecker Checker => _checker;
 
-    /// <summary>规则集：七子（默认）或推倒胡（1102工程：只判形态、纯胜负）。</summary>
+    /// <summary>规则集：七子（默认）、推倒胡或限定牌组测试模式。</summary>
     public Ruleset Ruleset { get; }
+
+    /// <summary>本规则集使用的牌组张数（七子 136，限定牌组 100）。</summary>
+    public int DeckSize => TileSetFactory.DeckSizeFor(Ruleset);
+
+    /// <summary>是否允许荣和。限定牌组模式只能自摸。</summary>
+    public bool AllowsRon => Ruleset != Ruleset.HonorLimited;
 
     /// <summary>
     /// 牌山（含王堆，pop 顺序）。回放模式元素为 null 占位；传入真实 <c>WallOrder</c> 的自走模式为真实牌。
@@ -315,7 +321,7 @@ public sealed partial class MahjongEngine
     {
         int skip = Math.Max(0, skipTiles);
         int wangCount = Math.Max(0, skip - DeadWallMaCount);
-        int liveCount = Math.Max(0, TotalTiles - skip);
+        int liveCount = Math.Max(0, DeckSize - skip);
 
         _rinshan.Clear();
         _wangDui.Clear();

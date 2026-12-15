@@ -316,7 +316,9 @@ public static class SelfPlayDriver
             }
 
             var ronObs = BuildObservation(engine, -1, pi, discarded);
-            var ron = AiPlayer.CheckRonDetailed(ronObs, checker);
+            var ron = engine.AllowsRon
+                ? AiPlayer.CheckRonDetailed(ronObs, checker)
+                : new List<RonCandidate>();
             if (ron.Count > 0)
             {
                 var winners = new List<RonWinner>(ron.Count);
