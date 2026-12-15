@@ -226,7 +226,7 @@ public static class ReplayDriver
     {
         int playerIndex = GetPlayerIndex(ev.Player);
         bool selfDraw = ev.SelfDraw ?? false;
-        var settlement = BuildSettlement(ev.Fu ?? 0, ev.Yaku, ev.SpecialPoints);
+        var settlement = EngineSettlement.FromReplayYaku(ev.Fu ?? 0, ev.Yaku, ev.SpecialPoints);
 
         if (!selfDraw && engine.LastDiscarded is Tile ronTile)
         {
@@ -245,7 +245,7 @@ public static class ReplayDriver
         var winners = new List<RonWinner>(recorded.Count);
         foreach (var winner in recorded)
         {
-            winners.Add(new RonWinner(winner.PlayerIndex, BuildSettlement(winner.Result)));
+            winners.Add(new RonWinner(winner.PlayerIndex, EngineSettlement.FromReplay(winner.Result)));
         }
 
         if (engine.LastDiscarded is Tile ronTile)
@@ -357,64 +357,6 @@ public static class ReplayDriver
 
         return hands;
     }
-
-    private static WinSettlement BuildSettlement(int fu, List<string>? yakuStrings, int? specialPoints)
-    {
-        var settlement = new WinSettlement { TotalFu = fu, SpecialPoints = specialPoints };
-        if (yakuStrings is null)
-        {
-            return settlement;
-        }
-
-        foreach (var entry in yakuStrings)
-        {
-            int separator = entry.LastIndexOf(':');
-            string name = separator < 0 ? entry : entry[..separator];
-            int value = 0;
-            if (separator >= 0)
-            {
-                int.TryParse(entry[(separator + 1)..], NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
-            }
-
-            EngineSettlement.AddYaku(settlement, name, value);
-        }
-
-        return settlement;
-    }
-
-    private static WinSettlement BuildSettlement(ReplayWinResult result)
-    {
-        var settlement = new WinSettlement
-        {
-            TotalFu = result.TotalFu ?? 0,
-            SpecialPoints = result.SpecialPoints,
-            SevenHonors = result.SevenHonors,
-            HandType = ParseHandKind(result.HandType),
-        };
-
-        foreach (var yaku in result.ActiveYaku)
-        {
-            EngineSettlement.AddYaku(
-                settlement,
-                yaku.Name,
-                yaku.Fu,
-                yaku.IsBonus,
-                yaku.Ma,
-                yaku.Kaishoku ?? false,
-                yaku.PointsBonus,
-                yaku.FixedPoints);
-        }
-
-        return settlement;
-    }
-
-    private static HandKind? ParseHandKind(string? handType) => handType switch
-    {
-        "standard_hand" => HandKind.StandardHand,
-        "seven_pairs" => HandKind.SevenPairs,
-        "highyaku" => HandKind.HighYaku,
-        _ => null,
-    };
 
     private static void Compare(ReplayReport report, int index, MahjongEngine engine, ReplayEvent ev)
     {

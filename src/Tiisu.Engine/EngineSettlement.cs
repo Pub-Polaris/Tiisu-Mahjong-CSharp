@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Tiisu.Core;
 
 namespace Tiisu.Engine;
@@ -43,6 +44,66 @@ public static class EngineSettlement
     /// 单条役的映射规则（自走与回放共用，避免两份口径漂移）。
     /// isMa / isBonus 传 null 时按名字推断。
     /// </summary>
+    /// <summary>回放语料里的和牌结果 → 引擎结算输入（与 Core 的 <see cref="From"/> 共用映射规则）。</summary>
+    public static WinSettlement FromReplay(Replay.ReplayWinResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        var settlement = new WinSettlement
+        {
+            TotalFu = result.TotalFu ?? 0,
+            SpecialPoints = result.SpecialPoints,
+            SevenHonors = result.SevenHonors,
+            HandType = result.HandType switch
+            {
+                "standard_hand" => Core.HandKind.StandardHand,
+                "seven_pairs" => Core.HandKind.SevenPairs,
+                "highyaku" => Core.HandKind.HighYaku,
+                _ => null,
+            },
+        };
+
+        foreach (var yaku in result.ActiveYaku)
+        {
+            AddYaku(
+                settlement,
+                yaku.Name,
+                yaku.Fu,
+                yaku.IsBonus,
+                yaku.Ma,
+                yaku.Kaishoku ?? false,
+                yaku.PointsBonus,
+                yaku.FixedPoints);
+        }
+
+        return settlement;
+    }
+
+    /// <summary>回放旧的 fu + 役名列表格式 → 引擎结算输入。</summary>
+    public static WinSettlement FromReplayYaku(int fu, List<string>? yakuStrings, int? specialPoints)
+    {
+        var settlement = new WinSettlement { TotalFu = fu, SpecialPoints = specialPoints };
+        if (yakuStrings is null)
+        {
+            return settlement;
+        }
+
+        foreach (var entry in yakuStrings)
+        {
+            int separator = entry.LastIndexOf(':');
+            string name = separator < 0 ? entry : entry[..separator];
+            int value = 0;
+            if (separator >= 0)
+            {
+                int.TryParse(entry[(separator + 1)..], NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out value);
+            }
+
+            AddYaku(settlement, name, value);
+        }
+
+        return settlement;
+    }
+
     public static void AddYaku(
         WinSettlement settlement,
         string name,
