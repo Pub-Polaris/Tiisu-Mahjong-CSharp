@@ -140,10 +140,25 @@ internal sealed class ScreenHostCore : IDisposable
         }, _settings.TableRender, _settings);
 
         _current = _menu;
+        UiText.LanguageChanged += OnLanguageChangedForScreens;
 
         _frameTimer = new System.Windows.Forms.Timer { Interval = 16 };
         _frameTimer.Tick += (_, _) => invalidate();
         _frameTimer.Start();
+    }
+
+    private void OnLanguageChangedForScreens()
+    {
+        _menu.OnLanguageChanged();
+        _settingsScreen.OnLanguageChanged();
+        _rules.OnLanguageChanged();
+        _licenses.OnLanguageChanged();
+        _tutorial.OnLanguageChanged();
+        _stats.OnLanguageChanged();
+        _achievements.OnLanguageChanged();
+        _replay.OnLanguageChanged();
+        _table.OnLanguageChanged();
+        _profilesScreen.OnLanguageChanged();
     }
 
     public void Dispose()
@@ -154,6 +169,7 @@ internal sealed class ScreenHostCore : IDisposable
         }
 
         _disposed = true;
+        UiText.LanguageChanged -= OnLanguageChangedForScreens;
         _session.UiEvent -= OnSteamSyncEvent;
         _steam.Shutdown();
         _frameTimer.Stop();
@@ -336,20 +352,6 @@ internal sealed class ScreenHostCore : IDisposable
         _uiTextScale = (float)settings.UiTextScale;
         _uiFontFamily = ResolveFontFamily(settings.UiFont);
         UiText.SetLanguage(settings.Language);
-        if (languageChanged)
-        {
-            // 语言切换必须让所有有缓存的屏幕重新取当前语言资源。
-            _menu.OnLanguageChanged();
-            _settingsScreen.OnLanguageChanged();
-            _rules.OnLanguageChanged();
-            _licenses.OnLanguageChanged();
-            _tutorial.OnLanguageChanged();
-            _stats.OnLanguageChanged();
-            _achievements.OnLanguageChanged();
-            _replay.OnLanguageChanged();
-            _table.OnLanguageChanged();
-            _profilesScreen.OnLanguageChanged();
-        }
         bool rulesetChanged = _appliedRuleset != settings.Ruleset;
         _appliedRuleset = settings.Ruleset;
         _session.Post(GameCommand.ApplySettings(settings));
