@@ -970,12 +970,21 @@ public sealed class TableSceneSkia : ITableScene
         c.DrawText(L.T("app.table.center.honbaKyotaku", ("honba", vm.Honba), ("kyotaku", vm.Kyotaku)), new RectF(p.X, p.CenterY + 20, p.W, 24),
             Color.Rgb(180, 214, 208), new TextStyle(15, Center: true));
         // 实时点数与顺位：2×2 排在中央面板下半部。
-        var ordered = Enumerable.Range(0, 4)
-            .OrderByDescending(i => Seat(vm, i).Score)
-            .ThenBy(i => i)
-            .ToArray();
-        var rank = new int[4];
-        for (int r = 0; r < ordered.Length; r++)
+        Span<int> ordered = stackalloc int[4] { 0, 1, 2, 3 };
+        for (int a = 1; a < ordered.Length; a++)
+        {
+            int key = ordered[a];
+            int b = a - 1;
+            while (b >= 0 && (Seat(vm, ordered[b]).Score < Seat(vm, key).Score
+                || (Seat(vm, ordered[b]).Score == Seat(vm, key).Score && ordered[b] > key)))
+            {
+                ordered[b + 1] = ordered[b];
+                b--;
+            }
+            ordered[b + 1] = key;
+        }
+        Span<int> rank = stackalloc int[4];
+        for (int r = 0; r < 4; r++)
         {
             rank[ordered[r]] = r + 1;
         }
@@ -996,11 +1005,10 @@ public sealed class TableSceneSkia : ITableScene
 
 
         const float s = 38f, m = 14f;
-        var winds = new[] { Seat(vm, 0).Wind, Seat(vm, 1).Wind, Seat(vm, 2).Wind, Seat(vm, 3).Wind };
-        Wind(c, skin, WindShort(winds[0]), new RectF(p.X + m, p.Bottom - m - s, s, s));
-        Wind(c, skin, WindShort(winds[1]), new RectF(p.Right - m - s, p.Bottom - m - s, s, s));
-        Wind(c, skin, WindShort(winds[2]), new RectF(p.Right - m - s, p.Y + m, s, s));
-        Wind(c, skin, WindShort(winds[3]), new RectF(p.X + m, p.Y + m, s, s));
+        Wind(c, skin, WindShort(Seat(vm, 0).Wind), new RectF(p.X + m, p.Bottom - m - s, s, s));
+        Wind(c, skin, WindShort(Seat(vm, 1).Wind), new RectF(p.Right - m - s, p.Bottom - m - s, s, s));
+        Wind(c, skin, WindShort(Seat(vm, 2).Wind), new RectF(p.Right - m - s, p.Y + m, s, s));
+        Wind(c, skin, WindShort(Seat(vm, 3).Wind), new RectF(p.X + m, p.Y + m, s, s));
     }
 
     private static string WindShort(string wind) => UiText.IsEnglish
