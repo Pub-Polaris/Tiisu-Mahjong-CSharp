@@ -37,12 +37,6 @@ public sealed class TableScreen : Screen
     private bool _settlementHidden;
 
     private int _hover = -1;
-    private int _lastHandCount = -1;
-    private int _lastDiscardTotal = -1;
-    private int _lastMeldTotal = -1;
-    private string _lastPhase = string.Empty;
-    private int _lastTenpaiCount;
-    private string _lastRoundLabel = string.Empty;
 
     /// <summary>报听待弃状态：点「报听」后，下一张手牌 = 打出并完成报听。</summary>
     private bool _callArmed;
@@ -729,90 +723,6 @@ public sealed class TableScreen : Screen
         "chi" => "chi",
         _ => "peng",
     };
-
-    /// <summary>最新一组副露 → 语音名（吃 / 碰 / 杠）。</summary>
-    private static string NewestMeldVoice(TableViewModel vm)
-    {
-        foreach (var seat in vm.Seats)
-        {
-            if (seat.Melds.Count == 0)
-            {
-                continue;
-            }
-
-            return VoiceForMeld(seat.Melds[^1].Type);
-        }
-
-        return "peng";
-    }
-
-    /// <summary>按快照差异播报音效（不做精确事件对齐，够用且不会漏）。</summary>
-    private void PlayCues(TableViewModel vm)
-    {
-        if (vm.Seats.Count == 0)
-        {
-            return;
-        }
-
-        int hand = vm.Seats[0].Hand.Count;
-        int discards = 0;
-        int melds = 0;
-        foreach (var seat in vm.Seats)
-        {
-            discards += seat.Discards.Count;
-            melds += seat.Melds.Count;
-        }
-
-        if (_lastHandCount >= 0 && hand > _lastHandCount)
-        {
-            _sound?.Play(SoundEffects.Cue.Draw);
-        }
-
-        if (_lastDiscardTotal >= 0 && discards > _lastDiscardTotal)
-        {
-            _sound?.Play(SoundEffects.Cue.Discard);
-        }
-
-        if (_lastMeldTotal >= 0 && melds > _lastMeldTotal)
-        {
-            _sound?.Play(SoundEffects.Cue.Call);
-            _sound?.PlayVoice(NewestMeldVoice(vm));
-        }
-
-        if (_lastPhase != vm.Phase && vm.Phase is "round_end" or "match_over")
-        {
-            bool won = _settlement is { Details.Count: > 0 };
-            _sound?.Play(won ? SoundEffects.Cue.Win : SoundEffects.Cue.Flow);
-            if (_settlement is { Details.Count: > 0 } settled)
-            {
-                _sound?.PlayVoice(settled.Details[0].SelfDraw ? "zimo" : "ronghe");
-            }
-            else
-            {
-                _sound?.PlayVoice("liuju");
-            }
-        }
-
-        if (_lastRoundLabel.Length > 0 && !string.Equals(_lastRoundLabel, vm.RoundLabel, StringComparison.Ordinal)
-            && vm.Phase is "human_discard" or "human_meld" or "human_ron")
-        {
-            _sound?.Play(SoundEffects.Cue.Deal);
-        }
-
-        _lastRoundLabel = vm.RoundLabel;
-
-        if (_lastTenpaiCount == 0 && vm.TenpaiTiles.Count > 0)
-        {
-            _sound?.PlayVoice("tingpai");
-        }
-
-        _lastTenpaiCount = vm.TenpaiTiles.Count;
-
-        _lastHandCount = hand;
-        _lastDiscardTotal = discards;
-        _lastMeldTotal = melds;
-        _lastPhase = vm.Phase;
-    }
 
     /// <summary>按钮点击 → 命令（与键盘快捷键同一条路径）。</summary>
     private void ActivateButton(ActionBar.Button b, TableViewModel vm)
