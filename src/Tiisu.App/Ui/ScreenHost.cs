@@ -385,6 +385,11 @@ internal sealed class ScreenHostCore : IDisposable
 
         _previous = _current;
         _current = next;
+        // 牌桌/回放保留 16ms 动画与长考刷新；其余静态屏降到 33ms 减少空转。
+        if (_frameTimer is not null)
+        {
+            _frameTimer.Interval = next is TableScreen or ReplayScreen ? 16 : 33;
+        }
         // 直接切屏：旧实现只画「旧屏 + 黑幕」，静态画面不再重绘 → 切到主菜单整屏黑。
         _transition = 1;
 
