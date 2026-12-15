@@ -286,6 +286,9 @@ public sealed class TableSceneSkia : ITableScene
     private long _centerInfoRevision = -1;
     private string _centerInfoLanguage = string.Empty;
     private readonly string[] _centerInfoRows = new string[4];
+    private string _centerInfoRound = string.Empty;
+    private string _centerInfoWall = string.Empty;
+    private string _centerInfoHonba = string.Empty;
 
     /// <summary>
     /// 观感。默认 <see cref="TableRenderStyle.Flat"/>（Light 牌身 + 真透视桌面）；
@@ -965,11 +968,19 @@ public sealed class TableSceneSkia : ITableScene
     private void DrawCenterInfo(ICanvas c, TableViewModel vm, RectF p)
     {
         TableSkin skin = SkinStore.Current;
-        c.DrawText(UiText.Tr(vm.RoundLabel), new RectF(p.X, p.CenterY - 62, p.W, 34),
+        bool refreshCenterText = _centerInfoRevision != vm.Revision
+            || !string.Equals(_centerInfoLanguage, L.Language, StringComparison.Ordinal);
+        if (refreshCenterText)
+        {
+            _centerInfoRound = UiText.Tr(vm.RoundLabel);
+            _centerInfoWall = L.T("app.table.center.wall", ("count", vm.WallCount));
+            _centerInfoHonba = L.T("app.table.center.honbaKyotaku", ("honba", vm.Honba), ("kyotaku", vm.Kyotaku));
+        }
+        c.DrawText(_centerInfoRound, new RectF(p.X, p.CenterY - 62, p.W, 34),
             Color.Rgb(140, 246, 236), new TextStyle(26, Bold: true, Center: true));
-        c.DrawText(L.T("app.table.center.wall", ("count", vm.WallCount)), new RectF(p.X, p.CenterY - 18, p.W, 30),
+        c.DrawText(_centerInfoWall, new RectF(p.X, p.CenterY - 18, p.W, 30),
             Color.Rgb(150, 236, 226), new TextStyle(21, Center: true));
-        c.DrawText(L.T("app.table.center.honbaKyotaku", ("honba", vm.Honba), ("kyotaku", vm.Kyotaku)), new RectF(p.X, p.CenterY + 20, p.W, 24),
+        c.DrawText(_centerInfoHonba, new RectF(p.X, p.CenterY + 20, p.W, 24),
             Color.Rgb(180, 214, 208), new TextStyle(15, Center: true));
         // 实时点数与顺位：2×2 排在中央面板下半部。
         Span<int> ordered = stackalloc int[4] { 0, 1, 2, 3 };
@@ -991,8 +1002,6 @@ public sealed class TableSceneSkia : ITableScene
             rank[ordered[r]] = r + 1;
         }
 
-        bool refreshCenterText = _centerInfoRevision != vm.Revision
-            || !string.Equals(_centerInfoLanguage, L.Language, StringComparison.Ordinal);
         for (int i = 0; i < 4; i++)
         {
             var seat = Seat(vm, i);
