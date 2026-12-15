@@ -587,6 +587,10 @@ public sealed partial class MahjongEngine
         State = EngineState.Ended;
         GameOver = true;
         RevealHands = true;
+        // 推牌流局（九种九牌/十三不靠）不执行荒牌罚项；必须清空上一局可能留下的罚项缓存。
+        LastFlowPenalties = Array.Empty<string>();
+        LastFlowTransfers = Array.Empty<ScoreTransfer>();
+        LastFlowPenaltyAudit = Array.Empty<string>();
         ScheduleNextRound(2000);
     }
 
