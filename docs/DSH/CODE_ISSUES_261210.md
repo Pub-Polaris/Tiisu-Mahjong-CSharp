@@ -456,5 +456,5 @@ _selfDraw = selfDraw;
 - `dotnet test Tiisu.slnx`：411 passed（Core 73 / Engine 193 / App 120 / DevTools 18 / Updater 7）
 - 构建：通过
 - PerfBench(Release) 当前快照：Shanten 0.012ms/36B；Ukeire 0.480ms/1601B；TieredAi.Decide(Hard) 2.938ms/27330B；NeuralPolicy.ScoreDiscards 0.041ms/3272B。改前基线未预先采集。
-- 尚未完成：安装包重建与 cua 点击验收、安装版哈希/进程验证。
+- 安装：`TiisuMahjong-Setup.exe` 覆盖安装成功，安装版哈希与 publish 一致，PID 20684（后已变，按运行进程为准）。`cua` 已验证主菜单、AI 信息页/返回、新游戏三存档位、存档 2 选中、继续游戏列表、存档 3 恢复牌桌、暂停菜单、主菜单确认框显示与取消。尚未验证打完一局结算、设置页语言切换、退出重开恢复。
 
