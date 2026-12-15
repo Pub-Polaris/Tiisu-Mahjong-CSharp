@@ -62,6 +62,9 @@ public sealed class TableLayoutSpec
         float HandW, float HandH, float HandGap, float DrawnGap), long> _handRectStamps = new();
     internal long _handRectClock;
 
+    internal readonly record struct MeldPlacementCacheSlot(SeatView Seat, TableSceneSkia.MeldTilePlacement[] Placements);
+    internal readonly MeldPlacementCacheSlot?[] _meldPlacements = new MeldPlacementCacheSlot?[4];
+
     public float CenterSize = 400f;
     public float EdgePad = 24f;
     public float PlateGap = 14f;
@@ -280,10 +283,6 @@ public readonly record struct TableStaticKey(
 /// <summary>牌桌渲染：按 Yoga 算出的矩形绘制。</summary>
 public sealed class TableSceneSkia : ITableScene
 {
-    // 同一快照的 SeatView 在连续帧内不会变；副露槽位缓存按座位复用。
-    private static readonly MeldPlacementCacheSlot?[] MeldPlacements = new MeldPlacementCacheSlot?[4];
-
-    private readonly record struct MeldPlacementCacheSlot(SeatView Seat, MeldTilePlacement[] Placements);
 
     /// <summary>
     /// 观感。默认 <see cref="TableRenderStyle.Flat"/>（Light 牌身 + 真透视桌面）；
@@ -827,7 +826,7 @@ public sealed class TableSceneSkia : ITableScene
     /// </summary>
     public static MeldTilePlacement[] MeldTilePlacements(TableLayoutSpec l, SeatView seat, int index)
     {
-        if (MeldPlacements[index] is { } cached && ReferenceEquals(cached.Seat, seat))
+        if (l._meldPlacements[index] is { } cached && ReferenceEquals(cached.Seat, seat))
         {
             return cached.Placements;
         }
@@ -836,7 +835,7 @@ public sealed class TableSceneSkia : ITableScene
         if (source is null || source.Count == 0)
         {
             var empty = Array.Empty<MeldTilePlacement>();
-            MeldPlacements[index] = new MeldPlacementCacheSlot(seat, empty);
+            l._meldPlacements[index] = new TableLayoutSpec.MeldPlacementCacheSlot(seat, empty);
             return empty;
         }
 
@@ -854,7 +853,7 @@ public sealed class TableSceneSkia : ITableScene
         if (usable == 0)
         {
             var empty = Array.Empty<MeldTilePlacement>();
-            MeldPlacements[index] = new MeldPlacementCacheSlot(seat, empty);
+            l._meldPlacements[index] = new TableLayoutSpec.MeldPlacementCacheSlot(seat, empty);
             return empty;
         }
 
@@ -938,7 +937,7 @@ public sealed class TableSceneSkia : ITableScene
             }
         }
 
-        MeldPlacements[index] = new MeldPlacementCacheSlot(seat, result);
+        l._meldPlacements[index] = new TableLayoutSpec.MeldPlacementCacheSlot(seat, result);
         return result;
     }
 
