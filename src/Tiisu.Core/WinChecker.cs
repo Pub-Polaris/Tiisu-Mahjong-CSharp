@@ -51,21 +51,77 @@ public sealed partial class WinChecker
     /// <summary>数据里标了 optional 的役 id（与启用开关无关）：门槛口径只认这个集合。</summary>
     private readonly HashSet<string> _optionalYakuIds = new(StringComparer.Ordinal);
 
-    // ── 判役临时状态（P2-2）────────────────────────────────────────
-    // 原来这些字段挂在实例上 + 全局锁串行。现在改为「每线程一份」：
-    // 同一 WinChecker 仍可被多线程并发调用，每个线程只碰自己的暂存区，无需锁。
-    // 语义约定：判役过程不递归调用 CheckWin；同一线程上的连续判役自然串行。
-    [ThreadStatic] private static IReadOnlyList<Tile> _concealedHand;
-    [ThreadStatic] private static IReadOnlyList<Meld> _melds;
-    [ThreadStatic] private static int _ankanCount;
-    [ThreadStatic] private static int _minkanCount;
-    [ThreadStatic] private static bool _selfDraw;
-    [ThreadStatic] private static Tile? _winTile;
-    [ThreadStatic] private static WinContext? _winCtx;
-    [ThreadStatic] private static IReadOnlyList<Group>? _forcedGroups;
+    // ── 判役输入（每次判和一份不可变 Evaluation）────────────────────
+    // 同一 WinChecker 可被多线程并发调用；每个线程只持有自己的 Evaluation 引用。
+    private sealed record Evaluation(
+        Tile? WinTile,
+        WinContext? Context,
+        IReadOnlyList<Tile> Hand,
+        int AnkanCount,
+        int MinkanCount,
+        IReadOnlyList<Meld> Melds,
+        bool SelfDraw,
+        IReadOnlyList<Group>? ForcedGroups,
+        IReadOnlyList<Group>? ConcealedGroups);
 
-    /// <summary>暗手拆出来的面子（不含副露）；暗刻判定只认这里，避免和别的面子重叠或把副露算成暗刻。</summary>
-    [ThreadStatic] private static IReadOnlyList<Group>? _concealedGroups;
+    [ThreadStatic] private static Evaluation? _evaluation;
+
+    private static Evaluation E => _evaluation ??= new Evaluation(
+        null, null, Array.Empty<Tile>(), 0, 0, Array.Empty<Meld>(), false, null, null);
+
+    private static IReadOnlyList<Tile> _concealedHand
+    {
+        get => E.Hand;
+        set => _evaluation = E with { Hand = value };
+    }
+
+    private static IReadOnlyList<Meld> _melds
+    {
+        get => E.Melds;
+        set => _evaluation = E with { Melds = value };
+    }
+
+    private static int _ankanCount
+    {
+        get => E.AnkanCount;
+        set => _evaluation = E with { AnkanCount = value };
+    }
+
+    private static int _minkanCount
+    {
+        get => E.MinkanCount;
+        set => _evaluation = E with { MinkanCount = value };
+    }
+
+    private static bool _selfDraw
+    {
+        get => E.SelfDraw;
+        set => _evaluation = E with { SelfDraw = value };
+    }
+
+    private static Tile? _winTile
+    {
+        get => E.WinTile;
+        set => _evaluation = E with { WinTile = value };
+    }
+
+    private static WinContext? _winCtx
+    {
+        get => E.Context;
+        set => _evaluation = E with { Context = value };
+    }
+
+    private static IReadOnlyList<Group>? _forcedGroups
+    {
+        get => E.ForcedGroups;
+        set => _evaluation = E with { ForcedGroups = value };
+    }
+
+    private static IReadOnlyList<Group>? _concealedGroups
+    {
+        get => E.ConcealedGroups;
+        set => _evaluation = E with { ConcealedGroups = value };
+    }
 
     /// <param name="yakuData">役种数据（通常为 <see cref="YakuData.LoadDefault"/>）。</param>
     /// <param name="optionalEnabled">
@@ -352,14 +408,9 @@ public sealed partial class WinChecker
         Tile? winTile,
         WinContext? context)
     {
-        _winTile = winTile;
-        _winCtx = context;
-        _concealedGroups = null;
-        _concealedHand = hand.ToList();
-        _ankanCount = ankanCount;
-        _minkanCount = minkanCount;
-        _melds = melds.ToList();
-        _selfDraw = selfDraw;
+        _evaluation = new Evaluation(
+            winTile, context, hand.ToList(), ankanCount, minkanCount,
+            melds.ToList(), selfDraw, E.ForcedGroups, null);
 
         var meldTiles = new List<Tile>();
         foreach (var meld in melds)
