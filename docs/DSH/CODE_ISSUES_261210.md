@@ -435,7 +435,7 @@ _selfDraw = selfDraw;
 | C-P1-1 | 待做 | 尚未缓存/裁剪报听合法弃牌 |
 | C-P1-2 | 待做 | AI 连走仍构建全量快照 |
 | C-P1-3 | 待做 | 判和仍由 AvailableActions 与 SnapshotBuilder 各算一次 |
-| C-P1-4 | 部分 | 加杠无复制重载；重复判定仍未合并 |
+| C-P1-4 | 部分 | 加杠无复制重载 `0b481f0`；重复判定仍未合并 |
 | C-P1-5 | 待做 | WinChecker 内部 List 分配未动 |
 | C-P1-6 | 部分 | 4 座位槽位 + 去锁；版本号键未做 |
 | C-P1-7 | 不改 | File.Move 是原子写关键步骤，移出锁不安全；Copy 仅一次性迁移 |
@@ -446,7 +446,7 @@ _selfDraw = selfDraw;
 | C-P2-2 | 完成 | `debug.audit_round`，Release 默认关。`9b416da` |
 | C-P2-3 | 待做 | 投影层仍做规则查询 |
 | C-P2-4 | 部分 | 两个理由常量集中；未改强类型枚举 |
-| C-P2-5 | 部分 | 补档案屏、去重复刷新；未改逐屏订阅事件 |
+| C-P2-5 | 完成 | 补档案屏、去重复刷新；改为 ScreenHost 集中订阅 UiText.LanguageChanged 并在 Dispose 退订。`a551c5f` |
 | C-P2-6 | 完成 | `SoundCueTracker` 抽取并删旧方法。`205522c`、`df18d57` |
 | C-P2-7 | 完成 | 副露槽位缓存移到 TableLayoutSpec 实例。`7a05546` |
 | C-P3-1..6 | 完成 | 异常过滤+日志、去小集合、静态偏移、去临时 Settings、座位直取、LRU、回放结算合并、快照复用。`fc75eff`、`b919108`、`c9beada`、`a2e3bd1` |
