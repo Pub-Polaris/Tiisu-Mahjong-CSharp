@@ -16,6 +16,7 @@ namespace Tiisu.App.Runtime;
 public static class SnapshotBuilder
 {
     private static readonly string[] WindNames = { "东", "南", "西", "北" };
+    private static readonly Settings DefaultSettings = new();
 
     /// <summary>暗杠在对局中翻开的牌位：第 2、4 张（0 基索引）。</summary>
     private static readonly int[] AnkanFaceUpIndices = { 1, 3 };
@@ -179,7 +180,7 @@ public static class SnapshotBuilder
             selfBanned = engine.IsWinBanned(self);
             var hints = tenpaiCache is null
                 ? BuildTenpaiHints(engine, self)
-                : tenpaiCache.Get(engine, self, settings ?? new Settings());
+                : tenpaiCache.Get(engine, self, settings ?? DefaultSettings);
             tenpai.AddRange(hints.Tiles);
             tenpaiFu.AddRange(hints.Fu);
             tenpaiSummary = hints.Summary;
@@ -211,7 +212,9 @@ public static class SnapshotBuilder
         string? diceCutText = null;
         if (engine.DiceCut is { Count: 2 } cutDice)
         {
-            string dealerWind = seats.FirstOrDefault(s => s.Index == engine.DealerIndex)?.Wind ?? "?";
+            string dealerWind = engine.DealerIndex >= 0 && engine.DealerIndex < seats.Length
+                ? seats[engine.DealerIndex].Wind
+                : "?";
             if (engine.DiceDealer is { Count: 2 } dealerDice)
             {
                 int dsum = dealerDice[0] + dealerDice[1];

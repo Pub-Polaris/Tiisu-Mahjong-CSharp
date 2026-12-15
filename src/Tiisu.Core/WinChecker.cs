@@ -1055,8 +1055,19 @@ public sealed partial class WinChecker
         {
             return Evaluate(id, hand, groups);
         }
-        catch
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
+            try
+            {
+                System.IO.File.AppendAllText(
+                    System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tiisu-error.log"),
+                    $"[{DateTime.Now:O}] yaku-eval {id} {ex}{Environment.NewLine}");
+            }
+            catch
+            {
+                // 日志失败不影响判役降级。
+            }
+
             return false;
         }
     }
