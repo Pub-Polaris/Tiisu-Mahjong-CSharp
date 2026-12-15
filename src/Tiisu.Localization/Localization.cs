@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
@@ -45,6 +46,39 @@ public static class L
         !string.IsNullOrWhiteSpace(key)
         && (Catalog(_language).ContainsKey(key) || Catalog(DefaultLanguage).ContainsKey(key));
 
+    private readonly record struct TemplatePart(string Text, string? Name);
+    private static readonly ConcurrentDictionary<string, TemplatePart[]> TemplateCache = new(StringComparer.Ordinal);
+
+    private static TemplatePart[] ParseTemplate(string value)
+    {
+        var parts = new List<TemplatePart>();
+        int cursor = 0;
+        foreach (Match m in Placeholder.Matches(value))
+        {
+            if (m.Index > cursor)
+            {
+                parts.Add(new TemplatePart(value[cursor..m.Index], null));
+            }
+
+            parts.Add(new TemplatePart(string.Empty, m.Groups[1].Value));
+            cursor = m.Index + m.Length;
+        }
+
+        if (cursor < value.Length)
+        {
+            parts.Add(new TemplatePart(value[cursor..], null));
+        }
+
+        return parts.ToArray();
+    }
+
+    private static string FormatArg(object? arg) => arg switch
+    {
+        null => string.Empty,
+        IFormattable f => f.ToString(null, CultureInfo.CurrentCulture),
+        _ => arg.ToString() ?? string.Empty,
+    };
+
     public static string T(string key)
     {
         if (string.IsNullOrWhiteSpace(key))
@@ -86,23 +120,28 @@ public static class L
             return value;
         }
 
+        var parts = TemplateCache.GetOrAdd(value, ParseTemplate);
         var map = args
             .Where(a => !string.IsNullOrWhiteSpace(a.Name))
             .ToDictionary(a => a.Name, a => a.Value, StringComparer.Ordinal);
-        return Placeholder.Replace(value, m =>
+        var builder = new StringBuilder(value.Length + 16);
+        foreach (var part in parts)
         {
-            if (!map.TryGetValue(m.Groups[1].Value, out object? arg))
+            if (part.Name is null)
             {
-                return m.Value;
+                builder.Append(part.Text);
             }
-
-            return arg switch
+            else if (map.TryGetValue(part.Name, out object? arg))
             {
-                null => string.Empty,
-                IFormattable f => f.ToString(null, CultureInfo.CurrentCulture),
-                _ => arg.ToString() ?? string.Empty,
-            };
-        });
+                builder.Append(FormatArg(arg));
+            }
+            else
+            {
+                builder.Append('{').Append(part.Name).Append('}');
+            }
+        }
+
+        return builder.ToString();
     }
 
     private static Dictionary<string, string> Catalog(string language) =>
