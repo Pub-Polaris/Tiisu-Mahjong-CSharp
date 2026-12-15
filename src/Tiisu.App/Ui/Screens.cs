@@ -139,11 +139,11 @@ public sealed class TableScreen : Screen
     {
         base.Update(dt);
 
-        if (_nextRoundRequested && _snapshot().Phase != "round_end")
+        var vm = _snapshot();
+        if (_nextRoundRequested && vm.Phase != "round_end")
         {
             _nextRoundRequested = false;
         }
-        var vm = _snapshot();
         bool human = vm.Phase is "human_discard" or "human_meld" or "human_ron";
         if (_confirmAction is not null && (!human || DateTime.UtcNow > _confirmUntil))
         {
