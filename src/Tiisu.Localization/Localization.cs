@@ -69,20 +69,13 @@ public static class L
             return value;
         }
 
-        return Placeholder.Replace(value, m =>
+        string formatted = arg.Value switch
         {
-            if (!string.Equals(m.Groups[1].Value, arg.Name, StringComparison.Ordinal))
-            {
-                return m.Value;
-            }
-
-            return arg.Value switch
-            {
-                null => string.Empty,
-                IFormattable f => f.ToString(null, CultureInfo.CurrentCulture),
-                _ => arg.Value.ToString() ?? string.Empty,
-            };
-        });
+            null => string.Empty,
+            IFormattable f => f.ToString(null, CultureInfo.CurrentCulture),
+            _ => arg.Value.ToString() ?? string.Empty,
+        };
+        return value.Replace("{" + arg.Name + "}", formatted, StringComparison.Ordinal);
     }
 
     public static string T(string key, params (string Name, object? Value)[] args)
