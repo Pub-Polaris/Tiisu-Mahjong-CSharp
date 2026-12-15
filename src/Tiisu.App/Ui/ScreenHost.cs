@@ -348,7 +348,7 @@ internal sealed class ScreenHostCore : IDisposable
             _achievements.OnLanguageChanged();
             _replay.OnLanguageChanged();
             _table.OnLanguageChanged();
-            _current?.OnLanguageChanged();
+            _profilesScreen.OnLanguageChanged();
         }
         bool rulesetChanged = _appliedRuleset != settings.Ruleset;
         _appliedRuleset = settings.Ruleset;
