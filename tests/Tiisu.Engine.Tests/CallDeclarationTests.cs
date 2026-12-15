@@ -206,16 +206,16 @@ public sealed class CallDeclarationTests
         Assert.True(engine.DeclareCall(player));
         var before = engine.Scores.ToArray();
 
-        // 赋 2 → Z = 1400（≤ 2100，普通错和）
-        var penalty = engine.ApplyCallMisfire(0, 2);
+        // 赋 5，距门槛 7 差 2 赋 → 普通错和；Z = 3500
+        var penalty = engine.ApplyCallMisfire(0, 5);
 
         Assert.NotNull(penalty);
         Assert.False(penalty!.Severe);
-        Assert.Equal(1400, penalty.Z);
-        Assert.Equal(before[0] - 4200, engine.Scores[0]);
-        Assert.Equal(before[1] + 1400, engine.Scores[1]);
-        Assert.Equal(before[2] + 1400, engine.Scores[2]);
-        Assert.Equal(before[3] + 1400, engine.Scores[3]);
+        Assert.Equal(3500, penalty.Z);
+        Assert.Equal(before[0] - 10500, engine.Scores[0]);
+        Assert.Equal(before[1] + 3500, engine.Scores[1]);
+        Assert.Equal(before[2] + 3500, engine.Scores[2]);
+        Assert.Equal(before[3] + 3500, engine.Scores[3]);
 
         // 本次和牌不成立、解除报听、本巡禁和
         Assert.False(player.IsCalled);
@@ -225,19 +225,19 @@ public sealed class CallDeclarationTests
     }
 
     [Fact]
-    public void Misfire_Minor_Boundary_Z2100_IsNotSevere()
+    public void Misfire_Minor_WhenGapBelow3_EvenAt6Fu()
     {
         var engine = NewRound(out var player);
         Assert.True(engine.DeclareCall(player));
         var before = engine.Scores.ToArray();
 
-        // 赋 3 → Z = 2100：刚好不超过 2100，仍是普通错和
-        var penalty = engine.ApplyCallMisfire(0, 3);
+        // 赋 6，距门槛 7 只差 1 赋 → 仍是普通错和；Z = 4200
+        var penalty = engine.ApplyCallMisfire(0, 6);
 
         Assert.NotNull(penalty);
         Assert.False(penalty!.Severe);
-        Assert.Equal(2100, penalty.Z);
-        Assert.Equal(before[0] - 6300, engine.Scores[0]);
+        Assert.Equal(4200, penalty.Z);
+        Assert.Equal(before[0] - 12600, engine.Scores[0]);
         Assert.False(engine.IsWinBannedNextHand(0));
     }
 
@@ -248,7 +248,7 @@ public sealed class CallDeclarationTests
         Assert.True(engine.DeclareCall(player));
         var before = engine.Scores.ToArray();
 
-        // 赋 4 → Z = 2800 > 2100 → 重罚：庄家（座位 1）14000，其余两家各 7000
+        // 赋 4，距门槛 7 差 3 赋 → 重罚：庄家（座位 1）14000，其余两家各 7000
         var penalty = engine.ApplyCallMisfire(0, 4);
 
         Assert.NotNull(penalty);
@@ -273,7 +273,7 @@ public sealed class CallDeclarationTests
         var before = engine.Scores.ToArray();
 
         // 庄家自己违规：三家各 7000（文档未给数值，取子家档的一半）
-        var penalty = engine.ApplyCallMisfire(0, 5);
+        var penalty = engine.ApplyCallMisfire(0, 4);
 
         Assert.NotNull(penalty);
         Assert.True(penalty!.Severe);
@@ -306,7 +306,7 @@ public sealed class CallDeclarationTests
     {
         var engine = NewRound(TenpaiHand, dealer: 1, out var player);
         Assert.True(engine.DeclareCall(player));
-        engine.ApplyCallMisfire(0, 6); // 重罚 → 本局 + 下局禁和
+        engine.ApplyCallMisfire(0, 4); // 重罚 → 本局 + 下局禁和
 
         Assert.True(engine.IsWinBanned(player));
         Assert.True(engine.IsWinBannedNextHand(0));

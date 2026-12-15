@@ -83,6 +83,7 @@ public static class ThreatModel
         danger += OpenMeldPressure(input);
         danger += LateGamePressure(input.WallCount);
         danger += ContextPressure(input);
+        danger += RiverPatternPressure(tile, input);
 
         return Clamp01(danger);
     }
@@ -326,6 +327,69 @@ public static class ThreatModel
         }
 
         return pressure;
+    }
+
+    /// <summary>
+    /// 对手牌河形态：连续打中张通常在做带幺/国士类窄听，连续打幺九更像断幺。
+    /// 只加很小的压力，避免一条固定模式压过现物/筋/壁。
+    /// </summary>
+    private static double RiverPatternPressure(Tile tile, ThreatInput input)
+    {
+        double pressure = 0.0;
+        for (int seat = 0; seat < input.AllDiscards.Count; seat++)
+        {
+            if (seat == input.SelfIndex)
+            {
+                continue;
+            }
+
+            var river = input.AllDiscards[seat];
+            int start = Math.Max(0, river.Count - 8);
+            int middle = 0;
+            int outside = 0;
+            int honor = 0;
+            for (int i = start; i < river.Count; i++)
+            {
+                Tile t = river[i];
+                if (t.IsHonor)
+                {
+                    honor++;
+                }
+                else if (t.Num is >= 2 and <= 8)
+                {
+                    middle++;
+                }
+                else
+                {
+                    outside++;
+                }
+            }
+
+            int total = middle + outside + honor;
+            if (total < 4)
+            {
+                continue;
+            }
+
+            if (middle >= total * 0.65 && outside + honor <= total * 0.35)
+            {
+                // 对手在清中张，幺九/字牌更可能是危险张。
+                if (tile.IsHonor || (!tile.IsHonor && tile.Num is 1 or 9))
+                {
+                    pressure += 0.08;
+                }
+            }
+            else if (outside + honor >= total * 0.65 && middle <= total * 0.35)
+            {
+                // 对手在清幺九/字牌，中张更危险。
+                if (!tile.IsHonor && tile.Num is >= 2 and <= 8)
+                {
+                    pressure += 0.08;
+                }
+            }
+        }
+
+        return Math.Min(0.16, pressure);
     }
 
     /// <summary>分数落后度 0..1（落后 20000 点视为拉满）。</summary>

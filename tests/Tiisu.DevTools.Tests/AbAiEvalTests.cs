@@ -89,7 +89,7 @@ public sealed class AbAiEvalTests
                 "--ab-ai", "--variants", "all,mcts", "--v2", v2, "--candidate", candidate,
             });
             Assert.Equal(
-                new[] { "baseline", "pursuit", "v2", "wide", "simple", "normal", "mcts" },
+                new[] { "baseline", "pursuit", "v2", "wide", "hard", "persona-hard", "persona-neural", "persona-policy", "persona-residual", "persona-table", "simple", "normal", "mcts" },
                 all.Variants);
             Assert.Equal("mcts", all.Variants[^1]);
         }

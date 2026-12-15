@@ -462,26 +462,32 @@ public sealed partial class MahjongEngine
             ApplyNoYakuTenpaiPenalty(tenpai, penaltyLog, transfers);
         }
 
-        // 连庄判定：庄家听牌 → 连庄（本场 +1）；否则过庄（本场归零）
-        if (tenpai[DealerIndex])
+        // 七日终战：本场数达到 7 的流局直接跳到 ALL LAST，不再按普通过庄/连庄继续。
+        if (Honba >= 7 && ModeTarget is 4 or 8 && !WeekEndHandled)
         {
-            Honba++;
+            string sevenLog = ApplySevenHandRule(DealerIndex, transfers);
+            if (!string.IsNullOrEmpty(sevenLog))
+            {
+                penaltyLog.Add(sevenLog);
+            }
         }
         else
         {
-            AdvanceDealer();
-        }
+            // 连庄判定：庄家听牌 → 连庄（本场 +1）；否则过庄（本场归零）
+            if (tenpai[DealerIndex])
+            {
+                Honba++;
+            }
+            else
+            {
+                AdvanceDealer();
+            }
 
-        // 听牌流局：三家听牌则本场 +1（无论庄家是否听牌；已 +1 则不重复）
-        if (tenpaiCount == 3 && Honba == 0)
-        {
-            Honba++;
-        }
-
-        string sevenLog = ApplySevenHandRule(transfers);
-        if (!string.IsNullOrEmpty(sevenLog))
-        {
-            penaltyLog.Add(sevenLog);
+            // 听牌流局：三家听牌则本场 +1（无论庄家是否听牌；已 +1 则不重复）
+            if (tenpaiCount == 3 && Honba == 0)
+            {
+                Honba++;
+            }
         }
 
         LastFlowPenalties = penaltyLog.ToArray();
@@ -667,30 +673,25 @@ public sealed partial class MahjongEngine
         return win is not null && win.ActiveYaku.Any(y => y.Fu > 0 && !y.IsBonus);
     }
 
-    /// <summary>七日终战（4.3）：半庄 / 东风场本场数为 7 流局 → 强制过庄进入 ALL LAST。</summary>
-    private string ApplySevenHandRule(List<ScoreTransfer> transfers)
+    /// <summary>七日终战（4.3）：半庄 / 东风场本场数为 7 流局 → 强制过庄并直接进入 ALL LAST。</summary>
+    private string ApplySevenHandRule(int sevenDealer, List<ScoreTransfer> transfers)
     {
-        if (WeekEndHandled)
-        {
-            return string.Empty;
-        }
-
-        if (ModeTarget is not (4 or 8))
-        {
-            return string.Empty;
-        }
-
-        if (Honba < 7)
+        if (WeekEndHandled || ModeTarget is not (4 or 8) || Honba < 7)
         {
             return string.Empty;
         }
 
         WeekEndHandled = true;
-        AdvanceDealer();
-        FinalWindIdx = RoundWindIdx;
+
+        // 直接跳到该场次的最后一局（ALL LAST）：终场风 + 第 4 个庄位。
+        RoundWindIdx = FinalWindIdx;
+        DealerIndex = PlayerCount - 1;
+        DealerCount++;
+        Honba = 0;
+        UpdateSeatWinds();
 
         int maxScore = _scores.Max();
-        if (_scores[DealerIndex] == maxScore)
+        if (maxScore > 0 && _scores[sevenDealer] == maxScore)
         {
             int lowIndex = 0;
             for (int i = 1; i < PlayerCount; i++)
@@ -702,16 +703,16 @@ public sealed partial class MahjongEngine
             }
 
             // 推倒胡：纯胜负，不结算七日终战的 2100 点。
-            if (Ruleset != Ruleset.TuidaoHu && lowIndex != DealerIndex)
+            if (Ruleset != Ruleset.TuidaoHu && lowIndex != sevenDealer)
             {
-                _scores[DealerIndex] -= 2100;
+                _scores[sevenDealer] -= 2100;
                 _scores[lowIndex] += 2100;
-                transfers.Add(new ScoreTransfer(DealerIndex, lowIndex, 2100, "七日终战"));
-                return "七日终战：庄家为 1 位 → 向最低点 " + _players[lowIndex].Name + " 付 2100（强制过庄进入 ALL LAST）";
+                transfers.Add(new ScoreTransfer(sevenDealer, lowIndex, 2100, "七日终战"));
+                return "七日终战：庄家为 1 位 → 向最低点 " + _players[lowIndex].Name + " 付 2100（直接进入 ALL LAST）";
             }
         }
 
-        return "七日终战 → 强制过庄进入 ALL LAST";
+        return "七日终战 → 直接进入 ALL LAST";
     }
 
     /// <summary>

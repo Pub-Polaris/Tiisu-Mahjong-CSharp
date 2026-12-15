@@ -48,6 +48,9 @@ internal sealed class ScreenHostCore : IDisposable
     private readonly MenuScreen _menu;
     private readonly SettingsScreen _settingsScreen;
     private readonly RulesScreen _rules;
+    private readonly AiInfoScreen _aiInfo;
+    private readonly NewGameScreen _newGame;
+    private readonly LoadGameScreen _loadGame;
     private readonly LicensesScreen _licenses;
     private readonly TutorialScreen _tutorial;
     private readonly StatsScreen _stats;
@@ -120,6 +123,7 @@ internal sealed class ScreenHostCore : IDisposable
         });
         _replay = new ReplayScreen(() => SwitchTo(_menu));
         _menu = new MenuScreen(menuLayout, OnMenuAction, HandleLink, profile.DisplayName);
+        _menu.SetResumeAvailable(_session.HasAnySave);
         _profilesScreen = new ProfileScreen(
             _profiles,
             profile.Id,
@@ -127,6 +131,42 @@ internal sealed class ScreenHostCore : IDisposable
             p => _switchProfile(p),
             name => _menu.RefreshPlayerName(name));
         _rules = new RulesScreen(() => SwitchTo(_menu));
+        _aiInfo = new AiInfoScreen(() => SwitchTo(_menu));
+        _newGame = new NewGameScreen(slot => _session.LoadSave(slot), (mode, slot) =>
+        {
+            _session.SelectSlot(slot);
+            if (_session.HasSaveAt(slot)
+                && MessageBox.Show(L.T("app.ui.newGame.overwrite"), L.T("app.ui.newGame.title"),
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                return;
+            }
+
+            _session.Post(GameCommand.StartMatch(mode));
+            SwitchTo(_table);
+        }, () => SwitchTo(_menu));
+        _loadGame = new LoadGameScreen(slot =>
+        {
+            SaveState? save = _session.LoadSave(slot);
+            if (save is null && _session.LastSaveVersionMismatch)
+            {
+                MessageBox.Show(L.T("app.ui.loadGame.versionMismatch"), L.T("app.ui.loadGame.title"),
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+
+            return save;
+        }, slot =>
+        {
+            SaveState? save = _session.LoadSave(slot);
+            if (save is null || !save.InProgress)
+            {
+                return;
+            }
+
+            _session.SelectSlot(slot);
+            SwitchTo(_table);
+            _session.Post(GameCommand.Resume(save));
+        }, () => SwitchTo(_menu));
         _settingsScreen = new SettingsScreen(_settings, OnSettingsChanged, () =>
         {
             var back = _settingsReturn ?? _menu;
@@ -231,7 +271,26 @@ internal sealed class ScreenHostCore : IDisposable
 
         switch (action)
         {
-            // 「继续上局」已整体停用：菜单没有入口，这里也不再有 resume 分支。
+            case "newgame":
+                SwitchTo(_newGame);
+                return true;
+
+            case "loadgame":
+                SwitchTo(_loadGame);
+                return true;
+
+            case "resume":
+            {
+                SaveState? save = _session.LoadSave();
+                if (save is null || !save.InProgress)
+                {
+                    return true;
+                }
+
+                SwitchTo(_table);
+                _session.Post(GameCommand.Resume(save));
+                return true;
+            }
 
             case "next":
                 SwitchTo(_table);
@@ -249,6 +308,10 @@ internal sealed class ScreenHostCore : IDisposable
 
             case "rules":
                 SwitchTo(_rules);
+                return true;
+
+            case "aiinfo":
+                SwitchTo(_aiInfo);
                 return true;
 
             case "stats":
@@ -379,6 +442,10 @@ internal sealed class ScreenHostCore : IDisposable
         else
         {
             _sound.StopBgm();
+        }
+        if (next is MenuScreen menu)
+        {
+            menu.SetResumeAvailable(_session.HasAnySave);
         }
         if (ReferenceEquals(next, _current))
         {

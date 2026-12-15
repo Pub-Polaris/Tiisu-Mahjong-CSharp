@@ -1,0 +1,57 @@
+name: 试玩反馈
+description: 3 个问题，不需要截图，2 分钟填完
+title: "[试玩] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        不需要截图，不需要长文。
+        如果只是随便玩过，也可以只填前三个问题。
+  - type: dropdown
+    id: progress
+    attributes:
+      label: 你玩到哪一步？
+      options:
+        - 没开始
+        - 第一局还没打完
+        - 完整打完一局
+        - 打过多局
+    validations:
+      required: true
+  - type: checkboxes
+    id: stuck
+    attributes:
+      label: 卡在哪？
+      description: 可多选；没卡就留空。
+      options:
+        - label: 不知道该出哪张牌
+        - label: 不懂 7 赋起和
+        - label: 吃 / 碰 / 杠
+        - label: 报听
+        - label: 和牌 / 结算
+        - label: 没卡
+  - type: dropdown
+    id: rule7
+    attributes:
+      label: 7 赋起和规则
+      options:
+        - 懂
+        - 大概懂
+        - 不懂
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: 最想改的一件事（可空）
+      placeholder: 只写一句就行，比如“第一局不知道点哪里”。
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: 版本号
+      description: 主菜单右下角，例如 8.0.0 261201-c7dc5aa；不知道可以留空。
+      placeholder: 8.0.0 261201-c7dc5aa
+    validations:
+      required: false

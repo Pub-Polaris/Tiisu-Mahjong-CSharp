@@ -47,6 +47,35 @@ public sealed class MeldTurnActionTests
         Assert.True(runtime.AvailableActions().HasFlag(HumanAction.Tsumo));
     }
 
+    [Fact]
+    public void 未报听_普通摸牌后仍可出现自摸按钮()
+    {
+        var runtime = new MatchRuntime(
+            new Settings { RecordTiles = false },
+            new Mulberry32Random(7),
+            _ => { },
+            saveStore: null,
+            stats: null,
+            roundLog: null,
+            matchSeed: 7);
+        var player = runtime.Engine.Players[runtime.HumanIndex];
+        player.Hand.Clear();
+        player.Melds.Clear();
+        player.IsCalled = false;
+        player.IsDealer = false;
+        player.SkipDraw = false;
+        player.LastDraw = Tile.Parse("z9");
+        foreach (string id in new[] { "m1", "m2", "m3", "p1", "p2", "p3", "s1", "s2", "s3", "z1", "z1", "z1", "z9", "z9" })
+        {
+            player.Hand.Add(Tile.Parse(id));
+        }
+
+        SetPhase(runtime, MatchPhase.HumanDiscard);
+        Assert.True(runtime.AvailableActions().HasFlag(HumanAction.Tsumo));
+        var tsumoCore = typeof(MatchRuntime).GetMethod("TsumoCore", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        Assert.True((bool)tsumoCore.Invoke(runtime, null)!);
+    }
+
     private static void SetPhase(MatchRuntime runtime, MatchPhase phase)
     {
         typeof(MatchRuntime)

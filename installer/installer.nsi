@@ -93,6 +93,12 @@ Section "主程序" SecMain
   ; 旧版便携目录里的卸载脚本
   Delete "$INSTDIR\uninstall.cmd"
 
+  ; 权重改为首次启动外置下载；升级时清掉旧包内置权重
+  Delete "$INSTDIR\Assets\ml\policy_weights_v4.json"
+  Delete "$INSTDIR\Assets\ml\policy_weights_v2.json"
+  Delete "$INSTDIR\Assets\ml\policy_weights.json"
+  RMDir "$INSTDIR\Assets\ml"
+
   File /r "${SRC}\*.*"
 
   ; 真正的卸载器（写进安装目录，注册表指向它）

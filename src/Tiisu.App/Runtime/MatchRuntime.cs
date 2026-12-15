@@ -137,7 +137,10 @@ public sealed class MatchRuntime
         string? PolicyWeightsPath,
         bool PursuitEnabled,
         AiStyle Style,
-        bool MctsEnabled);
+        bool MctsEnabled,
+        bool UsePersonaStyle = false,
+        string? PersonaPolicyDir = null,
+        string? PersonaResidualDir = null);
 
     private static readonly YakuData SharedYaku = YakuData.LoadDefault();
     private static readonly PointsConfig SharedPoints = PointsConfig.LoadDefault();
@@ -151,6 +154,7 @@ public sealed class MatchRuntime
     private readonly Action<UiEvent> _emit;
     private readonly SaveStore? _saveStore;
     private readonly StatsStore? _stats;
+    private bool _discardOnly;
     private readonly RoundLogWriter? _roundLog;
     private readonly List<GameEvent> _events = new();
     private readonly List<ChiOption> _pendingChiList = new();
@@ -161,6 +165,28 @@ public sealed class MatchRuntime
     /// <summary>四家 AI 档位（人类座位不参与，由 <see cref="AssignAiLineup"/> 每场重算）。</summary>
     private AiLevel[] _aiLevels = { AiLevel.Normal, AiLevel.Normal, AiLevel.Normal, AiLevel.Normal };
 
+    /// <summary>四家角色；人类座位为 Default 占位。</summary>
+    private AiPersona[] _aiPersonas = { AiPersonaCatalog.Default, AiPersonaCatalog.Default, AiPersonaCatalog.Default, AiPersonaCatalog.Default };
+
+    /// <summary>独立于 MatchSeed 的角色抽取种子；每场重抽，避免同一会话永远同三角色。</summary>
+    private uint _personaSeed;
+
+    /// <summary>角色洗牌袋；保证连续几场不会一直重复同一组角色。</summary>
+    private readonly List<AiPersona> _personaBag = new();
+    private int _personaBagGeneration;
+
+    /// <summary>角色原型本地化缓存；快照每帧读取，避免重复分配。</summary>
+    private string[] _personaArchetypes = Array.Empty<string>();
+
+    /// <summary>当前桌上压力（只由公开动作/反应驱动）。</summary>
+    private readonly TablePressure _tablePressure = new();
+
+    /// <summary>每座位最近一次公开反应时长。</summary>
+    private readonly int[] _lastReactionMs = new int[MahjongEngine.PlayerCount];
+
+    /// <summary>人类回合开始时间戳；用于把人类思考速度也变成公开节奏。</summary>
+    private long _humanTurnStartedAt;
+
     /// <summary>AI 节奏等待用；玩家命令入队时 Set，让等待提前结束（审计 P3-12）。</summary>
     private readonly ManualResetEventSlim _stepSignal = new(false);
 
@@ -170,6 +196,15 @@ public sealed class MatchRuntime
     private readonly int[] _aiCallDeclarationsBySeat = new int[MahjongEngine.PlayerCount];
     private int _aiCallDeclarations;
 
+    /// <summary>7Neuu 自动追役原型：每座位一个判定器（新一手 <see cref="AiPursuit.Reset"/>）。</summary>
+    private readonly AiPursuit[] _aiPursuit =
+    {
+        new(), new(), new(), new(),
+    };
+
+    /// <summary>追役状态下做出的弃牌决策数（本场累计，供 A/B 指标）。</summary>
+    private int _aiPursuitDecisions;
+
     private MahjongEngine _engine;
     private WinChecker _checker;
     private int _modeTarget = 1;
@@ -177,18 +212,14 @@ public sealed class MatchRuntime
 
     /// <summary>当前生效的规则集（推倒胡是唯一非默认值）。</summary>
     private Ruleset CurrentRuleset =>
-        _settings.Ruleset == Ruleset.TuidaoHu
-            ? Ruleset.TuidaoHu
-            : _settings.Ruleset == Ruleset.HonorLimited
-                ? Ruleset.HonorLimited
-                : Ruleset.Qizi;
+        _settings.Ruleset == Ruleset.TuidaoHu ? Ruleset.TuidaoHu : Ruleset.Qizi;
 
     /// <summary>判役器唯一构造点，避免两处写法漂移（审计 P3-4）。</summary>
     private WinChecker CreateChecker() => new(SharedYaku, _settings.OptionalYaku, CurrentRuleset);
     private readonly RoundConfirmationGate _roundGate = new();
     private readonly TenpaiHintCache _tenpaiCache = new();
 
-    private volatile MatchPhase _phase = MatchPhase.Idle;
+    private MatchPhase _phase = MatchPhase.Idle;
     private long _snapshotRevision;
     private RoundOutcome? _lastOutcome;
 
@@ -232,7 +263,9 @@ public sealed class MatchRuntime
         uint? matchSeed = null)
     {
         _settings = (settings ?? new Settings()).Clone();
+        RotatePersonaPerMatch = _settings.AiPersonaRotate;
         _random = random ?? new SharedRandomSource();
+        _discardOnly = !NeuralPolicyAi.HasUsableWeights();
         _emit = emit ?? (_ => { });
         _saveStore = saveStore;
         _stats = stats;
@@ -240,6 +273,7 @@ public sealed class MatchRuntime
 
         // 本场种子：显式给了就用；否则从注入的随机源抽一次（同 seed 的 random 仍可复现）。
         MatchSeed = matchSeed ?? (uint)(_random.NextDouble() * uint.MaxValue);
+        _personaSeed = MatchSeed ^ 0x9E3779B9u;
 
         if (_roundLog is not null)
         {
@@ -255,7 +289,9 @@ public sealed class MatchRuntime
         _engine.Players[0].IsDealer = true;
         _engine.UpdateSeatWinds();
         _scoresAtRoundStart = _engine.Scores.ToArray();
-        _snapshot = SnapshotBuilder.Build(_engine, PhaseWire, HumanAction.None, null, null, _settings, AiLevelWires());
+        _snapshot = SnapshotBuilder.Build(_engine, PhaseWire, HumanAction.None, null, null, _settings,
+            AiLevelWires(), reactionMs: _lastReactionMs, pressures: _tablePressure.Values,
+            archetypes: PersonaArchetypes());
     }
 
     private string _session;
@@ -263,6 +299,9 @@ public sealed class MatchRuntime
     // ── 对外只读状态 ─────────────────────────────────────────────
 
     public MahjongEngine Engine => _engine;
+
+    /// <summary>无 7Neuu 权重时对局不计分、AI 只弃牌。</summary>
+    public bool IsCounted => !_discardOnly;
 
     public MatchPhase Phase => _phase;
 
@@ -336,25 +375,38 @@ public sealed class MatchRuntime
     /// </summary>
     public AiSeatAbOverride? AiAbOverride { get; set; }
 
+    /// <summary>A/B 诊断：四家都应用角色特质（生产默认仍由 AiPersonaStyle 控制）。</summary>
+    public bool AllSeatsPersonaStyle { get; set; }
+
+    /// <summary>每场重抽角色；A/B 关闭以保持组间可复现。</summary>
+    public bool RotatePersonaPerMatch { get; set; } = true;
+
     /// <summary>A/B 统计：神经座实际决策次数 / 与 TieredAi 不同的次数。</summary>
     public int NeuralDecisions { get; private set; }
 
     public int NeuralDifferent { get; private set; }
 
-    /// <summary>追役已从主线移除；保留只读指标以兼容旧 A/B 报告。</summary>
-    public int AiPursuitEntries => 0;
+    /// <summary>7Neuu 自动追役原型：本场累计进入追役次数（四家合计）。</summary>
+    public int AiPursuitEntries => _aiPursuit.Sum(tracker => tracker.Entries);
 
-    /// <summary>追役已从主线移除。</summary>
-    public int AiPursuitExits => 0;
+    /// <summary>7Neuu 自动追役原型：本场累计退出追役次数（四家合计）。</summary>
+    public int AiPursuitExits => _aiPursuit.Sum(tracker => tracker.Exits);
 
-    /// <summary>追役已从主线移除。</summary>
-    public int AiPursuitDecisions => 0;
+    /// <summary>7Neuu 自动追役原型：追役状态下的弃牌决策次数（本场累计）。</summary>
+    public int AiPursuitDecisions => _aiPursuitDecisions;
+
+    /// <summary>四家当前追役状态快照（未开启 / 未追役时全为 <see cref="PursuitState.Inactive"/>）。</summary>
+    public IReadOnlyList<PursuitState> AiPursuitStates =>
+        _aiPursuit.Select(tracker => tracker.Current).ToArray();
 
     /// <summary>
     /// 本场每局统计（按局顺序；每局结束追加一条，开新场 / 重置时清空）。
     /// 供 A/B 评测读取和牌巡目 / 副露率 / 役种覆盖等指标，不改变 UI 事件。
     /// </summary>
     public IReadOnlyList<RoundStat> RoundStats => _roundStats;
+
+    /// <summary>本局开始时的点数基线（续局后按快照恢复，用于结算分数变化）。</summary>
+    public IReadOnlyList<int> ScoresAtRoundStart => _scoresAtRoundStart;
 
     // ── 命令入口 ─────────────────────────────────────────────────
 
@@ -444,8 +496,11 @@ public sealed class MatchRuntime
     }
 
     /// <summary><c>startMode(target)</c>：setMode → handNumber++ → startNewRound。</summary>
+    private void RefreshModelState() => _discardOnly = !NeuralPolicyAi.HasUsableWeights();
+
     public void StartMatch(int mode)
     {
+        RefreshModelState();
         _modeTarget = Math.Max(1, mode);
         _engine.SetMode(_modeTarget);
         _firstDeal = true;
@@ -453,10 +508,16 @@ public sealed class MatchRuntime
         _roundLog?.Clear();
         _message = null;
         _engine.HandNumber++;
+        if (RotatePersonaPerMatch)
+        {
+            _personaSeed = (uint)(_random.NextDouble() * uint.MaxValue);
+        }
+
         ApplySeatModes();
         AssignAiLineup();
         StartNewRoundInternal();
         RunLoop();
+        _saveStore?.SaveNow(CaptureSave(inProgress: true));
     }
 
     /// <summary>人类座位开关（smoke 的 <c>--smoke-ai-call</c> 需要四家全 AI）。</summary>
@@ -468,6 +529,7 @@ public sealed class MatchRuntime
     /// <summary>会话恢复：应用存档头 → handNumber++ → 开新局（与 Web 侧 <c>maybeResume</c> 同序）。</summary>
     public void Resume(SaveState? save)
     {
+        RefreshModelState();
         if (save is null || !save.InProgress)
         {
             Notify(L.T("app.runtime.msg.noSave"), false);
@@ -476,6 +538,42 @@ public sealed class MatchRuntime
 
         _modeTarget = Math.Max(1, save.ModeTarget);
         _engine.SetMode(_modeTarget);
+
+        if (save.Snapshot is { } snapshot
+            && Enum.TryParse(save.Phase, out MatchPhase savedPhase)
+            && savedPhase is MatchPhase.Idle or MatchPhase.HumanDiscard or MatchPhase.HumanMeld
+                or MatchPhase.HumanRon or MatchPhase.RoundEnded or MatchPhase.MatchOver)
+        {
+            _engine.RestoreSnapshot(snapshot);
+            // 快照是局中状态；用恢复时的点数作为本局结算前的基线，
+            // 否则会拿开赛初始点数去减，出现“一家和牌、家家加分”。
+            _scoresAtRoundStart = _engine.Scores.ToArray();
+            _firstDeal = false;
+            ResetCounters();
+            _roundLog?.Clear();
+            _phase = savedPhase;
+            _message = L.T("app.runtime.msg.resumed", ("label", _engine.RoundLabel()));
+            if (savedPhase == MatchPhase.HumanDiscard)
+            {
+                BeginHumanTurn();
+                EmitState();
+                return;
+            }
+
+            if (savedPhase is MatchPhase.HumanMeld or MatchPhase.HumanRon
+                && TryRestorePendingWindow(savedPhase))
+            {
+                return;
+            }
+
+            EmitState();
+            if (savedPhase is MatchPhase.Idle)
+            {
+                RunLoop();
+            }
+
+            return;
+        }
 
         // 强类型恢复，不再反射写引擎私有字段（复核 P3-13）。
         _engine.RestoreProgress(
@@ -506,6 +604,57 @@ public sealed class MatchRuntime
         StartNewRoundInternal();
         Emit(new MessageEvent(L.T("app.runtime.msg.resumed", ("label", _engine.RoundLabel())), false));
         RunLoop();    }
+
+    /// <summary>恢复存档时重建人类副露/荣和窗口；失败返回 false。</summary>
+    private bool TryRestorePendingWindow(MatchPhase phase)
+    {
+        int human = HumanIndex;
+        if (human < 0 || _engine.RoundDiscards.Count == 0)
+        {
+            return false;
+        }
+
+        RoundDiscard last = _engine.RoundDiscards[^1];
+        if (phase == MatchPhase.HumanMeld)
+        {
+            var observation = SelfPlayDriver.BuildObservation(_engine, -1, last.PlayerIndex, last.Tile);
+            var options = AiPlayer.GetMeldOptions(observation);
+            bool canKan = options.Kan.Contains(human);
+            bool canPon = options.Pon.Contains(human);
+            bool canChi = options.Chi == human;
+            if (!canKan && !canPon && !canChi)
+            {
+                return false;
+            }
+
+            _pendingChiList.Clear();
+            if (canChi)
+            {
+                _pendingChiList.AddRange(AiPlayer.ChiOptions(_engine.Players[human].Hand, last.Tile));
+            }
+
+            _pendingMeld = new PendingMeld(last.Tile, last.PlayerIndex);
+            _phase = MatchPhase.HumanMeld;
+            _message = L.T("app.runtime.msg.meldChance", ("tile", Display(last.Tile)));
+            BeginHumanTurn();
+            EmitState();
+            return true;
+        }
+
+        WinResult? result = TryRon(human, last.Tile);
+        if (result is null)
+        {
+            return false;
+        }
+
+        _pendingRon = new PendingRon(last.Tile, result, last.PlayerIndex);
+        _phase = MatchPhase.HumanRon;
+        _message = L.T("app.runtime.msg.ronChance",
+            ("tile", Display(last.Tile)), ("fu", result.TotalFu ?? 0));
+        BeginHumanTurn();
+        EmitState();
+        return true;
+    }
 
     /// <summary>完整重置（回到未开局）。</summary>
     public void ResetAll()
@@ -541,6 +690,7 @@ public sealed class MatchRuntime
         }
 
         _settings.CopyFrom(settings);
+        RotatePersonaPerMatch = _settings.AiPersonaRotate;
         if (_roundLog is not null)
         {
             _roundLog.Enabled = _settings.RecordTiles;
@@ -614,6 +764,7 @@ public sealed class MatchRuntime
     {
         Session = _session,
         SavedAt = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
+        Version = BuildInfo.Version.Split(' ')[0],
         PlayerUUID = string.Empty,
         ModeTarget = _modeTarget,
         HandsPlayed = _engine.HandsPlayed,
@@ -628,6 +779,8 @@ public sealed class MatchRuntime
         CallWinBanned = _engine.CallWinBanned.ToArray(),
         CallWinBannedNextHand = _engine.CallWinBannedNextHand.ToArray(),
         PotPoints = _engine.PotPoints,
+        Snapshot = _engine.CaptureSnapshot(),
+        Phase = _phase.ToString(),
     };
 
     // ── 主循环 ───────────────────────────────────────────────────
@@ -657,6 +810,7 @@ public sealed class MatchRuntime
             if (_pendingRon is not null)
             {
                 _phase = MatchPhase.HumanRon;
+                BeginHumanTurn();
                 if (AutoPilot)
                 {
                     AutoPilotStep();
@@ -670,6 +824,7 @@ public sealed class MatchRuntime
             if (_pendingMeld is not null)
             {
                 _phase = MatchPhase.HumanMeld;
+                BeginHumanTurn();
                 if (AutoPilot)
                 {
                     AutoPilotStep();
@@ -691,6 +846,8 @@ public sealed class MatchRuntime
                 }
 
                 _phase = MatchPhase.HumanDiscard;
+                BeginHumanTurn();
+                SetHumanWinHint(player);
                 if (AutoPilot)
                 {
                     AutoPilotStep();
@@ -701,16 +858,43 @@ public sealed class MatchRuntime
                 return;
             }
 
-            using (PerfProbe.Measure("ai.turn"))
+        using (PerfProbe.Measure("ai.turn"))
+        {
+            int actingSeat = _engine.TurnIndex;
+            int shantenBefore = actingSeat is >= 0 and < 4
+                ? Shanten.Calculate(_engine.Players[actingSeat].Hand, _engine.Players[actingSeat].Melds).Shanten
+                : 9;
+            AiTurn();
+            if (actingSeat is >= 0 and < 4)
             {
-                AiTurn();
+                AiPersona persona = PersonaFor(actingSeat);
+                int reactionMs = AiPacing.ComputeReactionMs(
+                    persona,
+                    _tablePressure[actingSeat],
+                    _engine.Wall.Count,
+                    shantenBefore,
+                    MatchSeed,
+                    actingSeat,
+                    _engine.HandNumber,
+                    _settings.AiReactionScale);
+                _lastReactionMs[actingSeat] = reactionMs;
+                _tablePressure.ObserveReaction(actingSeat, reactionMs, persona.Attack);
+                _tablePressure.Decay(actingSeat);
+                if (_settings.AiPersonaMode)
+                {
+                    RecordEvent(GameEventTypes.Reaction, actingSeat, null,
+                        "thinkMs=" + reactionMs.ToString(CultureInfo.InvariantCulture)
+                        + ";pace=" + AiPacing.Band(reactionMs));
+                }
             }
-            if (AiStepDelayMilliseconds > 0 && _phase == MatchPhase.Idle && !_engine.GameOver)
-            {
-                // 可被玩家命令提前唤醒，Sleep 不再无条件堵住命令队列（审计 P3-12）。
-                _stepSignal.Wait(AiStepDelayMilliseconds);
-                _stepSignal.Reset();
-            }
+        }
+        if (AiStepDelayMilliseconds > 0 && _phase == MatchPhase.Idle && !_engine.GameOver)
+        {
+            // 反应时长只作为公开节奏/压力信号，不再拉长实际等待。
+            int waitMs = AiStepDelayMilliseconds;
+            _stepSignal.Wait(waitMs);
+            _stepSignal.Reset();
+        }
         }
     }
 
@@ -781,6 +965,26 @@ public sealed class MatchRuntime
             player.FirstTurn = false;
         }
 
+        if (_discardOnly)
+        {
+            // 无权重模式：不副露、不报听、不和牌，只按手牌末张弃牌。
+            int index = player.Hand.Count - 1;
+            var autoDiscard = index >= 0 ? _engine.Discard(player, player.Hand[index]) : null;
+            if (autoDiscard is null)
+            {
+                _lastOutcome = MakeOutcome("flow", Array.Empty<int>(), "exhaustive");
+                _engine.Flow();
+                return;
+            }
+
+            _phase = MatchPhase.Idle;
+            RecordEvent(GameEventTypes.Discard, pi, autoDiscard.Value, null);
+            RecordStep(pi, "discard", autoDiscard.Value);
+            EmitState();
+            AfterDiscard(autoDiscard.Value, pi);
+            return;
+        }
+
         var observation = SelfPlayDriver.BuildObservation(_engine, pi);
         bool canSelfDraw = player.LastDraw is not null || isDealerFirst;
         var tsumo = AiPlayer.CheckTsumo(observation, _checker);
@@ -829,6 +1033,7 @@ public sealed class MatchRuntime
         int discardIndex = aiDecision.Index;
 
         bool declareCall = false;
+        bool couldDeclare = !player.IsCalled && _engine.CanDeclareCall(player);
         if (player.IsCalled)
         {
             // 报听后锁手：只能打「听牌张集合不变」的牌；优先按 AI 原选择，不行就摸切。
@@ -836,8 +1041,9 @@ public sealed class MatchRuntime
         }
         else
         {
-            var call = AiCallPolicy.Evaluate(ctx, _aiLevels[pi], AiTuning.Default, PreferenceOrder(aiDecision));
-            if (call.Declare && call.DiscardIndex >= 0)
+            var call = AiCallPolicy.Evaluate(ctx, _aiLevels[pi], AiTuning.Default,
+                PreferenceOrder(aiDecision), DecisionStyleFor(pi));
+            if (call.Declare && call.DiscardIndex >= 0 && PursuitAllowsCall(pi))
             {
                 discardIndex = call.DiscardIndex;
                 declareCall = true;
@@ -868,7 +1074,13 @@ public sealed class MatchRuntime
             RecordCall(pi, "discard");
             _aiCallDeclarations++;
             _aiCallDeclarationsBySeat[pi]++;
+            RecordAiReaction(pi, "call");
+            _tablePressure.ObserveCall(pi);
             _message = WaitText(player);
+        }
+        else if (couldDeclare)
+        {
+            RecordEvent(GameEventTypes.Pass, pi, null, "call");
         }
 
         EmitState();
@@ -937,25 +1149,181 @@ public sealed class MatchRuntime
             humans[i] = _engine.Players[i].IsHuman;
         }
 
-        var lineup = AiLineup.FromWeights(_settings.AiWeights, MatchSeed, _settings.AiSeatLocks, humans);
+        int aiSeatCount = 4 - humans.Count(x => x);
+        var lineup = AiLineup.FromWeights(
+            _settings.AiWeights,
+            _personaSeed,
+            _settings.AiSeatLocks,
+            humans,
+            DrawPersonaRoster(Math.Max(1, aiSeatCount)));
         _aiLevels = lineup.Levels.ToArray();
+        _aiPersonas = lineup.Personas.ToArray();
+        var manualIds = new HashSet<string>(StringComparer.Ordinal);
+        for (int seat = 0; seat < 4; seat++)
+        {
+            string requested = _settings.AiSeatPersonas is { Length: > 0 } ids && seat < ids.Length
+                ? ids[seat]
+                : string.Empty;
+            if (!humans[seat] && !string.IsNullOrWhiteSpace(requested))
+            {
+                manualIds.Add(AiPersonaCatalog.Get(requested).Id);
+            }
+        }
+
+        var usedPersonaIds = new HashSet<string>(StringComparer.Ordinal);
+        for (int seat = 0; seat < 4; seat++)
+        {
+            if (humans[seat])
+            {
+                continue;
+            }
+
+            string overrideId = _settings.AiSeatPersonas is { Length: > 0 } ids2 && seat < ids2.Length
+                ? ids2[seat]
+                : string.Empty;
+            if (!string.IsNullOrWhiteSpace(overrideId))
+            {
+                _aiPersonas[seat] = AiPersonaCatalog.Get(overrideId);
+            }
+            else if (manualIds.Contains(_aiPersonas[seat].Id))
+            {
+                // 自动分配不能抢占别家的手动指定角色。
+                AiPersona replacement = AiPersonaCatalog.All.FirstOrDefault(p =>
+                    !manualIds.Contains(p.Id) && !usedPersonaIds.Contains(p.Id)) ?? AiPersonaCatalog.Default;
+                _aiPersonas[seat] = replacement;
+            }
+
+            if (!usedPersonaIds.Add(_aiPersonas[seat].Id))
+            {
+                AiPersona replacement = AiPersonaCatalog.All
+                    .FirstOrDefault(p => !usedPersonaIds.Contains(p.Id)) ?? AiPersonaCatalog.Default;
+                _aiPersonas[seat] = replacement;
+                usedPersonaIds.Add(replacement.Id);
+            }
+        }
+
+        for (int seat = 0; seat < 4; seat++)
+        {
+            if (!humans[seat] && _settings.AiPersonaMode)
+            {
+                _engine.Players[seat].Name = L.T(_aiPersonas[seat].NameKey);
+            }
+        }
 
         // A/B 评测：只覆盖焦点座位的档位（其余三家保持 settings 里锁定的 7Neuu / v4）。
         if (AiAbOverride is { } ab && ab.Seat is >= 0 and <= 3)
         {
             _aiLevels[ab.Seat] = ab.Level;
         }
+
+        _personaArchetypes = _settings.AiPersonaMode
+            ? _aiPersonas.Select(persona => L.T(persona.ArchetypeKey)).ToArray()
+            : Array.Empty<string>();
+    }
+
+    /// <summary>每场角色：固定模式按 seed 直接抽；轮换模式用洗牌袋，避免连续重复。</summary>
+    private IReadOnlyList<AiPersona> DrawPersonaRoster(int count)
+    {
+        if (!RotatePersonaPerMatch)
+        {
+            return AiPersonaCatalog.Pick(_personaSeed, count);
+        }
+
+        while (_personaBag.Count < count)
+        {
+            uint seed = _personaSeed ^ (uint)(_personaBagGeneration++ * 0x9E3779B9u);
+            _personaBag.AddRange(AiPersonaCatalog.Pick(seed, AiPersonaCatalog.All.Count));
+        }
+
+        var picked = _personaBag.Take(count).ToArray();
+        _personaBag.RemoveRange(0, count);
+        return picked;
     }
 
     /// <summary>该座位的 A/B 焦点覆盖；不是焦点座位返回 null。</summary>
     private AiSeatAbOverride? AbOverrideFor(int seat) =>
         AiAbOverride is { } ab && ab.Seat == seat ? ab : null;
 
-    /// <summary>该座位生效的五项风格权重（A/B 焦点座位可单独设）。</summary>
-    private AiStyle StyleFor(int seat) => AbOverrideFor(seat)?.Style ?? _settings.AiStyle;
+    /// <summary>该座位是否开启自动追役（settings 全局开关，或 A/B 焦点座位单独开）。</summary>
+    private bool PursuitEnabledFor(int seat) => false;
+
+    /// <summary>该座位生效的五项风格权重（角色化时叠加公开压力；A/B 焦点座位可单独设）。</summary>
+    private AiStyle StyleFor(int seat)
+    {
+        AiSeatAbOverride? ab = AbOverrideFor(seat);
+        if (ab is { UsePersonaStyle: true })
+        {
+            return PersonaStyleFor(seat);
+        }
+
+        if (AllSeatsPersonaStyle)
+        {
+            return PersonaStyleFor(seat);
+        }
+
+        if (ab?.Style is { } abStyle)
+        {
+            return abStyle;
+        }
+
+        if (!_settings.AiPersonaMode || !_settings.AiPersonaStyle)
+        {
+            return _settings.AiStyle;
+        }
+
+        return PersonaStyleFor(seat);
+    }
+
+    private AiStyle PersonaStyleFor(int seat)
+    {
+        AiPersona persona = PersonaFor(seat);
+        double pressure = _tablePressure[seat];
+        double attack = persona.Attack + pressure * persona.PressureGain * 0.25;
+        double defense = persona.Defense + pressure * persona.PressureGain * 0.25;
+        return (persona.ToStyle() with
+        {
+            Attack = attack,
+            Defense = defense,
+        }).Clamped();
+    }
+
+    /// <summary>新决策点（弃牌/报听/副露）是否使用角色特质；未开启时保持旧 7Neuu/AiStyle 语义。</summary>
+    private AiStyle DecisionStyleFor(int seat) => AiStyle.Default;
+
+    /// <summary>该座位角色；人类座位返回 Default。</summary>
+    private AiPersona PersonaFor(int seat) =>
+        seat is >= 0 and < 4 ? _aiPersonas[seat] : AiPersonaCatalog.Default;
 
     /// <summary>该座位策略网权重路径（null = 生产默认 v4）；A/B 焦点座位可指向 v2。</summary>
-    private string? PolicyWeightsFor(int seat) => AbOverrideFor(seat)?.PolicyWeightsPath;
+    private string? PolicyWeightsFor(int seat)
+    {
+        AiSeatAbOverride? ab = AbOverrideFor(seat);
+        if (!string.IsNullOrWhiteSpace(ab?.PersonaPolicyDir))
+        {
+            string path = Path.Combine(ab.PersonaPolicyDir!, "persona_policy_" + PersonaFor(seat).Id + ".json");
+            if (File.Exists(path))
+            {
+                return path;
+            }
+        }
+
+        return ab?.PolicyWeightsPath;
+    }
+
+    private string? PersonaResidualPathFor(int seat)
+    {
+        AiSeatAbOverride? ab = AbOverrideFor(seat);
+        if (!string.IsNullOrWhiteSpace(ab?.PersonaResidualDir))
+        {
+            string path = Path.Combine(ab.PersonaResidualDir!, "persona_residual_" + PersonaFor(seat).Id + ".json");
+            if (File.Exists(path))
+            {
+                return path;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>走新 AI（<see cref="TieredAi"/>）做一次弃牌决策，并累计耗时 / 次数。</summary>
     private AiDecision DecideAiDiscard(Player player, AiDecisionContext ctx)
@@ -979,10 +1347,28 @@ public sealed class MatchRuntime
 
             if (NeuralSeats.Contains(seatIndex) || _aiLevels[player.Index] == AiLevel.Neural)
             {
-                // A/B 焦点座位可用单独的权重路径（v2），其余座位仍走默认 v4。
+                // 7Neuu 自动追役原型：只有该座位档位是 Neural 且开启追役时才跑判定；
+                // A/B 焦点座位可用单独的权重路径（v2）与风格，其余座位仍走默认 v4。
                 int decisiveSeat = player.Index;
                 string? weightsPath = PolicyWeightsFor(decisiveSeat);
-                int idx = NeuralPolicyAi.ChooseDiscard(ctx, weightsPath);
+                AiStyle style = StyleFor(decisiveSeat);
+                AiStyle decisionStyle = DecisionStyleFor(decisiveSeat);
+                PursuitState pursuit = PursuitState.Inactive;
+                if (PursuitEnabledFor(decisiveSeat) && _aiLevels[decisiveSeat] == AiLevel.Neural)
+                {
+                    pursuit = _aiPursuit[decisiveSeat].Observe(ctx, style);
+                    if (pursuit.Active)
+                    {
+                        _aiPursuitDecisions++;
+                    }
+                }
+
+                int idx = pursuit.Active
+                    ? NeuralPolicyAi.ChooseDiscard(ctx, style, pursuit, _random, weightsPath)
+                        : PersonaResidualPathFor(decisiveSeat) is { } residualPath
+                            ? PersonaResidualAi.ChooseDiscard(ctx, residualPath, weightsPath)
+                            : NeuralPolicyAi.ChooseDiscard(
+                                ctx, decisionStyle, weightsPath, adaptiveDefense: true);
                 if (idx >= 0)
                 {
                     var fallback = TieredAi.Decide(ctx, _aiLevels[player.Index], _random);
@@ -1005,6 +1391,36 @@ public sealed class MatchRuntime
             _aiDecisionTotalMilliseconds +=
                 (Stopwatch.GetTimestamp() - started) * 1000.0 / Stopwatch.Frequency;
         }
+    }
+
+    /// <summary>
+    /// 追役原型：该座位此刻是否允许报听。未开启 / 非 7Neuu / 不在追役状态时恒为 true
+    /// （= 旧行为）；门清目标接近成型才允许锁手报听。
+    /// </summary>
+    private bool PursuitAllowsCall(int seat)
+    {
+        if (!PursuitEnabledFor(seat) || _aiLevels[seat] != AiLevel.Neural)
+        {
+            return true;
+        }
+
+        var state = _aiPursuit[seat].Current;
+        return !state.Active || AiPursuit.AllowsCall(state, StyleFor(seat));
+    }
+
+    /// <summary>
+    /// 追役原型：该座位此刻是否允许这副露。字一色永远允许（唯一例外）；
+    /// 门清目标一律拒绝；混一色 / 清一色按副露 / 追役权重折算，目标花色以外的副露拒绝。
+    /// </summary>
+    private bool PursuitAllowsMeld(int seat, IReadOnlyList<Tile>? meldTiles)
+    {
+        if (!PursuitEnabledFor(seat) || _aiLevels[seat] != AiLevel.Neural)
+        {
+            return true;
+        }
+
+        var state = _aiPursuit[seat].Current;
+        return !state.Active || AiPursuit.AllowsMeld(state, StyleFor(seat), meldTiles);
     }
 
     /// <summary>一副露涉及的牌（吃取三张组合，碰 / 杠按三张同牌近似）。</summary>
@@ -1055,6 +1471,7 @@ public sealed class MatchRuntime
             MctsEnabled = _settings.AiMctsEnabled
                 || AbOverrideFor(player.Index)?.MctsEnabled == true,
             FirstTurn = player.FirstTurn,
+            Style = DecisionStyleFor(player.Index),
             Checker = _checker,
         };
     }
@@ -1062,6 +1479,9 @@ public sealed class MatchRuntime
     /// <summary>快照调试字段用的档位名（与枚举同名，ASCII）。</summary>
     private IReadOnlyList<string> AiLevelWires() =>
         _aiLevels.Select(level => level.ToString()).ToArray();
+
+    /// <summary>快照展示用角色原型（本地化，已在分配角色时缓存）。</summary>
+    private IReadOnlyList<string> PersonaArchetypes() => _personaArchetypes;
 
     /// <summary>出牌后的反应链：特殊流局 → 人类荣和 → 他家荣和 → 杠/碰/吃（<c>afterDiscard</c>）。</summary>
     private void AfterDiscard(Tile discarded, int discPlayer)
@@ -1081,6 +1501,7 @@ public sealed class MatchRuntime
                 _pendingRon = new PendingRon(discarded, result, discPlayer);
                 _pendingChiList.Clear();
                 _phase = MatchPhase.HumanRon;
+                BeginHumanTurn();
                 _message = L.T("app.runtime.msg.ronChance", ("tile", Display(discarded)), ("fu", result.TotalFu ?? 0));
                 return;
             }
@@ -1092,6 +1513,7 @@ public sealed class MatchRuntime
                 _pendingRon = new PendingRon(discarded, null, discPlayer, misfireFu);
                 _pendingChiList.Clear();
                 _phase = MatchPhase.HumanRon;
+                BeginHumanTurn();
                 _message = L.T("app.runtime.msg.misfireRisk", ("fu", misfireFu), ("base", _engine.BaseFu));
                 return;
             }
@@ -1127,27 +1549,124 @@ public sealed class MatchRuntime
 
                 _pendingMeld = new PendingMeld(discarded, discPlayer);
                 _phase = MatchPhase.HumanMeld;
+                BeginHumanTurn();
                 _message = L.T("app.runtime.msg.meldChance", ("tile", Display(discarded)));
                 return;
             }
         }
 
+        if (_discardOnly)
+        {
+            NextTurnInternal();
+            return;
+        }
+
         var meldObservation = SelfPlayDriver.BuildObservation(_engine, -1, discPlayer, discarded);
-        var decision = AiPlayer.DecideMeld(meldObservation, _random.NextDouble());
+        var meldOptions = AiPlayer.GetMeldOptions(meldObservation);
+        var decision = AiPlayer.DecideMeld(meldObservation, _random.NextDouble(), MeldStyleFor);
         if (!decision.Applied)
         {
+            RecordMeldPasses(meldOptions, discPlayer, -1);
             NextTurnInternal();
             return;
         }
 
         // 报听后禁吃碰（含明杠）：AI 决策层直接避开，不依赖规则层抛异常。
-        if (_engine.Players[decision.Target].IsCalled)
+        // 追役原型：7Neuu 在追役状态（门清目标 / 高追役权重）下同样拒绝副露。
+        if (_engine.Players[decision.Target].IsCalled
+            || !PersonaAllowsMeld(decision.Target, decision)
+            || !PursuitAllowsMeld(decision.Target, MeldTiles(decision, discarded))
+            || MeldWorsensHand(decision.Target, decision, discarded))
         {
+            RecordMeldPasses(meldOptions, discPlayer, -1);
             NextTurnInternal();
             return;
         }
 
+        RecordMeldPasses(meldOptions, discPlayer, decision.Target);
+        RecordAiReaction(decision.Target, "meld");
         ApplyMeldCore(decision.Target, decision.Type, discarded, discPlayer, decision.ChiTrio);
+    }
+
+    /// <summary>角色副露倾向的极端值裁决；中性/普通角色不改变既有决策。</summary>
+    private AiStyle MeldStyleFor(int seat) => DecisionStyleFor(seat);
+
+    /// <summary>只拦“越碰越慢”的副露；不改变正常同向听 / 加速碰。</summary>
+    private bool MeldWorsensHand(int seat, AiMeldDecision decision, Tile discarded)
+    {
+        var player = _engine.Players[seat];
+        int before = Shanten.Calculate(player.Hand, player.Melds).Shanten;
+        var hand = new List<Tile>(player.Hand);
+        if (decision.Type is MeldType.Chi && decision.ChiTrio is { Count: > 0 } trio)
+        {
+            bool skippedDiscard = false;
+            foreach (Tile tile in trio)
+            {
+                if (!skippedDiscard && tile == discarded)
+                {
+                    skippedDiscard = true;
+                    continue;
+                }
+
+                hand.Remove(tile);
+            }
+        }
+        else
+        {
+            int remove = decision.Type is MeldType.Minkan ? 3 : 2;
+            for (int i = 0; i < remove; i++)
+            {
+                hand.Remove(discarded);
+            }
+        }
+
+        var melds = new List<EngineMeld>(player.Melds)
+        {
+            new(decision.Type, decision.Type is MeldType.Minkan
+                ? new[] { discarded, discarded, discarded, discarded }
+                : MeldTiles(decision, discarded)),
+        };
+        return Shanten.Calculate(hand, melds).Shanten > before;
+    }
+
+    private bool PersonaAllowsMeld(int seat, AiMeldDecision decision)
+    {
+        if (!_settings.AiPersonaMode || (!_settings.AiPersonaStyle && !AllSeatsPersonaStyle) || !decision.Applied)
+        {
+            return true;
+        }
+
+        if (decision.Type is MeldType.Minkan or MeldType.Ankan or MeldType.Kakan)
+        {
+            return true;
+        }
+
+        double meld = PersonaFor(seat).Meld;
+        if (meld >= 1.55)
+        {
+            return true;
+        }
+
+        return meld > 0.55;
+    }
+
+    /// <summary>AI 有副露窗口但没动：写入公开 pass 事件（人类窗口由 UI 的过按钮记录）。</summary>
+    private void RecordMeldPasses(AiMeldOptions options, int discPlayer, int chosenSeat)
+    {
+        int human = HumanIndex;
+        for (int seat = 0; seat < MahjongEngine.PlayerCount; seat++)
+        {
+            if (seat == discPlayer || seat == chosenSeat || seat == human)
+            {
+                continue;
+            }
+
+            bool can = options.Kan.Contains(seat) || options.Pon.Contains(seat) || options.Chi == seat;
+            if (can)
+            {
+                RecordEvent(GameEventTypes.Pass, seat, null, "meld");
+            }
+        }
     }
 
     private void NextTurnInternal()
@@ -1161,6 +1680,60 @@ public sealed class MatchRuntime
 
     // ── 人类操作（core：只做动作；public：动作 + 续跑）──────────
 
+    private void BeginHumanTurn()
+    {
+        _humanTurnStartedAt = Stopwatch.GetTimestamp();
+    }
+
+    /// <summary>AI 的副露/荣和/报听反应也进入公开节奏；不改变决策。</summary>
+    private void RecordAiReaction(int seat, string detail)
+    {
+        if (!_settings.AiPersonaMode || seat is < 0 or > 3)
+        {
+            return;
+        }
+
+        AiPersona persona = PersonaFor(seat);
+        int shanten = Shanten.Calculate(_engine.Players[seat].Hand, _engine.Players[seat].Melds).Shanten;
+        int ms = AiPacing.ComputeReactionMs(
+            persona,
+            _tablePressure[seat],
+            _engine.Wall.Count,
+            shanten,
+            MatchSeed,
+            seat,
+            _engine.HandNumber,
+            _settings.AiReactionScale);
+        _lastReactionMs[seat] = ms;
+        _tablePressure.ObserveReaction(seat, ms, persona.Attack);
+        RecordEvent(GameEventTypes.Reaction, seat, null,
+            "thinkMs=" + ms.ToString(CultureInfo.InvariantCulture)
+            + ";pace=" + AiPacing.Band(ms)
+            + ";detail=" + detail);
+    }
+
+    /// <summary>人类思考速度也成为公开节奏：记录 reaction、更新压力、清空计时起点。</summary>
+    private void RecordHumanReaction()
+    {
+        int human = HumanIndex;
+        if (human < 0 || _humanTurnStartedAt == 0)
+        {
+            return;
+        }
+
+        double elapsed = (Stopwatch.GetTimestamp() - _humanTurnStartedAt) * 1000.0 / Stopwatch.Frequency;
+        _humanTurnStartedAt = 0;
+        int ms = Math.Clamp((int)Math.Round(elapsed), AiPacing.MinReactionMs, AiPacing.MaxReactionMs);
+        _lastReactionMs[human] = ms;
+        _tablePressure.ObserveReaction(human, ms, 1.0);
+        if (_settings.AiPersonaMode)
+        {
+            RecordEvent(GameEventTypes.Reaction, human, null,
+                "thinkMs=" + ms.ToString(CultureInfo.InvariantCulture)
+                + ";pace=" + AiPacing.Band(ms));
+        }
+    }
+
     public void HumanDiscard(int index)
     {
         if (!RequireHumanDiscard())
@@ -1170,6 +1743,7 @@ public sealed class MatchRuntime
 
         if (DiscardCore(index))
         {
+            RecordHumanReaction();
             RunLoop();
         }
     }
@@ -1182,7 +1756,11 @@ public sealed class MatchRuntime
             return;
         }
 
-        MeldCore(type, chiOption);
+        if (MeldCore(type, chiOption))
+        {
+            RecordHumanReaction();
+        }
+
         RunLoop();
     }
 
@@ -1200,7 +1778,11 @@ public sealed class MatchRuntime
             return;
         }
 
-        KanSelfCore(type);
+        if (KanSelfCore(type))
+        {
+            RecordHumanReaction();
+        }
+
         RunLoop();
     }
 
@@ -1219,7 +1801,11 @@ public sealed class MatchRuntime
             return;
         }
 
-        TsumoCore();
+        if (TsumoCore())
+        {
+            RecordHumanReaction();
+        }
+
         RunLoop();
     }
 
@@ -1231,7 +1817,11 @@ public sealed class MatchRuntime
             return;
         }
 
-        RonCore();
+        if (RonCore())
+        {
+            RecordHumanReaction();
+        }
+
         RunLoop();
     }
 
@@ -1334,6 +1924,7 @@ public sealed class MatchRuntime
 
     public void Pass()
     {
+        RecordHumanReaction();
         switch (_phase)
         {
             case MatchPhase.HumanRon:
@@ -1445,6 +2036,7 @@ public sealed class MatchRuntime
                 }
 
                 _phase = MatchPhase.HumanDiscard;
+                BeginHumanTurn();
                 EmitState();
                 return true;
             }
@@ -1632,6 +2224,11 @@ public sealed class MatchRuntime
         }
 
         int human = HumanIndex;
+        if (human >= 0)
+        {
+            RecordEvent(GameEventTypes.Pass, human, null, "ron");
+        }
+
         _pendingRon = null;
         _phase = MatchPhase.Idle;
         _message = null;
@@ -1659,9 +2256,14 @@ public sealed class MatchRuntime
         _pendingChiList.Clear();
         _phase = MatchPhase.Idle;
         _message = null;
+        int human = HumanIndex;
+        if (human >= 0)
+        {
+            RecordEvent(GameEventTypes.Pass, human, null, "meld");
+        }
 
         var observation = SelfPlayDriver.BuildObservation(_engine, -1, pending.Discarder, pending.Tile);
-        var decision = AiPlayer.DecideMeld(observation, _random.NextDouble());
+        var decision = AiPlayer.DecideMeld(observation, _random.NextDouble(), MeldStyleFor);
         if (!decision.Applied)
         {
             NextTurnInternal();
@@ -1669,7 +2271,11 @@ public sealed class MatchRuntime
         }
 
         // 报听后禁吃碰（含明杠）：AI 决策层直接避开。
-        if (_engine.Players[decision.Target].IsCalled)
+        // 追役原型：7Neuu 追役状态下的副露约束与 CheckMelds 同口径。
+        if (_engine.Players[decision.Target].IsCalled
+            || !PersonaAllowsMeld(decision.Target, decision)
+            || !PursuitAllowsMeld(decision.Target, MeldTiles(decision, pending.Tile))
+            || MeldWorsensHand(decision.Target, decision, pending.Tile))
         {
             NextTurnInternal();
             return true;
@@ -1739,7 +2345,7 @@ public sealed class MatchRuntime
         string picked = reason is not null && options.Contains(reason) ? reason : options[0];
         string code = picked switch
         {
-            EngineReasons.NineOrphans => "nine_orphans",
+            "九种九牌" => "nine_orphans",
             "十三不靠" => "thirteen_unrelated",
             _ => "special",
         };
@@ -2004,6 +2610,11 @@ public sealed class MatchRuntime
         }
 
         _phase = player.IsHuman ? MatchPhase.HumanDiscard : MatchPhase.Idle;
+        if (player.IsHuman)
+        {
+            BeginHumanTurn();
+        }
+
         EmitState();
     }
 
@@ -2047,11 +2658,6 @@ public sealed class MatchRuntime
     /// </summary>
     internal WinResult? TryRon(int playerIndex, Tile tile)
     {
-        if (!_engine.AllowsRon)
-        {
-            return null;
-        }
-
         var player = _engine.Players[playerIndex];
         int meldTiles = 0;
         int kongs = 0;
@@ -2176,6 +2782,11 @@ public sealed class MatchRuntime
 
     private List<RonCandidate> CheckRonForAi(Tile discarded, int discPlayer)
     {
+        if (_discardOnly)
+        {
+            return new List<RonCandidate>();
+        }
+
         var observation = SelfPlayDriver.BuildObservation(_engine, -1, discPlayer, discarded);
         var candidates = AiPlayer.CheckRonDetailed(observation, _checker);
         if (candidates.Count == 0)
@@ -2191,6 +2802,11 @@ public sealed class MatchRuntime
             {
                 allowed.Add(candidate);
             }
+        }
+
+        foreach (var candidate in allowed)
+        {
+            RecordAiReaction(candidate.PlayerIndex, "ron");
         }
 
         return allowed;
@@ -2310,7 +2926,7 @@ public sealed class MatchRuntime
             // 结算阶段发生的转账（三和子跳庄 3500）不在 pre-win 快照里，要补进明细账。
             foreach (var transfer in result.Adjustments ?? Array.Empty<Tiisu.Engine.ScoreTransfer>())
             {
-                if (transfer.Reason is EngineReasons.TripleChildJump)
+                if (transfer.Reason is "三和子跳庄")
                 {
                     expected[transfer.From] -= transfer.Amount;
                     expected[transfer.To] += transfer.Amount;
@@ -2437,14 +3053,14 @@ public sealed class MatchRuntime
             }
         }
 
-        if (Tiisu.Core.TiisuConfig.Current.RoundAuditEnabled)
-        {
-            AuditRoundResult(result);
-        }
+        AuditRoundResult(result);
         _roundStats.Add(BuildRoundStat(outcome, details));
 
         _scoresBeforeWin = null;
-        _stats?.RecordRound(result, names);
+        if (!_discardOnly)
+        {
+            _stats?.RecordRound(result, names);
+        }
         RecordEvent(
             GameEventTypes.RoundEnd,
             -1,
@@ -2544,6 +3160,7 @@ public sealed class MatchRuntime
             if (won)
             {
                 RecordEvent(GameEventTypes.Win, pi, null, kind);
+                _tablePressure.ObserveWin(pi);
             }
 
             string step = kind == "tiisuin"
@@ -2570,7 +3187,10 @@ public sealed class MatchRuntime
         }
 
         _matchStatsRecorded = true;
-        _stats?.RecordMatchEnd(_engine.Scores, _engine.Players.Select(p => p.Name).ToArray());
+        if (!_discardOnly)
+        {
+            _stats?.RecordMatchEnd(_engine.Scores, _engine.Players.Select(p => p.Name).ToArray());
+        }
     }
 
     // ── 快照 / 动作 / 事件 ───────────────────────────────────────
@@ -2600,6 +3220,37 @@ public sealed class MatchRuntime
         var player = _engine.Players[human];
         return player.LastDraw is not null
             || (player.IsDealer && player.Hand.Count == 14 && !player.SkipDraw);
+    }
+
+    /// <summary>人类摸到和牌形但没有按钮时，给出无役/赋数/禁和提示，避免误以为按钮坏了。</summary>
+    private void SetHumanWinHint(Player player)
+    {
+        if (_message is not null || !CanSelfDrawAtStartOfTurn(player.Index)
+            || player.TotalTiles() != 14 + player.KongCount())
+        {
+            return;
+        }
+
+        var observation = SelfPlayDriver.BuildObservation(_engine, player.Index);
+        WinResult result = AiPlayer.CheckTsumo(observation, _checker);
+        if (result.Success)
+        {
+            if (_engine.IsWinBanned(player))
+            {
+                _message = L.T("app.runtime.msg.winBanned");
+            }
+
+            return;
+        }
+
+        if (result.Reason == "no_yaku")
+        {
+            _message = result.ActiveYaku.Count == 0
+                ? L.T("app.runtime.msg.winNoYaku")
+                : L.T("app.runtime.msg.winBelowFu",
+                    ("fu", result.ThresholdFu),
+                    ("base", _engine.BaseFu));
+        }
     }
 
     public HumanAction AvailableActions()
@@ -2774,12 +3425,20 @@ public sealed class MatchRuntime
             _message,
             _settings,
             AiLevelWires(),
-            _tenpaiCache) with
+            _tenpaiCache,
+            _lastReactionMs,
+            _tablePressure.Values,
+            PersonaArchetypes()) with
         {
             Revision = ++_snapshotRevision,
         };
 
-        _saveStore?.Save(CaptureSave(!_engine.MatchOver));
+        // 未开局时引擎是空的；此时落盘会在存档 1 造出一个“空存档”。
+        if (_engine.HandNumber > 0)
+        {
+            _saveStore?.Save(CaptureSave(!_engine.MatchOver));
+        }
+
         Emit(new StateChangedEvent(_snapshot));
     }
 
@@ -2789,19 +3448,9 @@ public sealed class MatchRuntime
         {
             _emit(uiEvent);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch
         {
-            // UI 侧异常不能拖死引擎线程，但必须留痕。
-            try
-            {
-                System.IO.File.AppendAllText(
-                    System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tiisu-error.log"),
-                    $"[{DateTime.Now:O}] ui-event {ex}{Environment.NewLine}");
-            }
-            catch
-            {
-                // 日志失败不影响引擎。
-            }
+            // UI 侧异常不能拖死引擎线程。
         }
     }
 
@@ -2855,6 +3504,17 @@ public sealed class MatchRuntime
         _message = null;
         _roundLog?.Clear();
 
+        // 压力/公开反应是“这一手”的状态，不跨局累积。
+        _tablePressure.Reset();
+        Array.Clear(_lastReactionMs);
+        _humanTurnStartedAt = 0;
+
+        // 新的一手：追役目标不跨手携带（累计指标保留到整场结束）。
+        foreach (var pursuit in _aiPursuit)
+        {
+            pursuit.Reset();
+        }
+
         int dealer = _engine.DealerIndex;
         if (_firstDeal)
         {
@@ -2863,7 +3523,7 @@ public sealed class MatchRuntime
             dealer = TileSetFactory.DetermineDealer(DiceDealer);
         }
 
-        var layout = RoundDealFactory.Cut(dealer, _random, CurrentRuleset);
+        var layout = RoundDealFactory.Cut(dealer, _random);
         DiceCut = layout.Dice;
         _engine.SetDiceInfo(DiceDealer, DiceCut, layout.SkipTiles);
         _engine.StartNewRound(layout.Deal);
@@ -2893,6 +3553,12 @@ public sealed class MatchRuntime
         _roundStats.Clear();
         Array.Clear(_aiCallDeclarationsBySeat);
         _aiCallDeclarations = 0;
+        _aiPursuitDecisions = 0;
+        foreach (var pursuit in _aiPursuit)
+        {
+            pursuit.Reset();
+            pursuit.ResetStatistics();
+        }
     }
 
     private void ApplyOptionalYaku()

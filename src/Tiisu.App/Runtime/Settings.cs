@@ -106,6 +106,26 @@ public sealed class Settings
     [JsonPropertyName("aiStyle")]
     public Tiisu.Engine.Ai.AiStyle AiStyle { get; set; } = new();
 
+    /// <summary>角色化 AI 开关；关闭时回退旧的全局 AiStyle。</summary>
+    [JsonPropertyName("aiPersonaMode")]
+    public bool AiPersonaMode { get; set; } = true;
+
+    /// <summary>角色特质是否影响决策；默认关闭以保持纯 7Neuu 强度。名字/节奏/压力不受此开关影响。</summary>
+    [JsonPropertyName("aiPersonaStyle")]
+    public bool AiPersonaStyle { get; set; }
+
+    /// <summary>每场重抽角色；关闭后同一会话固定角色阵容。</summary>
+    [JsonPropertyName("aiPersonaRotate")]
+    public bool AiPersonaRotate { get; set; } = true;
+
+    /// <summary>按座位的角色 id；空字符串 = 按 MatchSeed 自动分配。</summary>
+    [JsonPropertyName("aiSeatPersonas")]
+    public string[] AiSeatPersonas { get; set; } = { "", "", "", "" };
+
+    /// <summary>反应速度整体倍率（1.0 = 角色默认，0.5 = 更快）。</summary>
+    [JsonPropertyName("aiReactionScale")]
+    public double AiReactionScale { get; set; } = 1.0;
+
     /// <summary>
     /// 牌桌观感：Mixed（默认，方案 C）/ Flat / Light25D / Medium25D。只影响绘制，不改布局与命中测试。
     /// 旧 settings.json 没有这个键、或新装第一次写盘，都落到 Mixed；
@@ -137,6 +157,10 @@ public sealed class Settings
             loaded.AiWeights = NormalizeWeights(loaded.AiWeights);
             loaded.AiSeatLocks = NormalizeLocks(loaded.AiSeatLocks);
             loaded.AiStyle = (loaded.AiStyle ?? Tiisu.Engine.Ai.AiStyle.Default).Clamped();
+            loaded.AiSeatPersonas = NormalizePersonas(loaded.AiSeatPersonas);
+            loaded.AiReactionScale = double.IsFinite(loaded.AiReactionScale)
+                ? Math.Clamp(loaded.AiReactionScale, 0.4, 2.0)
+                : 1.0;
             loaded.UiTextScale = Math.Clamp(loaded.UiTextScale, 1.0, 1.3);
             loaded.UiFont = NormalizeUiFont(loaded.UiFont);
             loaded.Language = Tiisu.App.Ui.UiText.Normalize(loaded.Language);
@@ -201,6 +225,13 @@ public sealed class Settings
         AiMctsEnabled = other.AiMctsEnabled;
         AiPursuitEnabled = other.AiPursuitEnabled;
         AiStyle = (other.AiStyle ?? Tiisu.Engine.Ai.AiStyle.Default).Clamped();
+        AiPersonaMode = other.AiPersonaMode;
+        AiPersonaStyle = other.AiPersonaStyle;
+        AiPersonaRotate = other.AiPersonaRotate;
+        AiSeatPersonas = NormalizePersonas(other.AiSeatPersonas);
+        AiReactionScale = double.IsFinite(other.AiReactionScale)
+            ? Math.Clamp(other.AiReactionScale, 0.4, 2.0)
+            : 1.0;
         TableRender = other.TableRender;
     }
 
@@ -214,6 +245,23 @@ public sealed class Settings
     /// <summary>旧 settings.json 缺字段 / 字段非法时回退默认权重（30/45/20/5）。</summary>
     private static string NormalizeUiFont(string? font) =>
         string.Equals(font, "lxgw", StringComparison.OrdinalIgnoreCase) ? "lxgw" : "wenyuan";
+
+    private static string[] NormalizePersonas(string[]? ids)
+    {
+        var copy = new[] { "", "", "", "" };
+        if (ids is null)
+        {
+            return copy;
+        }
+
+        for (int i = 0; i < 4 && i < ids.Length; i++)
+        {
+            string id = ids[i]?.Trim() ?? string.Empty;
+            copy[i] = id.Length == 0 ? string.Empty : Tiisu.Engine.Ai.AiPersonaCatalog.Get(id).Id;
+        }
+
+        return copy;
+    }
 
     private static int[] NormalizeWeights(int[]? weights)
     {

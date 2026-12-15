@@ -24,6 +24,8 @@ public sealed class GameSession : IDisposable
     private readonly Thread _worker;
     private readonly SynchronizationContext? _uiContext;
     private readonly MatchRuntime _runtime;
+    private readonly SaveStore? _saveStore;
+    private readonly string _directory;
 
     private TableViewModel _latest;
     private string? _lastError;
@@ -48,19 +50,22 @@ public sealed class GameSession : IDisposable
         _uiContext = uiContext ?? SynchronizationContext.Current;
 
         string directory = dataDirectory ?? AppData.Current;
+        _directory = directory;
 
-        // 「存档 / 恢复上局」已整体停用：不建 SaveStore，state.json 不读也不写。
-        // 统计与牌谱日志不受影响。
+        // 「存档 / 恢复上局」已恢复：有磁盘 store 时启用。
         StatsStore? stats = null;
         RoundLogWriter? log = null;
+        SaveStore? save = null;
         if (useStores)
         {
             stats = new StatsStore(directory);
             log = new RoundLogWriter(directory) { Enabled = settings.RecordTiles };
+            save = new SaveStore(directory) { Enabled = true };
         }
 
+        _saveStore = save;
         _runtime = new MatchRuntime(settings, random ?? new SystemRandomSource(), Dispatch,
-            saveStore: null, stats: stats, roundLog: log)
+            saveStore: save, stats: stats, roundLog: log)
         {
             AiStepDelayMilliseconds = aiStepDelayMilliseconds,
         };
@@ -76,6 +81,39 @@ public sealed class GameSession : IDisposable
 
     /// <summary>UI 每帧只读这个快照。</summary>
     public TableViewModel LatestSnapshot => Volatile.Read(ref _latest);
+
+    /// <summary>是否有可恢复的进行中对局。</summary>
+    public bool HasSave => _saveStore?.Load() is { InProgress: true };
+
+    /// <summary>切换当前存档位（1..3）。</summary>
+    public void SelectSlot(int slot)
+    {
+        if (_saveStore is not null)
+        {
+            _saveStore.Slot = slot;
+        }
+    }
+
+    /// <summary>读取指定存档位；版本不兼容时返回 null 并置位 LastVersionMismatch。</summary>
+    public SaveState? LoadSave(int slot)
+    {
+        SelectSlot(slot);
+        return _saveStore?.Load();
+    }
+
+    public bool HasSaveAt(int slot)
+    {
+        var store = new SaveStore(_directory) { Enabled = true, Slot = slot };
+        return store.Load() is { InProgress: true };
+    }
+
+    public bool LastSaveVersionMismatch => _saveStore?.LastVersionMismatch == true;
+
+    /// <summary>三个存档位里是否有任意可继续对局。</summary>
+    public bool HasAnySave => HasSaveAt(1) || HasSaveAt(2) || HasSaveAt(3);
+
+    /// <summary>读取存档；无存档 / 损坏返回 null。</summary>
+    public SaveState? LoadSave() => _saveStore?.Load();
 
     /// <summary>运行阶段（只读枚举，供 UI 决定是否画"下一局"等提示）。</summary>
     public MatchPhase Phase => _runtime.Phase;

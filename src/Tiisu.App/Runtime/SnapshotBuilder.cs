@@ -5,6 +5,7 @@ using System.Text;
 using Tiisu.App.Table;
 using Tiisu.Core;
 using Tiisu.Engine;
+using Tiisu.Engine.Ai;
 
 namespace Tiisu.App.Runtime;
 
@@ -29,7 +30,10 @@ public static class SnapshotBuilder
         string? message,
         Settings? settings,
         IReadOnlyList<string>? aiLevels = null,
-        TenpaiHintCache? tenpaiCache = null)
+        TenpaiHintCache? tenpaiCache = null,
+        IReadOnlyList<int>? reactionMs = null,
+        IReadOnlyList<double>? pressures = null,
+        IReadOnlyList<string>? archetypes = null)
     {
         ArgumentNullException.ThrowIfNull(engine);
 
@@ -89,12 +93,18 @@ public static class SnapshotBuilder
                 }
             }
 
+            int thinkMs = reactionMs is { } reactions && i < reactions.Count ? reactions[i] : 0;
+            double pressure = pressures is { } values && i < values.Count ? values[i] : 0.0;
             seats[i] = new SeatView
             {
                 Index = i,
                 Name = player.Name,
                 Wind = WindNames[(int)player.SeatWind % 4],
                 Score = engine.Scores[i],
+                PaceBand = thinkMs > 0 ? AiPacing.Band(thinkMs) : string.Empty,
+                ThinkMs = thinkMs,
+                Pressure = pressure,
+                Archetype = archetypes is { } roles && i < roles.Count ? roles[i] : string.Empty,
                 IsDealer = player.IsDealer,
                 IsHuman = player.IsHuman,
                 IsTurn = engine.TurnIndex == i && engine.State is not (EngineState.Idle or EngineState.Ended),
@@ -313,7 +323,6 @@ public static class SnapshotBuilder
             var entries = engine.ListTenpaiForHand(
                 hand, player.Melds, player.AnkanCount, player.MinkanCount, player.SeatWind, player.FirstTurn,
                 includeMinRonFu: true);
-            bool shape = player.IsCalled;
             var ids = new List<string>();
             var remain = new List<int>();
             var minFu = new List<TenpaiFuRange>();
@@ -343,7 +352,8 @@ public static class SnapshotBuilder
 
             foreach (var entry in entries)
             {
-                if (!(shape ? entry.TotalFu > 0 : entry.Success))
+                // 成形即可显示；Success=false 只代表赋/役未达起和线，真实赋数仍应展示。
+                if (entry.TotalFu <= 0)
                 {
                     continue;
                 }
@@ -352,7 +362,9 @@ public static class SnapshotBuilder
                 remain.Add(Math.Max(0, 4 - visible[entry.Tile.Index]));
                 minFu.Add(engine.Ruleset == Ruleset.TuidaoHu
                     ? default
-                    : new TenpaiFuRange(entry.MinRonFu, entry.MaxRonFu));
+                    : entry.MinRonFu is int min && entry.MaxRonFu is int max
+                        ? new TenpaiFuRange(min, max)
+                        : new TenpaiFuRange(entry.TotalFu, entry.TotalFu));
                 if (entry.Success && entry.Result is { } result)
                 {
                     int sub = engine.CalcFinalPoints(EngineSettlement.From(result), entry.TotalFu);
@@ -402,10 +414,9 @@ public static class SnapshotBuilder
             var hand = engine.TenpaiHandOf(player);
             var entries = engine.ListTenpaiForHand(
                 hand, player.Melds, player.AnkanCount, player.MinkanCount, player.SeatWind, player.FirstTurn);
-            bool shape = player.IsCalled;
             foreach (var entry in entries)
             {
-                if (shape ? entry.TotalFu > 0 : entry.Success)
+                if (entry.TotalFu > 0)
                 {
                     list.Add(TileNotation.AtlasId(entry.Tile));
                 }

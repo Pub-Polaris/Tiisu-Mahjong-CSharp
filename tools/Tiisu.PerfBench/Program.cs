@@ -62,6 +62,13 @@ internal static class Program
             return r.Index;
         });
 
+        var mcts = new MctsOptions(64, 8, TimeSpan.FromMinutes(10));
+        Measure("MctsAi.ChooseDiscard(64 sims)", 50, () =>
+        {
+            var index = MctsAi.ChooseDiscard(ctx, rng, mcts);
+            return index;
+        });
+
         if (NeuralPolicyAi.Available)
         {
             Measure("NeuralPolicy.ScoreDiscards", 200, () =>

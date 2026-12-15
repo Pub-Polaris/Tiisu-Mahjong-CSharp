@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Tiisu.Engine.Random;
@@ -22,12 +23,20 @@ public sealed record NeuralModelInfo(string Path, int Features, int Hidden, int 
 /// <summary>
 /// 小策略网推理（P2-1）：支持 v2（181 维）与 v4（339 维，自博弈特征）权重。
 /// 权重由 <c>ml/train_policy.py</c> 导出；文件缺失时返回 -1，调用方回退 <see cref="TieredAi"/>。
-/// 默认路径是纯 argmax；采样/探索由 <see cref="SampleDiscard"/> 负责。
+///
+/// <para>
+/// 默认路径（<see cref="ChooseDiscard(AiDecisionContext)"/>）是纯 argmax，行为与旧版完全一致；
+/// 追役原型走 <see cref="ChooseDiscard(AiDecisionContext, AiStyle, PursuitState, IRandomSource, string?)"/>：
+/// 普通状态仍 argmax，只有 <see cref="PursuitState.Active"/> 时才按温度采样并叠加目标进度 bonus。
+/// </para>
 /// </summary>
 public static class NeuralPolicyAi
 {
     private const int V2FeatureCount = 181;
     private const int PlayerSlots = 4;
+
+    /// <summary>追役采样里放铳危险度的权重（危险度 0..1 → 分数单位）。</summary>
+    private const double PursuitDangerWeight = 1.2;
 
     private static readonly object WeightLock = new();
     private static readonly object DiagnosticsLock = new();
@@ -138,7 +147,106 @@ public static class NeuralPolicyAi
     }
 
     /// <summary>
-    /// 策略网对每张手牌的原始 logit（按手牌下标，与 <see cref="AiDecisionContext.Hand"/> 一一对应）。
+    /// 角色风格下的普通 7Neuu 弃牌：保留 v4 logit 排序，只做有界攻守重排。
+    /// 中性风格与旧路径逐位一致；没有权重时返回 -1。
+    /// </summary>
+    public static int ChooseDiscard(
+        AiDecisionContext ctx,
+        AiStyle style,
+        string? weightsPath = null,
+        double dangerCoefficient = 0.55,
+        bool adaptiveDefense = false)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        var picks = ScoreDiscards(ctx, weightsPath);
+        if (picks.Count == 0)
+        {
+            return -1;
+        }
+
+        style = (style ?? AiStyle.Default).Clamped();
+        if (adaptiveDefense)
+        {
+            style = AdaptiveStyle(ctx, style);
+        }
+
+        double defenseBias = style.Defense - style.Attack;
+        if (Math.Abs(defenseBias) < 1e-6)
+        {
+            return Argmax(picks);
+        }
+
+        ThreatInput? threat = TieredAi.BuildThreatInput(ctx, TieredAi.Rivers(ctx));
+        if (threat is null)
+        {
+            return Argmax(picks);
+        }
+
+        int best = 0;
+        double bestValue = double.NegativeInfinity;
+        for (int i = 0; i < picks.Count; i++)
+        {
+            double danger = ThreatModel.Danger(picks[i].Tile, threat);
+            double value = picks[i].Logit - danger * defenseBias * dangerCoefficient;
+            if (value > bestValue)
+            {
+                bestValue = value;
+                best = i;
+            }
+        }
+
+        return picks[best].Index;
+    }
+
+    /// <summary>
+    /// 自适应攻守：手快 / 落后时压住保守倾向，手慢且牌桌紧张时提高防守。
+    /// 只调整风格里的 Defense，不改变 v4 的牌效率主排序。
+    /// </summary>
+    private static AiStyle AdaptiveStyle(AiDecisionContext ctx, AiStyle style)
+    {
+        int shanten = Shanten.Calculate(ctx.Hand, ctx.Melds).Shanten;
+        double tension = 0;
+        try
+        {
+            ThreatInput? threat = TieredAi.BuildThreatInput(ctx, TieredAi.Rivers(ctx));
+            if (threat is not null)
+            {
+                tension = ThreatModel.Tension(threat);
+            }
+        }
+        catch
+        {
+            // 威胁模型失败时退回固定风格。
+        }
+
+        int self = ctx.PlayerIndex >= 0 ? ctx.PlayerIndex : (int)ctx.SeatWind;
+        bool behind = ctx.Scores.Length > self
+            && ctx.Scores[self] < ctx.Scores.Max() - 5000;
+        bool late = ctx.WallCount <= 35;
+
+        double defense = style.Defense;
+        if (shanten <= 1)
+        {
+            // 自己已经接近听牌：不因为桌况紧张就无谓弃和。
+            defense = Math.Min(defense, 0.7);
+        }
+        else if (tension >= 0.45 || (late && shanten >= 3))
+        {
+            // 手慢且有人明显在做牌：先保命，别主动送危险张。
+            defense = Math.Max(defense, 1.25);
+        }
+
+        if (behind && shanten <= 2)
+        {
+            // 落后且手快时允许更积极的进攻。
+            defense = Math.Min(defense, 0.9);
+        }
+
+        return (style with { Defense = defense }).Clamped();
+    }
+
+    /// <summary>
+    /// 策略网对每张手牌的原始 logit（按手牌下标，与 <see cref="AiDecisionContext.Hand"/> 一一对应）；
     /// <paramref name="weightsPath"/> 语义同 <see cref="ChooseDiscard(AiDecisionContext, string?)"/>。
     /// </summary>
     public static IReadOnlyList<NeuralDiscardScore> ScoreDiscards(AiDecisionContext ctx, string? weightsPath = null)
@@ -146,6 +254,88 @@ public static class NeuralPolicyAi
         ArgumentNullException.ThrowIfNull(ctx);
         var weights = ResolveWeights(weightsPath);
         return weights is null ? Array.Empty<NeuralDiscardScore>() : ScoreDiscardsWith(ctx, weights);
+    }
+
+    /// <summary>
+    /// 7Neuu + 自动追役原型的弃牌：
+    /// <list type="bullet">
+    /// <item>普通状态（<see cref="PursuitState.Active"/> = false）：与 <see cref="ChooseDiscard(AiDecisionContext)"/>
+    /// 完全相同的 argmax（玩家五项风格权重不改变普通弃牌）。</item>
+    /// <item>追役状态：logit 做 z-score 归一化后，叠加 <see cref="AiPursuit.DiscardBonus"/> 与防守危险惩罚，
+    /// 用 <see cref="PursuitState.Temperature"/> 做 softmax 温度采样。</item>
+    /// </list>
+    /// <paramref name="weightsPath"/> 语义同 <see cref="ChooseDiscard(AiDecisionContext, string?)"/>：
+    /// null = 默认 v4，非 null = 该座位显式权重（A/B 焦点座位 v2）。
+    /// 无权重返回 -1（调用方回退 <see cref="TieredAi"/>）。
+    /// </summary>
+    public static int ChooseDiscard(
+        AiDecisionContext ctx,
+        AiStyle style,
+        PursuitState pursuit,
+        IRandomSource rng,
+        string? weightsPath = null)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        ArgumentNullException.ThrowIfNull(rng);
+        style = (style ?? AiStyle.Default).Clamped();
+
+        var picks = ScoreDiscards(ctx, weightsPath);
+        if (picks.Count == 0)
+        {
+            return -1;
+        }
+
+        // 普通强度模式：argmax（与旧版行为逐位一致）。
+        if (!pursuit.Active)
+        {
+            return Argmax(picks);
+        }
+
+        int n = picks.Count;
+        var values = new double[n];
+        double mean = 0.0;
+        for (int i = 0; i < n; i++)
+        {
+            values[i] = picks[i].Logit;
+            mean += values[i];
+        }
+
+        mean /= n;
+        double variance = 0.0;
+        for (int i = 0; i < n; i++)
+        {
+            double delta = values[i] - mean;
+            variance += delta * delta;
+        }
+
+        double std = Math.Sqrt(variance / n);
+        double inverseStd = std > 1e-6 ? 1.0 / std : 0.0;
+
+        ThreatInput? threat = null;
+        double defense = Math.Clamp(style.Defense, AiStyle.Min, AiStyle.Max);
+        if (defense > 1e-6)
+        {
+            threat = TieredAi.BuildThreatInput(ctx, TieredAi.Rivers(ctx));
+        }
+
+        for (int i = 0; i < n; i++)
+        {
+            values[i] = (values[i] - mean) * inverseStd;
+            values[i] += AiPursuit.DiscardBonus(pursuit, ctx, picks[i].Tile, style);
+            if (threat is not null)
+            {
+                values[i] -= ThreatModel.Danger(picks[i].Tile, threat) * PursuitDangerWeight * defense;
+            }
+
+            if (!double.IsFinite(values[i]))
+            {
+                // finite 检查：任何 NaN / ∞ 都退回 argmax，不让坏值污染采样。
+                return Argmax(picks);
+            }
+        }
+
+        int sampled = SampleScores(values, pursuit.Temperature, rng);
+        return sampled < 0 ? Argmax(picks) : picks[sampled].Index;
     }
 
     /// <summary>
@@ -463,7 +653,10 @@ public static class NeuralPolicyAi
         return x;
     }
 
-      private static float[] BuildFeaturesV4(AiDecisionContext ctx)
+    /// <summary>角色残差头使用与 v4 相同的 339 维输入。</summary>
+    internal static float[] BuildPolicyFeatures(AiDecisionContext ctx) => BuildFeaturesV4(ctx);
+
+    private static float[] BuildFeaturesV4(AiDecisionContext ctx)
       {
           var x = new float[SelfPlayFeatures.Count];
 
@@ -643,6 +836,11 @@ public static class NeuralPolicyAi
                 return null;
             }
 
+            if (string.Equals(Path.GetExtension(path), ".safetensors", StringComparison.OrdinalIgnoreCase))
+            {
+                return TryLoadSafetensors(path);
+            }
+
             var node = JsonNode.Parse(File.ReadAllText(path));
             if (node is not JsonObject obj || obj["layers"] is not JsonArray layers || layers.Count < 3)
             {
@@ -685,8 +883,122 @@ public static class NeuralPolicyAi
         }
     }
 
+    /// <summary>
+    /// 读取 FP32 safetensors：8 字节小端 header 长度 + JSON header + 原始张量。
+    /// 只接受 F32；dtype/shape/offset 不合规返回 null。
+    /// </summary>
+    private static Weights? TryLoadSafetensors(string path)
+    {
+        byte[] bytes = File.ReadAllBytes(path);
+        if (bytes.Length < 8)
+        {
+            return null;
+        }
+
+        ulong headerLength = BitConverter.ToUInt64(bytes, 0);
+        if (headerLength == 0 || headerLength > 1_000_000 || 8 + headerLength > (ulong)bytes.Length)
+        {
+            return null;
+        }
+
+        int dataStart = 8 + (int)headerLength;
+        JsonNode? headerNode = JsonNode.Parse(
+            Encoding.UTF8.GetString(bytes, 8, (int)headerLength));
+        if (headerNode is not JsonObject header)
+        {
+            return null;
+        }
+
+        float[]? fc1w = ReadSafetensor(header, bytes, dataStart, "fc1.weight", new[] { 128, 339 });
+        float[]? fc1b = ReadSafetensor(header, bytes, dataStart, "fc1.bias", new[] { 128 });
+        float[]? fc2w = ReadSafetensor(header, bytes, dataStart, "fc2.weight", new[] { 128, 128 });
+        float[]? fc2b = ReadSafetensor(header, bytes, dataStart, "fc2.bias", new[] { 128 });
+        float[]? fc3w = ReadSafetensor(header, bytes, dataStart, "fc3.weight", new[] { 34, 128 });
+        float[]? fc3b = ReadSafetensor(header, bytes, dataStart, "fc3.bias", new[] { 34 });
+        float[]? mean = ReadSafetensor(header, bytes, dataStart, "feature_mean", new[] { 339 });
+        float[]? std = ReadSafetensor(header, bytes, dataStart, "feature_std", new[] { 339 });
+        if (fc1w is null || fc1b is null || fc2w is null || fc2b is null
+            || fc3w is null || fc3b is null || mean is null || std is null)
+        {
+            return null;
+        }
+
+        return new Weights
+        {
+            Hidden = 128,
+            Features = 339,
+            LayerCount = 3,
+            FeatureMean = mean,
+            FeatureStd = std,
+            L1 = fc1w,
+            B1 = fc1b,
+            L2 = fc2w,
+            B2 = fc2b,
+            L3 = fc3w,
+            B3 = fc3b,
+        };
+    }
+
+    private static float[]? ReadSafetensor(
+        JsonObject header, byte[] bytes, int dataStart, string name, int[] expectedShape)
+    {
+        if (header[name] is not JsonObject entry
+            || (string?)entry["dtype"] != "F32"
+            || entry["shape"] is not JsonArray shape
+            || entry["data_offsets"] is not JsonArray offsets
+            || shape.Count != expectedShape.Length
+            || offsets.Count != 2)
+        {
+            return null;
+        }
+
+        for (int i = 0; i < expectedShape.Length; i++)
+        {
+            if ((int?)shape[i] != expectedShape[i])
+            {
+                return null;
+            }
+        }
+
+        long start = (long?)offsets[0] ?? -1;
+        long end = (long?)offsets[1] ?? -1;
+        int count = expectedShape.Aggregate(1, (a, b) => a * b);
+        if (start < 0 || end < start || end - start != count * sizeof(float)
+            || dataStart + end > bytes.Length)
+        {
+            return null;
+        }
+
+        var result = new float[count];
+        Buffer.BlockCopy(bytes, dataStart + (int)start, result, 0, count * sizeof(float));
+        return result;
+    }
+
+    /// <summary>下载/替换权重后重建默认权重缓存。</summary>
+    public static void ResetWeightsCache()
+    {
+        lock (WeightLock)
+        {
+            WeightCache.Clear();
+            _defaultWeights = null;
+            _defaultLoadTried = false;
+            _defaultLoadedFrom = null;
+        }
+    }
+
+    /// <summary>用户外置权重路径；由 App 在启动时设置，Engine 不依赖 App 目录结构。</summary>
+    public static string? UserWeightsPath { get; set; }
+
+    /// <summary>当前是否有可加载的 7Neuu 权重。</summary>
+    public static bool HasUsableWeights(string? weightsPath = null) => ResolveWeights(weightsPath) is not null;
+
     private static IEnumerable<string> CandidatePaths()
     {
+        if (!string.IsNullOrWhiteSpace(UserWeightsPath))
+        {
+            yield return UserWeightsPath!;
+        }
+
         string? env = Tiisu.Core.TiisuConfig.Current.PolicyWeights;
         if (!string.IsNullOrEmpty(env))
         {
@@ -694,13 +1006,19 @@ public static class NeuralPolicyAi
         }
 
         string baseDir = AppContext.BaseDirectory;
+        yield return Path.Combine(baseDir, "Assets", "ml", "policy_weights_v4.safetensors");
         yield return Path.Combine(baseDir, "Assets", "ml", "policy_weights_v4.json");
+        yield return Path.Combine(baseDir, "Assets", "ml", "policy_weights_v2.json");
+        yield return Path.Combine(baseDir, "Assets", "ml", "policy_weights.json");
+        yield return Path.Combine(baseDir, "policy_weights.json");
 
         // 开发期：从 bin 目录往上找仓库里的 ml/
         var dir = new DirectoryInfo(baseDir);
         for (int i = 0; i < 6 && dir is not null; i++)
         {
             yield return Path.Combine(dir.FullName, "ml", "policy_weights_v4.json");
+            yield return Path.Combine(dir.FullName, "ml", "policy_weights_v2.json");
+            yield return Path.Combine(dir.FullName, "ml", "policy_weights.json");
             dir = dir.Parent;
         }
     }

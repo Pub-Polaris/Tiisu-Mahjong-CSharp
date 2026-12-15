@@ -1216,6 +1216,21 @@
       }
     },
     "ui": {
+      "aiInfo": {
+        "title": "AI 信息",
+        "subtitle": "本地 7Neuu 策略网 · 只读公开信息",
+        "model": "模型",
+        "device": "推理设备",
+        "status": "权重状态",
+        "available": "已安装 · {format}",
+        "missing": "未安装 · 当前 AI 只弃牌且不计分",
+        "path": "路径",
+        "sha": "SHA-256",
+        "personas": "角色",
+        "fairness": "公平性",
+        "fairnessText": "不读牌山、不读别家手牌；只使用自己手牌与公开场况。",
+        "back": "返回"
+      },
       "rules": {
         "title": "规则速查",
         "subtitle": "七子麻将 · 和「标准日麻」不同的地方",
@@ -1415,13 +1430,36 @@
           "title": "菜单",
           "resume": "继续",
           "settings": "设置",
-          "mainMenu": "主菜单"
+          "mainMenu": "主菜单",
+          "leaveTitle": "回到主菜单？",
+          "leaveBody": "当前对局会自动保存，可从主菜单继续上局。"
         },
         "pattern": "牌型"
       },
       "menu": {
         "navHint": "↑↓←→ 选择 · Enter 确认",
-        "profileButton": "玩家：{name}"
+        "profileButton": "玩家：{name}",
+        "mode1": "一局",
+        "mode4": "东风场",
+        "mode8": "南风场",
+        "mode16": "全庄"
+      },
+      "newGame": {
+        "title": "新游戏",
+        "slotLabel": "选择存档位",
+        "slot": "存档 {slot}",
+        "modeLabel": "选择场次",
+        "overwrite": "该存档位已有对局，开始新游戏会覆盖，继续吗？",
+        "back": "返回"
+      },
+      "loadGame": {
+        "title": "继续游戏",
+        "subtitle": "选择一个存档位",
+        "slot": "存档 {slot}",
+        "empty": "空存档位",
+        "detail": "模式 {mode} · 第 {hand} 局",
+        "versionMismatch": "版本号已变更，该存档不再兼容；本局需要重新开始。",
+        "back": "返回"
       },
       "profile": {
         "title": "本地玩家",
@@ -1490,8 +1528,15 @@
           "aiStyleDefense": "防守",
           "aiStyleMeld": "副露",
           "aiStyleValue": "打点",
-          "aiStylePursuit": "追役"
+          "aiStylePursuit": "追役",
+          "aiPersona": "角色化 AI",
+          "aiPersonaStyle": "角色风格影响决策",
+          "aiPersonaRotate": "每场随机角色",
+          "aiReactionScale": "反应速度倍率",
+          "aiPersonaSeat": "角色 · {seat}",
+          "aiPersonaPreview": "角色预览"
         },
+        "personaAuto": "自动",
         "ruleset": {
           "qizi": "七子",
           "tuidaohu": "推倒胡"
@@ -1686,6 +1731,12 @@
       }
     },
     "runtime": {
+      "weights": {
+        "missingTitle": "缺少 AI 权重",
+        "missingBody": "未找到 7Neuu 权重。可以现在从 HuggingFace 下载，或稍后手动放到模型目录。\n下载后 AI 会正常打牌；没有权重时 AI 只会弃牌，且本局不计分。\n\n{url}",
+        "downloaded": "AI 权重下载完成",
+        "downloadFailed": "AI 权重下载失败。可以联网重试，或手动下载后放到模型目录继续游戏。"
+      },
       "msg": {
         "snapshotStale": "画面还没跟上（快照版本不一致），刚才的操作已忽略，请再按一次",
         "noSave": "没有可恢复的存档",
@@ -1706,6 +1757,8 @@
         "tileNotInHand": "这张牌不在手里",
         "handNot14": "手牌不是 14 张，不能自摸",
         "handCannotWin": "手牌不能和",
+        "winNoYaku": "无役，不能和牌",
+        "winBelowFu": "赋数不足 {base}（当前 {fu}），不能和牌",
         "winBanned": "本局禁和（或本巡禁和），不能宣布和牌",
         "meldUnavailable": "这个副露不可用",
         "pushFlowUnavailable": "当前手牌不满足推牌流局条件",
@@ -1917,5 +1970,25 @@
     }
   },
   "役种表": "役种表",
-  "打牌指南": "打牌指南"
+  "打牌指南": "打牌指南",
+  "persona": {
+    "archetype": {
+      "steady": "稳守",
+      "aggressive": "激进",
+      "closed": "门清",
+      "observer": "观察",
+      "defensive": "防守",
+      "volatile": "波动",
+      "balanced": "均衡",
+      "caller": "副露"
+    },
+    "yan": { "name": "砚" },
+    "sun": { "name": "隼" },
+    "xian": { "name": "弦" },
+    "deng": { "name": "灯" },
+    "shuang": { "name": "霜" },
+    "ye": { "name": "野" },
+    "yue": { "name": "月" },
+    "ling": { "name": "铃" }
+  }
 }

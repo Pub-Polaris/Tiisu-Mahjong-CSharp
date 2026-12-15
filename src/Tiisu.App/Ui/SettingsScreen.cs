@@ -19,16 +19,27 @@ public sealed class SettingsScreen : Screen
 {
     private static readonly int[] ThinkChoices = { 5, 10, 15, 20, 30, 60 };
 
+    /// <summary>权重预设：默认 30/45/20/5，其余几组供 ←→ 循环。</summary>
+    private static readonly int[][] WeightPresets =
+    {
+        new[] { 30, 45, 20, 5 },
+        new[] { 50, 35, 15, 0 },
+        new[] { 10, 35, 40, 15 },
+        new[] { 0, 0, 100, 0 },
+        new[] { 0, 0, 0, 100 },
+    };
+
     private const float RowTop = 136f;
     private const float TabTop = 84f;
     private const float TabHeight = 30f;
 
-    private enum SettingsGroup { Basic, Rules }
+    private enum SettingsGroup { Basic, Rules, Ai }
 
     private static readonly (SettingsGroup Group, string Label)[] Groups =
     {
         (SettingsGroup.Basic, "app.ui.settings.group.basic"),
         (SettingsGroup.Rules, "app.ui.settings.group.rules"),
+        (SettingsGroup.Ai, "app.ui.settings.group.ai"),
     };
     private const float RowStep = 32f;
     private const float RowHeight = 30f;
@@ -68,6 +79,7 @@ public sealed class SettingsScreen : Screen
       private int _tabHover = -1;
       private Slider? _activeSlider;
       private bool _sliderHit;
+      private int _personaPreview;
 
     public SettingsScreen(Settings settings, Action<Settings> changed, Action back,
         ISoundEffects? sound = null) : base("settings")
@@ -405,6 +417,41 @@ public sealed class SettingsScreen : Screen
             },
             group: SettingsGroup.Rules));
 
+        _rows.Add(new Row(
+            "app.ui.settings.row.aiPersona",
+            () => OnOff(_settings.AiPersonaMode),
+            () => _settings.AiPersonaMode,
+            _ => Toggle(() => _settings.AiPersonaMode, value => _settings.AiPersonaMode = value),
+            group: SettingsGroup.Ai));
+        _rows.Add(new Row(
+            "app.ui.settings.row.aiPersonaRotate",
+            () => OnOff(_settings.AiPersonaRotate),
+            () => _settings.AiPersonaRotate,
+            _ => Toggle(() => _settings.AiPersonaRotate, value => _settings.AiPersonaRotate = value),
+            group: SettingsGroup.Ai));
+        _rows.Add(new Row(
+            "app.ui.settings.row.aiReactionScale",
+            ReactionScaleName,
+            () => true,
+            CycleReactionScale,
+            group: SettingsGroup.Ai));
+        for (int seat = 1; seat < 4; seat++)
+        {
+            int index = seat;
+            _rows.Add(new Row(
+                L.T("app.ui.settings.row.aiPersonaSeat", ("seat", L.T(SeatNames[index]))),
+                () => PersonaName(index),
+                () => !string.IsNullOrWhiteSpace(_settings.AiSeatPersonas[index]),
+                direction => CyclePersona(index, direction),
+                group: SettingsGroup.Ai));
+        }
+
+        _rows.Add(new Row(
+            "app.ui.settings.row.aiPersonaPreview",
+            PersonaPreviewName,
+            () => true,
+            CyclePersonaPreview,
+            group: SettingsGroup.Ai));
 
         // 按座位锁定：-1 = 随机（∅），0..3 = 简 / 普 / 难 / 修；人类座位只标注「你」。
         for (int seat = 0; seat < 4; seat++)
@@ -425,6 +472,66 @@ public sealed class SettingsScreen : Screen
                     }
                 }));
         }
+    }
+
+    /// <summary>全桌统一难度：四家锁定值一致时显示档位；否则为自定义。</summary>
+    private int TableDifficultyTier()
+    {
+        var locks = _settings.AiSeatLocks;
+        if (locks is not { Length: 4 })
+        {
+            return -2;
+        }
+
+        int tier = locks[HumanSeat == 0 ? 1 : 0];
+        for (int i = 0; i < 4; i++)
+        {
+            if (i == HumanSeat)
+            {
+                continue;
+            }
+
+            if (locks[i] != tier)
+            {
+                return -2;
+            }
+        }
+
+        return tier;
+    }
+
+    private string TableDifficultyName() => TableDifficultyTier() switch
+    {
+        -2 => L.T("app.ui.settings.difficulty.custom"),
+        -1 => L.T("app.ui.settings.difficulty.random"),
+        0 => L.T("app.ui.settings.difficulty.easy"),
+        1 => L.T("app.ui.settings.difficulty.normal"),
+        2 => L.T("app.ui.settings.difficulty.hard"),
+        3 => L.T("app.ui.settings.difficulty.shura"),
+        4 => "7Neuu",
+        _ => L.T("app.ui.settings.difficulty.random"),
+    };
+
+    private void CycleTableDifficulty()
+    {
+        int[] tiers = { -1, 0, 1, 2, 3, 4 };
+        int current = TableDifficultyTier();
+        int index = Array.IndexOf(tiers, current);
+        int next = tiers[(index + 1 + tiers.Length) % tiers.Length];
+        _settings.AiSeatLocks = new[] { HumanSeat == 0 ? -1 : next, next, next, next };
+        if (HumanSeat != 0)
+        {
+            _settings.AiSeatLocks[HumanSeat] = -1;
+        }
+
+        Save();
+    }
+
+    /// <summary>权重展示：<c>30/45/20/5</c>（简单/普通/困难/修罗）。</summary>
+    private string WeightText()
+    {
+        var weights = _settings.AiWeights;
+        return weights is { Length: 4 } ? string.Join("/", weights) : "30/45/20/5";
     }
 
     /// <summary>锁档名：-1 = 随机，0..3 = 简单 / 普通 / 困难 / 修罗，4 = 7Neuu。</summary>
@@ -471,6 +578,115 @@ public sealed class SettingsScreen : Screen
         }
 
         return next < -1 ? 4 : next;
+    }
+
+    private void CycleWeights(int direction)
+    {
+        int index = -1;
+        var current = _settings.AiWeights;
+        if (current is { Length: 4 })
+        {
+            for (int i = 0; i < WeightPresets.Length; i++)
+            {
+                if (SameWeights(current, WeightPresets[i]))
+                {
+                    index = i;
+                    break;
+                }
+            }
+        }
+
+        if (index < 0)
+        {
+            index = direction >= 0 ? 0 : WeightPresets.Length - 1;
+        }
+        else
+        {
+            index = (index + direction + WeightPresets.Length) % WeightPresets.Length;
+        }
+
+        _settings.AiWeights = (int[])WeightPresets[index].Clone();
+        Save();
+    }
+
+    private static bool SameWeights(int[] a, int[] b)
+    {
+        if (a.Length != b.Length)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < a.Length; i++)
+        {
+            if (a[i] != b[i])
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // 角色化 AI
+    // ─────────────────────────────────────────────────────────────
+
+    private string PersonaPreviewName()
+    {
+        AiPersona persona = AiPersonaCatalog.All[_personaPreview % AiPersonaCatalog.All.Count];
+        return L.T(persona.NameKey) + " · " + L.T(persona.ArchetypeKey);
+    }
+
+    private void CyclePersonaPreview(int direction)
+    {
+        int count = AiPersonaCatalog.All.Count;
+        _personaPreview = (_personaPreview + direction + count) % count;
+    }
+
+    private string PersonaName(int seat)
+    {
+        if (seat is < 0 or > 3)
+        {
+            return L.T("app.ui.settings.personaAuto");
+        }
+
+        string id = _settings.AiSeatPersonas[seat];
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            return L.T("app.ui.settings.personaAuto");
+        }
+
+        AiPersona persona = AiPersonaCatalog.Get(id);
+        return L.T(persona.NameKey) + " · " + L.T(persona.ArchetypeKey);
+    }
+
+    private void CyclePersona(int seat, int direction)
+    {
+        if (seat is < 1 or > 3)
+        {
+            return;
+        }
+
+        var choices = new List<string> { string.Empty };
+        choices.AddRange(AiPersonaCatalog.All.Select(p => p.Id));
+        int current = choices.FindIndex(id =>
+            string.Equals(id, _settings.AiSeatPersonas[seat], StringComparison.OrdinalIgnoreCase));
+        int next = current < 0
+            ? (direction >= 0 ? 1 : choices.Count - 1)
+            : (current + (direction >= 0 ? 1 : -1) + choices.Count) % choices.Count;
+        _settings.AiSeatPersonas[seat] = choices[next];
+        Save();
+    }
+
+    private string ReactionScaleName() =>
+        _settings.AiReactionScale.ToString("0.00", CultureInfo.InvariantCulture) + "x";
+
+    private void CycleReactionScale(int direction)
+    {
+        double[] choices = { 0.5, 0.75, 1.0, 1.25, 1.5 };
+        int index = Array.FindIndex(choices, x => Math.Abs(x - _settings.AiReactionScale) < 0.01);
+        _settings.AiReactionScale = choices[(index + direction + choices.Length) % choices.Length];
+        Save();
     }
 
     private void CycleThink(int direction)

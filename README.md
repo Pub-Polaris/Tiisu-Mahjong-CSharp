@@ -19,6 +19,7 @@
 - UI 已嵌入文渊圆体完整字体（WenYuan Rounded SC），并提供霞鹜新晰黑＋可选字体。
 - 报牌语音不随包分发，首次使用时用本机 Windows SAPI 生成。
 - 自博弈 v4 策略权重已接入，但**仅作参考/实验**，不代表棋力结论。
+- **权重不随安装包分发**：首次启动从 HuggingFace 镜像下载到 `%APPDATA%\TiisuMahjong\models`；没有权重时 AI 只会弃牌，且该局不计分。
 
 ## 反馈
 
@@ -26,6 +27,8 @@
 
 - [试玩反馈](https://github.com/Pub-Polaris/Tiisu-Mahjong-CSharp/issues/new?template=playtest-feedback.yml)
 - [Bug 报告](https://github.com/Pub-Polaris/Tiisu-Mahjong-CSharp/issues/new?template=bug-report.yml)
+
+试玩反馈不用截图，不用长文，只有 3 个问题，2 分钟能填完。
 
 ## 已实现
 
@@ -132,7 +135,7 @@ golden 语料在 `tests/fixtures/`（`yaku-golden*.json`、`engine-golden.json`�
 
 代码采用 [Apache License 2.0](LICENSE)，并保留 [NOTICE](NOTICE)。旧版本仍按发布时的 MIT 许可证生效。
 
-- **派生版本**：允许 hard fork；分发修改版必须保留许可证/NOTICE、声明来源并换名，详见 [FORK_POLICY.md](FORK_POLICY.md) 与 [TRADEMARKS.md](TRADEMARKS.md)。
+- **派生版本**：允许 hard fork；分发修改版必须保留许可证/NOTICE、声明来源并换名，详见 [FORK_POLICY.md](FORK_POLICY.md) 与 [TRADEMARKS.md](TRADEMARKS.md)。派生版的闭源内容、引入其他许可证授权的内容所引发的其他问题，本仓库及持有者不负责；派生版本的支持与维护由派生版本的作者自行承担与负责。
 - **治理**：项目所有权、发布权与支持边界见 [GOVERNANCE.md](GOVERNANCE.md)、[SUPPORT.md](SUPPORT.md)。
 
 - **字体**：文渊圆体 v1.110 完整字体，SIL OFL 1.1；可选霞鹜新晰黑＋ v1.309，IPA Font License 1.0。许可证随包。
@@ -146,7 +149,7 @@ golden 语料在 `tests/fixtures/`（`yaku-golden*.json`、`engine-golden.json`�
 
 ## 版本号
 
-构建时从 `tools/codename.txt` 取版本代号（当前 **8.2.0**），再拼 git 日期与短 hash；工作区有未提交改动时追加 `+`。
+构建时从 `tools/codename.txt` 取版本代号（当前 **8.2.1**），再拼 git 日期与短 hash；工作区有未提交改动时追加 `+`。
 主菜单右下角显示版本与作者。
 
 ## 关于七子麻将（摘自 Main 仓 README）

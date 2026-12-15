@@ -43,6 +43,196 @@ internal static class DevCommands
     /// <c>--export-selfplay &lt;out.jsonl&gt; [--games N] [--start-seed K] [--mode 4]</c>：
     /// 自博弈弃牌样本；特征为 SelfPlayFeatures v3（除牌山外全部场况）。
     /// </summary>
+    /// <summary>
+    /// <c>--export-events &lt;out.jsonl&gt; [--games N] [--start-seed K] [--mode 4] [--jobs 8]</c>：
+    /// 导出自走整场的公开事件序列，供事件历史/序列编码实验。
+    /// 注意：当前事件流没有「过牌/不碰」事件，只含实际发生的 draw/discard/meld/kan/call/win/flow。
+    /// </summary>
+    /// <summary>
+    /// <c>--export-runtime-events &lt;out.jsonl&gt; [--games N] [--start-seed K] [--mode 4]</c>：
+    /// 用 MatchRuntime 全 AI 对局导出场次事件，包含角色名、pass、reaction。
+    /// </summary>
+    private static int ExportRuntimeEvents(string[] args)
+    {
+        Tiisu.App.Program.TryUseUtf8Console();
+        if (args.Length < 2)
+        {
+            Console.Error.WriteLine("--export-runtime-events 需要输出 jsonl 路径");
+            return 2;
+        }
+
+        string outPath = Path.GetFullPath(args[1]);
+        int games = 200;
+        uint startSeed = 1;
+        int mode = 4;
+        for (int i = 2; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--games":
+                    if (i + 1 >= args.Length || !int.TryParse(args[++i], out games) || games <= 0)
+                    {
+                        Console.Error.WriteLine("--games 需要正整数");
+                        return 2;
+                    }
+
+                    break;
+                case "--start-seed":
+                    if (i + 1 >= args.Length || !uint.TryParse(args[++i], out startSeed))
+                    {
+                        Console.Error.WriteLine("--start-seed 需要非负整数");
+                        return 2;
+                    }
+
+                    break;
+                case "--mode":
+                    if (i + 1 >= args.Length || !int.TryParse(args[++i], out mode) || mode <= 0)
+                    {
+                        Console.Error.WriteLine("--mode 需要正整数");
+                        return 2;
+                    }
+
+                    break;
+                default:
+                    Console.Error.WriteLine("未知参数: " + args[i]);
+                    return 2;
+            }
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
+        var options = new JsonSerializerOptions { WriteIndented = false };
+        using var writer = new StreamWriter(outPath, false, new System.Text.UTF8Encoding(false));
+        for (int g = 0; g < games; g++)
+        {
+            uint seed = startSeed + (uint)g;
+            var settings = new Settings
+            {
+                AiSeatLocks = new[] { 4, 4, 4, 4 },
+                AiPersonaMode = true,
+                RecordTiles = false,
+            };
+            var runtime = new MatchRuntime(
+                settings,
+                new Mulberry32Random(seed),
+                _ => { },
+                saveStore: null,
+                stats: null,
+                roundLog: null,
+                matchSeed: seed);
+            runtime.AllSeatsAi = true;
+            runtime.StartMatch(mode);
+            var row = new
+            {
+                Seed = seed,
+                Players = runtime.Engine.Players.Select(p => p.Name).ToArray(),
+                Scores = runtime.FinalScores,
+                Events = runtime.Events.Select(e => new
+                {
+                    e.Type,
+                    e.Round,
+                    e.Player,
+                    e.Tile,
+                    e.Detail,
+                }).ToArray(),
+            };
+            writer.WriteLine(JsonSerializer.Serialize(row, options));
+        }
+
+        Console.WriteLine($"runtime events: {games} games -> {outPath}");
+        return 0;
+    }
+
+    private static int ExportEvents(string[] args)
+    {
+        Tiisu.App.Program.TryUseUtf8Console();
+        if (args.Length < 2)
+        {
+            Console.Error.WriteLine("--export-events 需要输出 jsonl 路径");
+            return 2;
+        }
+
+        string outPath = Path.GetFullPath(args[1]);
+        int games = 1000;
+        uint startSeed = 1;
+        int mode = 4;
+        int jobs = Math.Max(1, Environment.ProcessorCount / 2);
+        for (int i = 2; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--games":
+                    if (i + 1 >= args.Length || !int.TryParse(args[++i], out games) || games <= 0)
+                    {
+                        Console.Error.WriteLine("--games 需要正整数");
+                        return 2;
+                    }
+
+                    break;
+                case "--start-seed":
+                    if (i + 1 >= args.Length || !uint.TryParse(args[++i], out startSeed))
+                    {
+                        Console.Error.WriteLine("--start-seed 需要非负整数");
+                        return 2;
+                    }
+
+                    break;
+                case "--mode":
+                    if (i + 1 >= args.Length || !int.TryParse(args[++i], out mode) || mode <= 0)
+                    {
+                        Console.Error.WriteLine("--mode 需要正整数");
+                        return 2;
+                    }
+
+                    break;
+                case "--jobs":
+                    if (i + 1 >= args.Length || !int.TryParse(args[++i], out jobs) || jobs <= 0)
+                    {
+                        Console.Error.WriteLine("--jobs 需要正整数");
+                        return 2;
+                    }
+
+                    break;
+                default:
+                    Console.Error.WriteLine("未知参数: " + args[i]);
+                    return 2;
+            }
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
+        object writeLock = new();
+        int written = 0;
+        var options = new JsonSerializerOptions { WriteIndented = false };
+        using var writer = new StreamWriter(outPath, false, new System.Text.UTF8Encoding(false));
+        Parallel.For(0, games, new ParallelOptions { MaxDegreeOfParallelism = jobs }, g =>
+        {
+            uint seed = startSeed + (uint)g;
+            var result = Tiisu.Engine.SelfPlay.SelfPlayDriver.Run(seed, mode);
+            var row = new
+            {
+                Seed = seed,
+                Mode = mode,
+                result.Rounds,
+                result.FinalScores,
+                Events = result.Events.Select(e => new
+                {
+                    e.Type,
+                    e.Round,
+                    e.Player,
+                    e.Tile,
+                    e.Detail,
+                }).ToArray(),
+            };
+            string line = JsonSerializer.Serialize(row, options);
+            lock (writeLock)
+            {
+                writer.WriteLine(line);
+                written++;
+            }
+        });
+        Console.WriteLine($"events: {written} games -> {outPath}");
+        return 0;
+    }
+
     private static int ExportSelfPlay(string[] args)
     {
         string outPath = args.Length > 1 ? args[1] : "dist/selfplay.jsonl";
@@ -53,6 +243,10 @@ internal static class DevCommands
         int sampleEvery = 1;
         double explore = 0;
         string policy = "argmax";
+        bool personaStyle = false;
+        bool personaNeuralStyle = false;
+        double teacherStyleStrength = 1.0;
+        double teacherDangerCoefficient = 0.55;
         double temperature = 1.0;
         int topK = 0;
         for (int i = 1; i < args.Length; i++)
@@ -64,6 +258,21 @@ internal static class DevCommands
             if (args[i] == "--sample-every" && i + 1 < args.Length && int.TryParse(args[i + 1], out int se)) sampleEvery = Math.Max(1, se);
             if (args[i] == "--explore" && i + 1 < args.Length && double.TryParse(args[i + 1], out double ex)) explore = Math.Clamp(ex, 0, 0.9);
             if (args[i] == "--policy" && i + 1 < args.Length) policy = args[++i].ToLowerInvariant();
+            if (args[i] == "--persona-style") personaStyle = true;
+            if (args[i] == "--persona-neural-style") personaNeuralStyle = true;
+            if (args[i] == "--teacher-style-strength" && i + 1 < args.Length
+                && double.TryParse(args[i + 1], System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out double ts))
+            {
+                teacherStyleStrength = Math.Clamp(ts, 0.5, 4.0);
+            }
+
+            if (args[i] == "--teacher-danger-coefficient" && i + 1 < args.Length
+                && double.TryParse(args[i + 1], System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out double dc))
+            {
+                teacherDangerCoefficient = Math.Clamp(dc, 0.1, 6.0);
+            }
             if (args[i] == "--temperature" && i + 1 < args.Length && double.TryParse(args[i + 1], out double temp)) temperature = Math.Clamp(temp, 0.05, 5.0);
             if (args[i] == "--top-k" && i + 1 < args.Length && int.TryParse(args[i + 1], out int k)) topK = Math.Clamp(k, 0, 14);
         }
@@ -75,6 +284,25 @@ internal static class DevCommands
         Parallel.For(0, games, new ParallelOptions { MaxDegreeOfParallelism = jobs }, g =>
         {
             var samples = new List<SelfPlaySample>();
+            var personas = Tiisu.Engine.Ai.AiPersonaCatalog.Pick((uint)(gameSeed + g), 4);
+            Tiisu.Engine.Ai.AiStyle StyleForPersona(int player)
+            {
+                var style = personas[player].ToStyle();
+                if (Math.Abs(teacherStyleStrength - 1.0) < 1e-6)
+                {
+                    return style;
+                }
+
+                return (style with
+                {
+                    Attack = 1 + (style.Attack - 1) * teacherStyleStrength,
+                    Defense = 1 + (style.Defense - 1) * teacherStyleStrength,
+                    Meld = 1 + (style.Meld - 1) * teacherStyleStrength,
+                    Value = 1 + (style.Value - 1) * teacherStyleStrength,
+                    Pursuit = 1 + (style.Pursuit - 1) * teacherStyleStrength,
+                }).Clamped();
+            }
+
             var opts = new Tiisu.Engine.SelfPlay.SelfPlayOptions
             {
                 ModeTarget = mode,
@@ -97,9 +325,36 @@ internal static class DevCommands
                         Game = g,
                         ShantenBefore = before,
                         ShantenAfter = afterShanten,
+                        Persona = personas[player].Id,
                     });
                 },
-                DiscardPolicy = policy == "neural"
+                DiscardPolicy = personaNeuralStyle
+                    ? (engine, player, rng) =>
+                    {
+                        var ctx = Tiisu.Engine.SelfPlay.SelfPlayDriver.BuildNeuralContext(engine, player);
+                        var style = StyleForPersona(player);
+                        int idx = Tiisu.Engine.Ai.NeuralPolicyAi.ChooseDiscard(
+                            ctx, style, dangerCoefficient: teacherDangerCoefficient);
+                        if (idx >= 0)
+                        {
+                            return idx;
+                        }
+
+                        return Tiisu.Engine.Ai.TieredAi.Decide(
+                            ctx with { Style = style },
+                            Tiisu.Engine.Ai.AiLevel.Hard,
+                            rng).Index;
+                    }
+                    : personaStyle
+                    ? (engine, player, rng) =>
+                        Tiisu.Engine.Ai.TieredAi.Decide(
+                            Tiisu.Engine.SelfPlay.SelfPlayDriver.BuildNeuralContext(engine, player) with
+                            {
+                                Style = personas[player].ToStyle(),
+                            },
+                            Tiisu.Engine.Ai.AiLevel.Hard,
+                            rng).Index
+                    : policy == "neural"
                     ? (engine, player, rng) => Tiisu.Engine.Ai.NeuralPolicyAi.SampleDiscard(
                         Tiisu.Engine.SelfPlay.SelfPlayDriver.BuildNeuralContext(engine, player),
                         null,
@@ -170,6 +425,7 @@ internal static class DevCommands
         public int Round { get; set; }
         public int ShantenBefore { get; set; }
         public int ShantenAfter { get; set; }
+        public string Persona { get; set; } = string.Empty;
         public int Game { get; set; }
         public int Step { get; set; }
         public int FinalRank { get; set; }
@@ -3929,7 +4185,7 @@ internal static class DevCommands
 
     /// <summary>全部可选组的规范顺序（MCTS 放最后，默认不跑）。</summary>
     internal static readonly string[] AbAiAllVariants =
-        { "baseline", "pursuit", "v2", "wide", "simple", "normal", "mcts" };
+        { "baseline", "pursuit", "v2", "wide", "hard", "persona-hard", "persona-neural", "persona-policy", "persona-residual", "persona-table", "simple", "normal", "mcts" };
 
     /// <summary>未显式给 <c>--variants</c> 时的默认组：不含 MCTS（200ms/步太慢）。</summary>
     internal static readonly string[] AbAiDefaultVariants = { "baseline", "simple", "normal" };
@@ -4394,6 +4650,8 @@ internal static class DevCommands
                     {
                         AiSeatLocks = new[] { 4, 4, 4, 4 },
                         AiStyle = style,
+                        // A/B 的 baseline 必须是纯 7Neuu；角色风格只通过焦点 override 进入。
+                        AiPersonaMode = false,
                     };
 
                     var runtime = new MatchRuntime(
@@ -4406,8 +4664,17 @@ internal static class DevCommands
                         matchSeed: seed)
                     {
                         AllSeatsAi = true,
+                        AllSeatsPersonaStyle = variant == "persona-table",
+                        RotatePersonaPerMatch = false,
                         AiAbOverride = new MatchRuntime.AiSeatAbOverride(
-                            seat, setup.Level, setup.WeightsPath, setup.Pursuit, style, setup.Mcts),
+                            seat, setup.Level, setup.WeightsPath, setup.Pursuit, style, setup.Mcts,
+                            variant is "persona-hard" or "persona-neural" or "persona-policy" or "persona-residual",
+                            variant == "persona-policy"
+                                ? Path.Combine(Environment.CurrentDirectory, "artifacts", "ml", "persona_policy_1000")
+                                : null,
+                            variant == "persona-residual"
+                                ? Path.Combine(Environment.CurrentDirectory, "artifacts", "ml", "persona_residual")
+                                : null),
                     };
 
                     NeuralPolicyAi.ResetDiagnostics();
@@ -4582,6 +4849,18 @@ internal static class DevCommands
             "焦点座位 7Neuu + v2 权重；其余三家 7Neuu v4"),
         "wide" => (AiLevel.Neural, candidatePath, false, pursuitFlag, false,
             "焦点座位 7Neuu + 候选模型（--candidate，339 维/384 hidden 或任意 hidden）；其余三家 7Neuu v4"),
+        "hard" => (AiLevel.Hard, null, false, false, false,
+            "焦点座位 Hard；其余三家 7Neuu v4"),
+        "persona-hard" => (AiLevel.Hard, null, false, false, false,
+            "焦点座位 Hard + 角色风格；其余三家 7Neuu v4"),
+        "persona-neural" => (AiLevel.Neural, null, false, false, false,
+            "焦点座位 7Neuu v4 + 角色风格；其余三家 7Neuu v4"),
+        "persona-policy" => (AiLevel.Neural, null, false, false, false,
+            "焦点座位角色策略权重（persona_policy_1000）；其余三家 7Neuu v4"),
+        "persona-residual" => (AiLevel.Neural, null, false, false, false,
+            "焦点座位 7Neuu v4 + 角色残差头；其余三家 7Neuu v4"),
+        "persona-table" => (AiLevel.Neural, null, false, false, false,
+            "四家都按角色特质决策；用于评估整桌角色风格"),
         "mcts" => (AiLevel.Shura, null, true, false, true,
             "焦点座位 Shura + MCTS（200ms/步，隔离组）；其余三家 7Neuu v4"),
         "simple" => (AiLevel.Simple, null, false, false, false,
@@ -4898,6 +5177,16 @@ internal static class DevCommands
             + $"{Fmt(v.DiscardTurnMean)}/{Fmt(v.DiscardTurnP50)}/{Fmt(v.DiscardTurnP90)}\t"
             + $"{Fmt(v.DrawTurnMean)}/{Fmt(v.DrawTurnP50)}/{Fmt(v.DrawTurnP90)}\t"
             + $"{Fmt(v.StrategyEntropy)}\t{v.YakuCoverage}\t{model}");
+    }
+
+    /// <summary>下载 7Neuu 权重到用户模型目录并校验。</summary>
+    private static int DownloadWeights()
+    {
+        bool ok = ModelWeightsStore.DownloadAsync().GetAwaiter().GetResult();
+        Console.WriteLine(ok
+            ? $"weights: OK -> {ModelWeightsStore.FilePath}"
+            : "weights: FAILED (check network or mirror)");
+        return ok ? 0 : 1;
     }
 
     /// <summary><c>--smoke-ruleset-switch</c>：设置切到推倒胡并重置后，引擎必须真的换成推倒胡。</summary>
@@ -6012,6 +6301,12 @@ internal static class DevCommands
             case "--export-selfplay":
                 return ExportSelfPlay(args);
 
+            case "--export-events":
+                return ExportEvents(args);
+
+            case "--export-runtime-events":
+                return ExportRuntimeEvents(args);
+
             case "--check-publish":
                 return CheckPublish(args);
 
@@ -6072,6 +6367,8 @@ internal static class DevCommands
                 return SmokeAb(args);
             case "--ab-ai":
                 return AbAi(args);
+            case "--download-weights":
+                return DownloadWeights();
             case "--smoke-ruleset-switch":
                 return SmokeRulesetSwitch();
             case "--smoke-neural":

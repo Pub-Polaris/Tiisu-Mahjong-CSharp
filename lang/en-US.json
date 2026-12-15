@@ -1216,6 +1216,21 @@
       }
     },
     "ui": {
+      "aiInfo": {
+        "title": "AI info",
+        "subtitle": "Local 7Neuu policy · public information only",
+        "model": "Model",
+        "device": "Device",
+        "status": "Weights",
+        "available": "Installed · {format}",
+        "missing": "Missing · AI discards only, round not scored",
+        "path": "Path",
+        "sha": "SHA-256",
+        "personas": "Personas",
+        "fairness": "Fairness",
+        "fairnessText": "No wall order, no opponents' concealed hands; own hand and public table state only.",
+        "back": "Back"
+      },
       "rules": {
         "title": "Rules",
         "subtitle": "Tiisu Mahjong · Differences from standard riichi",
@@ -1415,13 +1430,36 @@
           "title": "Menu",
           "resume": "Resume",
           "settings": "Settings",
-          "mainMenu": "Main Menu"
+          "mainMenu": "Main Menu",
+          "leaveTitle": "Return to main menu?",
+          "leaveBody": "The current game is saved automatically and can be continued from the main menu."
         },
         "pattern": "Pattern"
       },
       "menu": {
         "navHint": "↑↓←→ Select · Enter Confirm",
-        "profileButton": "Player: {name}"
+        "profileButton": "Player: {name}",
+        "mode1": "One hand",
+        "mode4": "East game",
+        "mode8": "South game",
+        "mode16": "Full game"
+      },
+      "newGame": {
+        "title": "New game",
+        "slotLabel": "Choose save slot",
+        "slot": "Slot {slot}",
+        "modeLabel": "Choose match length",
+        "overwrite": "This slot already has a match. Starting a new game will overwrite it. Continue?",
+        "back": "Back"
+      },
+      "loadGame": {
+        "title": "Continue",
+        "subtitle": "Choose a save slot",
+        "slot": "Slot {slot}",
+        "empty": "Empty slot",
+        "detail": "Mode {mode} · hand {hand}",
+        "versionMismatch": "The version has changed; this save is no longer compatible. Start a new game.",
+        "back": "Back"
       },
       "profile": {
         "title": "Local Players",
@@ -1490,8 +1528,15 @@
           "aiStyleDefense": "Defense",
           "aiStyleMeld": "Calls",
           "aiStyleValue": "Value",
-          "aiStylePursuit": "Pursuit"
+          "aiStylePursuit": "Pursuit",
+          "aiPersona": "Character AI",
+          "aiPersonaStyle": "Character style affects decisions",
+          "aiPersonaRotate": "Randomize characters each match",
+          "aiReactionScale": "Reaction speed",
+          "aiPersonaSeat": "Character · {seat}",
+          "aiPersonaPreview": "Character preview"
         },
+        "personaAuto": "Auto",
         "ruleset": {
           "qizi": "Tiisu",
           "tuidaohu": "Tuidao Hu"
@@ -1686,6 +1731,12 @@
       }
     },
     "runtime": {
+      "weights": {
+        "missingTitle": "AI weights missing",
+        "missingBody": "7Neuu weights were not found. Download them from HuggingFace now, or place them in the model directory later.\nWithout weights the AI only discards and the round is not scored.\n\n{url}",
+        "downloaded": "AI weights downloaded",
+        "downloadFailed": "AI weight download failed. Retry online, or download manually and place the file in the model directory."
+      },
       "msg": {
         "snapshotStale": "The view is behind (snapshot version mismatch); the last action was ignored. Try again.",
         "noSave": "No save to resume",
@@ -1706,6 +1757,8 @@
         "tileNotInHand": "That tile is not in your hand",
         "handNot14": "Hand is not 14 tiles; cannot self-draw",
         "handCannotWin": "Hand cannot win",
+        "winNoYaku": "No yaku — cannot win",
+        "winBelowFu": "Below {base} fu (currently {fu}) — cannot win",
         "winBanned": "Winning is forbidden this round/turn",
         "meldUnavailable": "That meld is not available",
         "pushFlowUnavailable": "Hand does not meet the push-flow condition",
@@ -1917,5 +1970,25 @@
     }
   },
   "役种表": "Yaku table",
-  "打牌指南": "Strategy guide"
+  "打牌指南": "Strategy guide",
+  "persona": {
+    "archetype": {
+      "steady": "Steady",
+      "aggressive": "Aggressive",
+      "closed": "Closed hand",
+      "observer": "Observer",
+      "defensive": "Defensive",
+      "volatile": "Volatile",
+      "balanced": "Balanced",
+      "caller": "Caller"
+    },
+    "yan": { "name": "Yan" },
+    "sun": { "name": "Sun" },
+    "xian": { "name": "Xian" },
+    "deng": { "name": "Deng" },
+    "shuang": { "name": "Shuang" },
+    "ye": { "name": "Ye" },
+    "yue": { "name": "Yue" },
+    "ling": { "name": "Ling" }
+  }
 }

@@ -1216,6 +1216,21 @@
       }
     },
     "ui": {
+      "aiInfo": {
+        "title": "AI 情報",
+        "subtitle": "ローカル 7Neuu ポリシー · 公開情報のみ",
+        "model": "モデル",
+        "device": "推論デバイス",
+        "status": "重み",
+        "available": "インストール済み · {format}",
+        "missing": "未インストール · AI は捨て牌のみ、本局は集計なし",
+        "path": "パス",
+        "sha": "SHA-256",
+        "personas": "キャラクター",
+        "fairness": "公平性",
+        "fairnessText": "牌山や他家の手牌は読まず、自分の手牌と公開場況のみ使用します。",
+        "back": "戻る"
+      },
       "rules": {
         "title": "ルール",
         "subtitle": "七子麻雀 · 標準リーチ麻雀との違い",
@@ -1415,13 +1430,36 @@
           "title": "メニュー",
           "resume": "再開",
           "settings": "{設定|せってい}",
-          "mainMenu": "メインメニュー"
+          "mainMenu": "メインメニュー",
+          "leaveTitle": "メインメニューに戻りますか？",
+          "leaveBody": "現在の対局は自動保存され、メインメニューから続行できます。"
         },
         "pattern": "牌型"
       },
       "menu": {
         "navHint": "↑↓←→ 選択 · Enter 決定",
-        "profileButton": "プレイヤー：{name}"
+        "profileButton": "プレイヤー：{name}",
+        "mode1": "一局",
+        "mode4": "東風戦",
+        "mode8": "南風戦",
+        "mode16": "全荘"
+      },
+      "newGame": {
+        "title": "新しい対局",
+        "slotLabel": "保存スロットを選択",
+        "slot": "スロット {slot}",
+        "modeLabel": "対局形式を選択",
+        "overwrite": "このスロットには対局があります。新しい対局で上書きしますか？",
+        "back": "戻る"
+      },
+      "loadGame": {
+        "title": "続きから",
+        "subtitle": "保存スロットを選択",
+        "slot": "スロット {slot}",
+        "empty": "空のスロット",
+        "detail": "モード {mode} · {hand} 局目",
+        "versionMismatch": "バージョンが変更されたため、この保存は使用できません。新しい対局を開始してください。",
+        "back": "戻る"
       },
       "profile": {
         "title": "ローカルプレイヤー",
@@ -1490,8 +1528,15 @@
           "aiStyleDefense": "守り",
           "aiStyleMeld": "副露",
           "aiStyleValue": "打点",
-          "aiStylePursuit": "追い役"
+          "aiStylePursuit": "追い役",
+          "aiPersona": "キャラクターAI",
+          "aiPersonaStyle": "キャラ性格を判断に反映",
+          "aiPersonaRotate": "毎試合キャラを抽選",
+          "aiReactionScale": "反応速度",
+          "aiPersonaSeat": "キャラ · {seat}",
+          "aiPersonaPreview": "キャラ一覧"
         },
+        "personaAuto": "自動",
         "ruleset": {
           "qizi": "七子",
           "tuidaohu": "推倒胡"
@@ -1686,6 +1731,12 @@
       }
     },
     "runtime": {
+      "weights": {
+        "missingTitle": "AI 重みがありません",
+        "missingBody": "7Neuu の重みが見つかりません。HuggingFace からダウンロードするか、後でモデルディレクトリに置いてください。\n重みがない場合、AI は捨て牌のみ行い、本局は集計されません。\n\n{url}",
+        "downloaded": "AI 重みのダウンロードが完了しました",
+        "downloadFailed": "AI 重みのダウンロードに失敗しました。オンラインで再試行するか、手動でモデルディレクトリに置いてください。"
+      },
       "msg": {
         "snapshotStale": "画面が追いついていません（スナップショット不一致）。直前の操作は無視されました。もう一度押してください",
         "noSave": "復元できるセーブがありません",
@@ -1706,6 +1757,8 @@
         "tileNotInHand": "その牌は手牌にありません",
         "handNot14": "手牌が14枚ではないためツモ和了できません",
         "handCannotWin": "手牌は和了できません",
+        "winNoYaku": "役なしのため和了できません",
+        "winBelowFu": "符が不足しています（現在 {fu}、基準 {base}）",
         "winBanned": "本局／本巡は和了禁止のため宣言できません",
         "meldUnavailable": "その副露は使用できません",
         "pushFlowUnavailable": "現在の手牌は押し流局の条件を満たしていません",
@@ -1917,5 +1970,25 @@
     }
   },
   "役种表": "役種表",
-  "打牌指南": "打牌ガイド"
+  "打牌指南": "打牌ガイド",
+  "persona": {
+    "archetype": {
+      "steady": "堅守",
+      "aggressive": "攻撃",
+      "closed": "門前",
+      "observer": "観察",
+      "defensive": "防御",
+      "volatile": "波乱",
+      "balanced": "均衡",
+      "caller": "副露"
+    },
+    "yan": { "name": "硯" },
+    "sun": { "name": "隼" },
+    "xian": { "name": "弦" },
+    "deng": { "name": "灯" },
+    "shuang": { "name": "霜" },
+    "ye": { "name": "野" },
+    "yue": { "name": "月" },
+    "ling": { "name": "鈴" }
+  }
 }

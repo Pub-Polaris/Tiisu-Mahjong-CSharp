@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Windows.Forms;
 using Tiisu.App.Assets;
 using Tiisu.App.Rendering;
 using Tiisu.App.Runtime;
@@ -1087,6 +1088,16 @@ public sealed class TableScreen : Screen
 
     private void ActivatePause(int index)
     {
+        if (index == 2
+            && MessageBox.Show(
+                L.T("app.ui.table.pause.leaveBody"),
+                L.T("app.ui.table.pause.leaveTitle"),
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question) != DialogResult.Yes)
+        {
+            return;
+        }
+
         _pauseMenu = false;
         switch (index)
         {
@@ -1177,6 +1188,7 @@ public sealed class MenuScreen : Screen
     private int _focusButton = -1;
     private float _textScale = 1f;
     private string _playerName = string.Empty;
+    private bool _resumeAvailable;
 
     public MenuScreen(UiLayout layout, Func<string, bool> onAction, Action<string>? openUrl = null,
         string? playerName = null) : base("menu")
@@ -1240,19 +1252,23 @@ public sealed class MenuScreen : Screen
                     break;
 
                 case "button":
-                    bool isHover = _hover.Contains(el.Id);
-                    var fill = isHover ? Color.Rgb(52, 86, 78) : ParseColor(el.Fill, Color.Rgb(34, 52, 56));
+                    bool disabled = string.Equals(el.Id, "btnResume", StringComparison.Ordinal) && !_resumeAvailable;
+                    bool isHover = !disabled && _hover.Contains(el.Id);
+                    var fill = disabled
+                        ? Color.Rgb(24, 32, 36)
+                        : isHover ? Color.Rgb(52, 86, 78) : ParseColor(el.Fill, Color.Rgb(34, 52, 56));
                     c.FillRoundRect(el.Rect, el.Radius <= 0 ? 10 : el.Radius, fill);
                     bool focused = _focusButton >= 0 && _focusButton < _buttons.Count && ReferenceEquals(_buttons[_focusButton], el);
                     c.StrokeRoundRect(el.Rect, el.Radius <= 0 ? 10 : el.Radius,
-                        focused ? Color.Rgb(242, 201, 76) : ParseColor(el.Border, Color.Rgb(196, 168, 96)),
-                        focused ? 2.5f : 1.5f);
+                        disabled ? Color.Rgb(62, 78, 74)
+                            : focused ? Color.Rgb(242, 201, 76) : ParseColor(el.Border, Color.Rgb(196, 168, 96)),
+                        focused && !disabled ? 2.5f : 1.5f);
                     string label = string.Equals(el.Id, "btnProfile", StringComparison.Ordinal)
                         ? L.T("app.ui.menu.profileButton", ("name", _playerName))
                         : UiText.Tr(el.Text ?? el.Id);
                     var style = FitButtonStyle(c, label, el.Rect, el.FontSize);
                     c.DrawText(label, el.Rect,
-                        ParseColor(el.FontColor, Color.Rgb(240, 236, 220)), style);
+                        disabled ? Color.Rgb(105, 118, 112) : ParseColor(el.FontColor, Color.Rgb(240, 236, 220)), style);
                     break;
             }
         }
@@ -1268,6 +1284,9 @@ public sealed class MenuScreen : Screen
 
     /// <summary>档案改名/切换后刷新菜单右上角的玩家按钮。</summary>
     public void RefreshPlayerName(string name) => SetPlayerName(name);
+
+    /// <summary>没有可恢复存档时隐藏“继续上局”。</summary>
+    public void SetResumeAvailable(bool available) => _resumeAvailable = available;
 
     private static TextStyle FitButtonStyle(ICanvas c, string text, RectF rect, float size)
     {
@@ -1396,6 +1415,11 @@ public sealed class MenuScreen : Screen
 
             if (el.Type == "button" && el.Rect.Contains(x, y) && !string.IsNullOrEmpty(el.Action))
             {
+                if (string.Equals(el.Id, "btnResume", StringComparison.Ordinal) && !_resumeAvailable)
+                {
+                    return true;
+                }
+
                 return _onAction(el.Action!);
             }
         }

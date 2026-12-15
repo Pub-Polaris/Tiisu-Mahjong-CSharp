@@ -14,7 +14,7 @@ public sealed class Player
 
     public int Index { get; }
 
-    public string Name { get; }
+    public string Name { get; set; }
 
     public bool IsHuman { get; set; }
 

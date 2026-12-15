@@ -664,7 +664,7 @@ public sealed class TableSceneSkia : ITableScene
             return;
         }
 
-        float badgeW = UiText.IsEnglish || UiText.IsJapanese ? 82f : 62f;
+        float badgeW = UiText.IsEnglish || UiText.IsJapanese ? 96f : 78f;
         const float badgeH = 24f;
         TableSkin skin = SkinStore.Current;
 
@@ -698,7 +698,7 @@ public sealed class TableSceneSkia : ITableScene
                 c.StrokeRoundRect(box, 7, Color.Rgb(150, 170, 160).WithAlpha(90), 1f);
             }
 
-            c.DrawText((UiText.IsEnglish ? WindShort(view.Wind) : UiText.IsJapanese ? UiText.Tr(view.Wind) : view.Wind) + "·" + level, box,
+            c.DrawText(UiText.Tr(view.Name) + "·" + level, box,
                 Color.Rgb(214, 230, 220), new TextStyle(13, Bold: true, Center: true));
         }
     }
