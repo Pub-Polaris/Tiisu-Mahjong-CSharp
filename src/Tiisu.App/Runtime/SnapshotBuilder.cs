@@ -33,7 +33,10 @@ public static class SnapshotBuilder
         TenpaiHintCache? tenpaiCache = null,
         IReadOnlyList<int>? reactionMs = null,
         IReadOnlyList<double>? pressures = null,
-        IReadOnlyList<string>? archetypes = null)
+        IReadOnlyList<string>? archetypes = null,
+        bool? hasAnkanHint = null,
+        bool? hasKakanHint = null,
+        WinResult? winHintResult = null)
     {
         ArgumentNullException.ThrowIfNull(engine);
 
@@ -144,12 +147,12 @@ public static class SnapshotBuilder
                 continue;
             }
 
-            hasAnkan = AiPlayer.CanAnkan(player.Hand) is Tile ankan
-                && (!player.IsCalled || engine.CallAllowsAnkan(player, ankan, out _));
+            hasAnkan = hasAnkanHint ?? (AiPlayer.CanAnkan(player.Hand) is Tile ankan
+                && (!player.IsCalled || engine.CallAllowsAnkan(player, ankan, out _)));
             if (!hasAnkan)
             {
-                hasKakan = AiPlayer.CanKakan(player.Hand, player.Melds) is Tile kakan
-                    && (!player.IsCalled || engine.CallAllowsKakan(player, kakan, out _));
+                hasKakan = hasKakanHint ?? (AiPlayer.CanKakan(player.Hand, player.Melds) is Tile kakan
+                    && (!player.IsCalled || engine.CallAllowsKakan(player, kakan, out _)));
             }
 
             break;
@@ -191,7 +194,7 @@ public static class SnapshotBuilder
             // 14 张形和牌时顺手把当前总赋/门槛赋投影给 UI；13 张形只显示起和线。
             if (phase == "human_discard" && self.TotalTiles() == 14 + self.KongCount())
             {
-                var eval = engine.EvaluateWinFor(self, self.Hand, selfDraw: true, self.LastDraw);
+                var eval = winHintResult ?? engine.EvaluateWinFor(self, self.Hand, selfDraw: true, self.LastDraw);
                 if (eval.Success || eval.Reason == "no_yaku")
                 {
                     selfWinShape = true;

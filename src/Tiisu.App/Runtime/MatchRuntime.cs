@@ -298,6 +298,10 @@ public sealed class MatchRuntime
 
     public TableViewModel Snapshot => _snapshot;
 
+    private WinResult? _projectedWinResult;
+    private bool _projectedHasAnkan;
+    private bool _projectedHasKakan;
+
     /// <summary>最近一局结算明细；局末统计/回放用。流局为空。</summary>
     public IReadOnlyList<SettlementDetail> LastSettlementDetails => _lastDetails;
 
@@ -3210,6 +3214,9 @@ public sealed class MatchRuntime
 
     public HumanAction AvailableActions()
     {
+        _projectedWinResult = null;
+        _projectedHasAnkan = false;
+        _projectedHasKakan = false;
         var actions = HumanAction.None;
         int human = HumanIndex;
         if (human < 0)
@@ -3229,6 +3236,7 @@ public sealed class MatchRuntime
                 {
                     var observation = SelfPlayDriver.BuildObservation(_engine, human);
                     var tsumo = AiPlayer.CheckTsumo(observation, _checker);
+                    _projectedWinResult = tsumo;
                     if (tsumo.Success)
                     {
                         if (!banned)
@@ -3253,12 +3261,14 @@ public sealed class MatchRuntime
                     {
                         // 报听：只有听牌形不变的暗杠可点。
                         canKan = !player.IsCalled || _engine.CallAllowsAnkan(player, ankan.Value, out _);
+                        _projectedHasAnkan = canKan;
                     }
 
                     if (!canKan && AiPlayer.CanKakan(ViewOf(player)) is Tile kakan
                         && (!player.IsCalled || _engine.CallAllowsKakan(player, kakan, out _)))
                     {
                         // 报听：只有听牌形不变的加杠可点；大明杠不在这个入口。
+                        _projectedHasKakan = true;
                         canKan = true;
                     }
 
@@ -3383,7 +3393,10 @@ public sealed class MatchRuntime
             _tenpaiCache,
             _lastReactionMs,
             _tablePressure.Values,
-            PersonaArchetypes()) with
+            PersonaArchetypes(),
+            _projectedHasAnkan,
+            _projectedHasKakan,
+            _projectedWinResult) with
         {
             Revision = ++_snapshotRevision,
         };
