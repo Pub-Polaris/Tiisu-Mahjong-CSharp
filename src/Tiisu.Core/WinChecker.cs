@@ -409,8 +409,8 @@ public sealed partial class WinChecker
         WinContext? context)
     {
         _evaluation = new Evaluation(
-            winTile, context, hand.ToList(), ankanCount, minkanCount,
-            melds.ToList(), selfDraw, E.ForcedGroups, null);
+            winTile, context, hand, ankanCount, minkanCount,
+            melds, selfDraw, E.ForcedGroups, null);
 
         var meldTiles = new List<Tile>();
         foreach (var meld in melds)
