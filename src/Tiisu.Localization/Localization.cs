@@ -61,6 +61,30 @@ public static class L
         return key;
     }
 
+    public static string T(string key, (string Name, object? Value) arg)
+    {
+        string value = T(key);
+        if (value.Length == 0 || string.IsNullOrWhiteSpace(arg.Name))
+        {
+            return value;
+        }
+
+        return Placeholder.Replace(value, m =>
+        {
+            if (!string.Equals(m.Groups[1].Value, arg.Name, StringComparison.Ordinal))
+            {
+                return m.Value;
+            }
+
+            return arg.Value switch
+            {
+                null => string.Empty,
+                IFormattable f => f.ToString(null, CultureInfo.CurrentCulture),
+                _ => arg.Value.ToString() ?? string.Empty,
+            };
+        });
+    }
+
     public static string T(string key, params (string Name, object? Value)[] args)
     {
         string value = T(key);
