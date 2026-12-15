@@ -29,7 +29,7 @@ public sealed record TenpaiHints(
 /// </summary>
 public sealed class TenpaiHintCache
 {
-    private readonly object _gate = new();
+    // 只允许引擎线程在快照构建期间调用；不加锁，避免每帧 lock 开销。
     private readonly Entry[] _slots = new Entry[4];
 
     private struct Entry
@@ -43,20 +43,17 @@ public sealed class TenpaiHintCache
     {
         var key = Key.From(engine, player, settings);
         int slot = player.Index is >= 0 and < 4 ? player.Index : 0;
-        lock (_gate)
+        ref Entry entry = ref _slots[slot];
+        if (ReferenceEquals(entry.Engine, engine) && entry.Key.Equals(key))
         {
-            ref Entry entry = ref _slots[slot];
-            if (ReferenceEquals(entry.Engine, engine) && entry.Key.Equals(key))
-            {
-                return entry.Value;
-            }
-
-            var value = SnapshotBuilder.BuildTenpaiHints(engine, player);
-            entry.Engine = engine;
-            entry.Key = key;
-            entry.Value = value;
-            return value;
+            return entry.Value;
         }
+
+        var value = SnapshotBuilder.BuildTenpaiHints(engine, player);
+        entry.Engine = engine;
+        entry.Key = key;
+        entry.Value = value;
+        return value;
     }
 
     private readonly struct Key : IEquatable<Key>
