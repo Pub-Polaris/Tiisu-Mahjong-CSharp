@@ -3533,6 +3533,7 @@ _lastOutcome = null;
         _matchStatsRecorded = false;
         _lastOutcome = null;
         _lastDetails = Array.Empty<SettlementDetail>();
+        _scoresBeforeWin = null;
         _pendingRon = null;
         _pendingMeld = null;
         _pendingChiList.Clear();
