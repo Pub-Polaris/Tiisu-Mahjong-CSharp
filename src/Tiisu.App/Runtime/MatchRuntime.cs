@@ -657,7 +657,8 @@ public sealed class MatchRuntime
         _pendingMeld = null;
         _pendingChiList.Clear();
         _phase = MatchPhase.Idle;
-        _lastOutcome = null;
+                _scoresBeforeWin = null;
+_lastOutcome = null;
         _firstDeal = true;
         _message = L.T("app.runtime.msg.reset");
         // 规则集可能在设置里切过：重置时按当前设置重建判役器与引擎，否则会退回默认七子。
