@@ -46,6 +46,9 @@ public sealed record RoundResult(
 {
     /// <summary>流局罚项的结构化转账明细（谁付给谁多少）；用于结算页拆账与审计。</summary>
     public IReadOnlyList<Tiisu.Engine.ScoreTransfer>? Transfers { get; init; }
+    
+    /// <summary>结算对应局的引擎纪元，供 UI 拒绝跨局旧结算。</summary>
+    public long RoundEpoch { get; init; }
 
     /// <summary>罚项账本与实际分数变化不一致时的差异；正常为 null。</summary>
     public IReadOnlyList<string>? PenaltyAudit { get; init; }
@@ -2988,6 +2991,7 @@ public sealed class MatchRuntime
               Details = details,
               DrawReason = drawReason,
               ScoresBefore = _scoresAtRoundStart.ToArray(),
+              RoundEpoch = _engine.RoundEpoch,
               Penalties = outcome.Kind is "flow" or "special_flow" ? _engine.LastFlowPenalties : null,
               Transfers = outcome.Kind is "flow" or "special_flow" ? _engine.LastFlowTransfers : null,
               PenaltyAudit = outcome.Kind is "flow" or "special_flow" && _engine.LastFlowPenaltyAudit.Count > 0
