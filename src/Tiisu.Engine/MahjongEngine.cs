@@ -258,6 +258,10 @@ public sealed partial class MahjongEngine
 
         RevealHands = false;
         _roundTransfers.Clear();
+        // 进入新局时丢弃上一局可能残留的荒牌罚项缓存，避免非荒牌结算读到旧账。
+        LastFlowPenalties = Array.Empty<string>();
+        LastFlowTransfers = Array.Empty<ScoreTransfer>();
+        LastFlowPenaltyAudit = Array.Empty<string>();
         foreach (var player in _players)
         {
             player.Reset();
