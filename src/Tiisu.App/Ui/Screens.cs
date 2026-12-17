@@ -35,6 +35,7 @@ public sealed class TableScreen : Screen
     private readonly SoundCueTracker _cues = new();
     /// <summary>结算覆盖层：左侧直接画和牌者手牌，右侧只给结果；多人和牌可翻页。</summary>
     private RoundResult? _settlement;
+    private long _lastRoundEpoch = -1;
     private bool _settlementHidden;
 
     private int _hover = -1;
@@ -297,9 +298,23 @@ public sealed class TableScreen : Screen
 
     private void OnSessionEvent(UiEvent uiEvent)
     {
+        if (uiEvent is StateChangedEvent stateEvent)
+        {
+            if (stateEvent.Snapshot.RoundEpoch < _lastRoundEpoch)
+            {
+                return;
+            }
+            _lastRoundEpoch = stateEvent.Snapshot.RoundEpoch;
+        }
+
         switch (uiEvent)
         {
             case RoundEndEvent end:
+                if (end.Result.RoundEpoch < _lastRoundEpoch)
+                {
+                    break;
+                }
+                _lastRoundEpoch = Math.Max(_lastRoundEpoch, end.Result.RoundEpoch);
                 _settlement = end.Result;
                 _settlementHidden = false;
                 break;
@@ -320,7 +335,8 @@ public sealed class TableScreen : Screen
     {
         using var perfFrame = PerfProbe.Measure("ui.frame");
         var vm = _snapshot();
-        if (vm.Phase is "round_end" or "match_over" && _settlement is { } settlement && !_settlementHidden)
+        if (vm.Phase is "round_end" or "match_over" && _settlement is { } settlement && !_settlementHidden
+            && (settlement.RoundEpoch == 0 || settlement.RoundEpoch == vm.RoundEpoch))
         {
             // 结算层直接用牌面画和牌者的手牌（不再渲染牌桌缩略图）。
             _overlay.Draw(c, settlement, vm, _layout);
