@@ -3012,6 +3012,24 @@ public sealed class MatchRuntime
             }
         }
 
+        if (result.Transfers is { Count: > 0 }
+            && result.ScoresBefore is { Count: 4 }
+            && result.Scores.SequenceEqual(result.ScoresBefore))
+        {
+            try
+            {
+                System.IO.File.AppendAllText(
+                    System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tiisu-error.log"),
+                    DateTime.Now.ToString("HH:mm:ss.fff")
+                    + $" flow-ledger-zero-delta hand={_engine.HandNumber} kind={result.Kind} transfers={result.Transfers.Count}"
+                    + Environment.NewLine);
+            }
+            catch
+            {
+                // 日志失败忽略
+            }
+        }
+
         AuditRoundResult(result);
         _roundStats.Add(BuildRoundStat(outcome, details));
 
