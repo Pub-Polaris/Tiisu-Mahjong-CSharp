@@ -165,6 +165,21 @@ public sealed class FlowPenaltyTests
         Assert.Empty(engine.LastFlowPenaltyAudit);
     }
 
+    [Fact]
+    public void SpecialFlow_ClearsPreviousRoundFlowPenalties()
+    {
+        var engine = NewEngine(0, Tiles("m1 m3 m5 m7 m9 p1 p3 s1 s4 s7"));
+        engine.Players[2].AddMeld(MeldType.Ankan, Tiles("z7 z7 z7 z7"));
+        engine.Flow();
+        Assert.NotEmpty(engine.LastFlowPenalties);
+
+        engine.DeclareSpecialFlow("test_special");
+
+        Assert.Empty(engine.LastFlowPenalties);
+        Assert.Empty(engine.LastFlowTransfers);
+        Assert.Empty(engine.LastFlowPenaltyAudit);
+    }
+
     /// <summary>流局必须翻牌。</summary>
     [Fact]
     public void Flow_RevealsHands()
