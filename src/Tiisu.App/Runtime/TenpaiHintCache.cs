@@ -34,6 +34,7 @@ public sealed class TenpaiHintCache
 
     private struct Entry
     {
+        public long Epoch;
         public MahjongEngine? Engine;
         public Key Key;
         public TenpaiHints Value;
@@ -44,13 +45,14 @@ public sealed class TenpaiHintCache
         var key = Key.From(engine, player, settings);
         int slot = player.Index is >= 0 and < 4 ? player.Index : 0;
         ref Entry entry = ref _slots[slot];
-        if (ReferenceEquals(entry.Engine, engine) && entry.Key.Equals(key))
+        if (ReferenceEquals(entry.Engine, engine) && entry.Epoch == engine.RoundEpoch && entry.Key.Equals(key))
         {
             return entry.Value;
         }
 
         var value = SnapshotBuilder.BuildTenpaiHints(engine, player);
         entry.Engine = engine;
+        entry.Epoch = engine.RoundEpoch;
         entry.Key = key;
         entry.Value = value;
         return value;
