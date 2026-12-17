@@ -182,6 +182,7 @@ By DSH
 | `MahjongEngine.LastFlowPenaltyAudit` | 本局荒牌审计 | 同上 | 已验证 + 回归测试 |
 | `MahjongEngine._roundTransfers` | 本局行牌调整（拔厄/报听错和等） | `StartNewRound` 清空；`RoundTransfers` 只读投影 | 需继续逐项核对异常路径 |
 | `MatchRuntime._scoresAtRoundStart` | 本局结算基线 | `StartNewRoundInternal` / snapshot Resume 设置 | 已修续局基线；需核对特殊流局 |
+| MatchRuntime._scoresBeforeWin | 和牌前分数快照 | FinishRound 清空；StartNewRoundInternal / ResetAll / ResetCounters 也清空 | 已补三处清理（1f2daba、ba05d71、77bd89d） |
 | `MatchRuntime._lastDetails` / `_lastOutcome` | 本局结算结果 | `ResetCounters` / 新局清空 | 需逐路径核对 |
 | `MatchRuntime._pendingRon` / `_pendingMeld` / `_pendingChiList` | 本局待决窗口 | 新局与重置清理 | 需逐路径核对 |
 | `TableScreen._settlement` | 当前显示结算 | `RoundEndEvent` 设置、`StateChangedEvent` 清理；已加 `RoundEpoch` 门槛 | 已验证旧 epoch 拒绝 |
