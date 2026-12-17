@@ -168,3 +168,27 @@
 - 不推正式版前，任何验证状态按实际结果记录
 
 By DSH
+
+---
+
+## 7. SNAP-LTS-2 缓存登记表（第一版）
+
+> 逐项登记“本局临时 / 整场累计 / 存档持久”和清理入口；后续新增字段必须先登记再使用。
+
+| 字段 | 归属 | 生命周期 / 清理入口 | 状态 |
+|---|---|---|---|
+| `MahjongEngine.LastFlowPenalties` | 本局荒牌结果 | `Flow()` 覆盖；`DeclarePushFlow` / `DeclareSpecialFlow` / `StartNewRound` 清空 | 已验证 + 回归测试 |
+| `MahjongEngine.LastFlowTransfers` | 本局荒牌结果 | 同上 | 已验证 + 回归测试 |
+| `MahjongEngine.LastFlowPenaltyAudit` | 本局荒牌审计 | 同上 | 已验证 + 回归测试 |
+| `MahjongEngine._roundTransfers` | 本局行牌调整（拔厄/报听错和等） | `StartNewRound` 清空；`RoundTransfers` 只读投影 | 需继续逐项核对异常路径 |
+| `MatchRuntime._scoresAtRoundStart` | 本局结算基线 | `StartNewRoundInternal` / snapshot Resume 设置 | 已修续局基线；需核对特殊流局 |
+| `MatchRuntime._lastDetails` / `_lastOutcome` | 本局结算结果 | `ResetCounters` / 新局清空 | 需逐路径核对 |
+| `MatchRuntime._pendingRon` / `_pendingMeld` / `_pendingChiList` | 本局待决窗口 | 新局与重置清理 | 需逐路径核对 |
+| `TableScreen._settlement` | 当前显示结算 | `RoundEndEvent` 设置、`StateChangedEvent` 清理；已加 `RoundEpoch` 门槛 | 已验证旧 epoch 拒绝 |
+| `TenpaiHintCache._slots[].Epoch` | 本局提示缓存 | 每局 `engine.RoundEpoch` 变化即失效 | 已完成 |
+| `MahjongEngine.RoundEpoch` / `TableViewModel.RoundEpoch` / `RoundResult.RoundEpoch` | 局纪元 | 新局递增；快照/结算携带；旧 0 兼容 | 已落地，统一登记继续 |
+
+### 待补
+
+- 把 `MatchRuntime` 的 `_last*` / `_pending*` / `_scores*` 与 `TableScreen._settlement` 逐条接入自动化 reset 测试
+- 新增字段时更新本表；没有登记的新缓存不得进入主线
