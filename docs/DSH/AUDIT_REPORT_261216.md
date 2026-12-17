@@ -3,7 +3,7 @@
 日期：2026-12-16（更新版）
 分支：`feature/honor-limited`
 当前 HEAD：`9b50d1a`
-最近全量测试：444 passed（Core 73 / Engine 206 / App 140 / DevTools 18 / Updater 7）
+最近全量测试：445 passed（Core 73 / Engine 207 / App 140 / DevTools 18 / Updater 7）
 
 > 本报告解释“每部分是什么、为什么、现在做到哪”，不把未完成项写成完成。
 > `honor-limited` 是独立的规则边界/引擎性测试 feature，已冻结：本次审计与减法路线图没有继续修改它的实现。
@@ -128,7 +128,7 @@ P0 的核心：并发判和、UI 异常、后台任务失败不再无声。
 - Release：https://github.com/Pub-Polaris/Tiisu-Mahjong-CSharp/releases/tag/r8.3.1-dev-261216-105c721
 - 安装包：`TiisuMahjong-Setup-8.3.1-dev.exe`（56,025,069 bytes）
 - SHA-256：`F374FC785B96F2C570572E9BCF2F7DF6F4BC45FDB69E6FA7B82FAECCDB4A177B`
-- 全量测试：444 passed
+- 全量测试：445 passed
 - 对外说明已简化，只列用户可感知变化、预览版注意、安装信息与校验值
 - 仅推送 tag，未推送整个 feature 分支
 
@@ -138,7 +138,7 @@ P0 的核心：并发判和、UI 异常、后台任务失败不再无声。
 
 ### 已验证
 
-- 全量测试：444 passed
+- 全量测试：445 passed
 - 分支构建成功
 - 安装包构建成功（NSIS），安装版 exe 与 publish 哈希一致
 - 官方 cua 真实点击验证：
@@ -163,7 +163,7 @@ P0 的核心：并发判和、UI 异常、后台任务失败不再无声。
 2026-12-16 发现第 15 局九种九牌推牌流局结算页显示不存在的「未听返杠 −700」且分数未变。
 
 - 根因：`DeclarePushFlow` 没有清空 `LastFlowPenalties` / `LastFlowTransfers` / `LastFlowPenaltyAudit`，结算读取了上一局缓存
-- 立即修复：`DeclarePushFlow` 清空三份缓存；提交 `f0e0af7`；后续 `dff866e` 在 StartNewRound 清空、`8379f99`/`f3f26ee`/`48b659b` 补回归测试、`ff7f90b` 加账实零变化诊断；全量 444 passed；尚未重装安装版
+- 立即修复：`DeclarePushFlow` 清空三份缓存；提交 `f0e0af7`；后续 `dff866e` 在 StartNewRound 清空、`8379f99`/`f3f26ee`/`48b659b` 补回归测试、`ff7f90b` 加账实零变化诊断；全量 445 passed；尚未重装安装版
 - 长期计划：`docs/SNAPSHOT-LTS-PLAN.md`
   - RoundEpoch / 快照纪元
   - 结算/罚项缓存登记表与统一清理
