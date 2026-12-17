@@ -3489,6 +3489,7 @@ public sealed class MatchRuntime
         _pendingChiList.Clear();
         _lastOutcome = null;
         _lastDetails = Array.Empty<SettlementDetail>();
+        _scoresBeforeWin = null;
         _scoresAtRoundStart = _engine.Scores.ToArray();
         _phase = MatchPhase.Idle;
         _message = null;
