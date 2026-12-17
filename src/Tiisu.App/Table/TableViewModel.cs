@@ -240,6 +240,9 @@ public sealed record TableViewModel
     /// <summary>快照版本号：每帧 +1；UI 命令带上它，防止按到上一帧的画面。</summary>
     public long Revision { get; init; }
 
+    /// <summary>局纪元：来自引擎当前局，用于区分跨局旧快照。</summary>
+    public long RoundEpoch { get; init; }
+
     /// <summary>当前规则集（快照时从运行时设置读取，避免设置热切换后 UI 还拿旧值）。</summary>
     public Ruleset Ruleset { get; init; } = Ruleset.Qizi;
 

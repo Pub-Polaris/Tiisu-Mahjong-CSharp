@@ -248,6 +248,7 @@ public static class SnapshotBuilder
         return new TableViewModel
         {
             RoundLabel = L.T("app.runtime.hud.roundProgress", ("label", engine.RoundLabel()), ("target", engine.ModeTarget)),
+            RoundEpoch = engine.RoundEpoch,
             WallCount = engine.Wall.Count,
             RinshanCount = engine.Rinshan.Count,
             Honba = engine.Honba,

@@ -138,6 +138,9 @@ public sealed partial class MahjongEngine
 
     public int HandNumber { get; set; }
 
+    /// <summary>局纪元：每进入新一局递增；快照携带此值以区分跨局投影。</summary>
+    public long RoundEpoch { get; private set; }
+
     public int HandsPlayed { get; private set; }
 
     public int DealerCount { get; private set; }
@@ -257,6 +260,7 @@ public sealed partial class MahjongEngine
         }
 
         RevealHands = false;
+        RoundEpoch++;
         _roundTransfers.Clear();
         // 进入新局时丢弃上一局可能残留的荒牌罚项缓存，避免非荒牌结算读到旧账。
         LastFlowPenalties = Array.Empty<string>();

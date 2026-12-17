@@ -15,6 +15,7 @@ public sealed partial class MahjongEngine
             RoundWindIdx = RoundWindIdx,
             Honba = Honba,
             HandNumber = HandNumber,
+        RoundEpoch = RoundEpoch,
             HandsPlayed = HandsPlayed,
             DealerCount = DealerCount,
             PotPoints = PotPoints,
@@ -79,6 +80,7 @@ public sealed partial class MahjongEngine
             snapshot.Scores);
         RestorePot(snapshot.PotPoints);
         TurnIndex = snapshot.TurnIndex;
+        RoundEpoch = snapshot.RoundEpoch;
         ModeTarget = snapshot.ModeTarget;
         InitialPoints = snapshot.InitialPoints;
         for (int i = 0; i < _westDiscarders.Length; i++)

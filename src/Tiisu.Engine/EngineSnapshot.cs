@@ -12,6 +12,8 @@ public sealed class EngineSnapshot
     public List<PlayerSnapshot> Players { get; set; } = new();
     public List<RoundDiscardSnapshot> RoundDiscards { get; set; } = new();
     public int TurnIndex { get; set; }
+    /// <summary>开局纪元：每进入新局/恢复快照递增，用于拒绝跨局旧投影。</summary>
+    public long RoundEpoch { get; set; }
     public int DealerIndex { get; set; }
     public int RoundWindIdx { get; set; }
     public int Honba { get; set; }
