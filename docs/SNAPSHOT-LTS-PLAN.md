@@ -192,7 +192,7 @@ By DSH
 
 ### 待补
 
-- `TableScreen._settlement` 已由 `RoundEpoch` 门槛拒绝旧结算（`f401cd3`）；跨屏/跨局完整 UI 自动化仍待补
+- `TableScreen._settlement` 已由 `RoundEpoch` 门槛拒绝旧结算（`f401cd3`）；2026-12-19 补 `TableScreenEpochTests` 2 条覆盖旧纪元事件、新局清空与绘制前纪元匹配
 - 新增字段时更新本表；没有登记的新缓存不得进入主线
 
 ### 2026-12-19 更新
@@ -214,3 +214,7 @@ By DSH
   - 直接修改引擎手牌与牌河后，已产出的快照内容不变。
   - 快照已携带 `RoundEpoch` 与 `Revision`；集合对外为 `IReadOnlyList`，底层为 Builder 新建的副本（不是强制不可变类型）。
 - 全量测试：**456 passed**（Core 73 / Engine 214 / App 144 / DevTools 18 / Updater 7）。
+- 新增 `tests/Tiisu.App.Tests/TableScreenEpochTests.cs` 2 条（TableScreen 结算跨屏自动化）：
+  - 迟到的旧纪元 `RoundEndEvent` / `StateChangedEvent` 被拒绝；同一纪元进入非结算阶段清空 `_settlement`；新纪元重新接受本局结算；
+  - `Draw` 只绘制与当前快照 `RoundEpoch` 匹配的结算（不匹配时结算覆盖层不出现）。
+- 全量测试：**458 passed**（Core 73 / Engine 214 / App 146 / DevTools 18 / Updater 7）。
