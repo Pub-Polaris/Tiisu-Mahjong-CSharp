@@ -650,15 +650,34 @@ public sealed class MatchRuntime
         return true;
     }
 
-    /// <summary>完整重置（回到未开局）。</summary>
-    public void ResetAll()
+    /// <summary>清掉本局尚未结束的荣和/副露窗口；只属于当前这一手。</summary>
+    private void ClearPendingInteractions()
     {
         _pendingRon = null;
         _pendingMeld = null;
         _pendingChiList.Clear();
+    }
+
+    /// <summary>清掉上一局的结算结果投影；新局/重置前必须调用，局末展示期间例外。</summary>
+    private void ClearRoundResults()
+    {
+        _lastOutcome = null;
+        _lastDetails = Array.Empty<SettlementDetail>();
+        _scoresBeforeWin = null;
+    }
+
+    /// <summary>清掉本局公开节奏/压力状态，避免把上一场的手感带进下一场。</summary>
+    private void ClearPerceptionState()
+    {
+        _tablePressure.Reset();
+        Array.Clear(_lastReactionMs);
+        _humanTurnStartedAt = 0;
+    }
+
+    /// <summary>完整重置（回到未开局）。</summary>
+    public void ResetAll()
+    {
         _phase = MatchPhase.Idle;
-                _scoresBeforeWin = null;
-_lastOutcome = null;
         _firstDeal = true;
         _message = L.T("app.runtime.msg.reset");
         // 规则集可能在设置里切过：重置时按当前设置重建判役器与引擎，否则会退回默认七子。
@@ -730,9 +749,7 @@ _lastOutcome = null;
         }
 
         _roundGate.Reset();
-        _pendingRon = null;
-        _pendingMeld = null;
-        _pendingChiList.Clear();
+        ClearPendingInteractions();
         _lastOutcome = null;
         _message = null;
         _phase = MatchPhase.Idle;
@@ -3055,9 +3072,7 @@ _lastOutcome = null;
                 _engine.Honba,
                 _engine.DealerIndex));
 
-        _pendingRon = null;
-        _pendingMeld = null;
-        _pendingChiList.Clear();
+        ClearPendingInteractions();
         Emit(new RoundEndEvent(result));
 
         if (_engine.MatchOver)
@@ -3485,21 +3500,15 @@ _lastOutcome = null;
     private void StartNewRoundInternal()
     {
         _roundGate.Reset();
-        _pendingRon = null;
-        _pendingMeld = null;
-        _pendingChiList.Clear();
-        _lastOutcome = null;
-        _lastDetails = Array.Empty<SettlementDetail>();
-        _scoresBeforeWin = null;
+        ClearPendingInteractions();
+        ClearRoundResults();
         _scoresAtRoundStart = _engine.Scores.ToArray();
         _phase = MatchPhase.Idle;
         _message = null;
         _roundLog?.Clear();
 
         // 压力/公开反应是“这一手”的状态，不跨局累积。
-        _tablePressure.Reset();
-        Array.Clear(_lastReactionMs);
-        _humanTurnStartedAt = 0;
+        ClearPerceptionState();
 
         int dealer = _engine.DealerIndex;
         if (_firstDeal)
@@ -3531,12 +3540,9 @@ _lastOutcome = null;
         _drawRounds = 0;
         _specialFlows = 0;
         _matchStatsRecorded = false;
-        _lastOutcome = null;
-        _lastDetails = Array.Empty<SettlementDetail>();
-        _scoresBeforeWin = null;
-        _pendingRon = null;
-        _pendingMeld = null;
-        _pendingChiList.Clear();
+        ClearPendingInteractions();
+        ClearRoundResults();
+        ClearPerceptionState();
         _roundStats.Clear();
         Array.Clear(_aiCallDeclarationsBySeat);
         _aiCallDeclarations = 0;

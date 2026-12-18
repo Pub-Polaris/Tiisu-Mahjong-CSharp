@@ -3,7 +3,7 @@
 快照系统长期监视与健壮性计划。
 
 日期：2026-12-16
-状态：长期监视（立即修复已落地，系统性问题待做）
+状态：长期监视（立即修复与统一清理入口已落地，其余系统性问题待做）
 
 ---
 
@@ -141,7 +141,7 @@
 |---|---|---|---|
 | SNAP-LTS-0 | 清空推牌流局残留 `LastFlow*` | P0 | 已完成 `f0e0af7`，待重装验收 |
 | SNAP-LTS-1 | RoundEpoch / 快照纪元 | P0 | 部分完成：引擎/快照/TableViewModel/RoundResult/听牌缓存/TableScreen 纪元门槛；统一缓存登记仍待做 |
-| SNAP-LTS-2 | 结算/罚项缓存登记与统一清理 | P0 | 部分完成：推牌流局/StartNewRound 清理 + 回归测试；统一登记表待做 |
+| SNAP-LTS-2 | 结算/罚项缓存登记与统一清理 | P0 | 部分完成：推牌流局/StartNewRound 清理；MatchRuntime 增加统一清理 helper 并接入 ResetAll/StartNewRound/ResetCounters/FinishRound；App 回归测试 2 条；登记表继续维护 |
 | SNAP-LTS-3 | 账实一致性自动检查 | P1 | 部分完成：转账非空且分数零变化写 error log；完整审计待做 |
 | SNAP-LTS-4 | 流局类型矩阵回归 | P1 | 部分完成：推牌流局/特殊流局/新局清理用例；完整矩阵待做 |
 | SNAP-LTS-5 | 快照只读性 | P1 | 待做 |
@@ -183,13 +183,22 @@ By DSH
 | `MahjongEngine._roundTransfers` | 本局行牌调整（拔厄/报听错和等） | `StartNewRound` 清空；`RoundTransfers` 只读投影 | 需继续逐项核对异常路径 |
 | `MatchRuntime._scoresAtRoundStart` | 本局结算基线 | `StartNewRoundInternal` / snapshot Resume 设置 | 已修续局基线；需核对特殊流局 |
 | MatchRuntime._scoresBeforeWin | 和牌前分数快照 | FinishRound 清空；StartNewRoundInternal / ResetAll / ResetCounters 也清空 | 已补三处清理（1f2daba、ba05d71、77bd89d） |
-| `MatchRuntime._lastDetails` / `_lastOutcome` | 本局结算结果 | `ResetCounters` / 新局清空 | 需逐路径核对 |
-| `MatchRuntime._pendingRon` / `_pendingMeld` / `_pendingChiList` | 本局待决窗口 | 新局与重置清理 | 需逐路径核对 |
+| `MatchRuntime._lastDetails` / `_lastOutcome` / `_scoresBeforeWin` | 本局结算结果投影 | 统一入口 `ClearRoundResults()`；`StartNewRoundInternal` / `ResetCounters`（含 ResetAll、StartMatch、Resume）调用；`FinishRound` 保留到展示结束 | 已收口（2026-12-19） |
+| `MatchRuntime._pendingRon` / `_pendingMeld` / `_pendingChiList` | 本局待决窗口 | 统一入口 `ClearPendingInteractions()`；`NextRound` / `StartNewRoundInternal` / `FinishRound` / `ResetCounters` 调用 | 已收口（2026-12-19） |
+| `MatchRuntime._tablePressure` / `_lastReactionMs` / `_humanTurnStartedAt` | 本局压力与公开反应 | 统一入口 `ClearPerceptionState()`；`StartNewRoundInternal` / `ResetCounters` 调用 | 已收口（2026-12-19） |
 | `TableScreen._settlement` | 当前显示结算 | `RoundEndEvent` 设置、`StateChangedEvent` 清理；已加 `RoundEpoch` 门槛 | 已验证旧 epoch 拒绝 |
 | `TenpaiHintCache._slots[].Epoch` | 本局提示缓存 | 每局 `engine.RoundEpoch` 变化即失效 | 已完成 |
 | `MahjongEngine.RoundEpoch` / `TableViewModel.RoundEpoch` / `RoundResult.RoundEpoch` | 局纪元 | 新局递增；快照/结算携带；旧 0 兼容 | 已落地，统一登记继续 |
 
 ### 待补
 
-- 把 `MatchRuntime` 的 `_last*` / `_pending*` / `_scores*` 与 `TableScreen._settlement` 逐条接入自动化 reset 测试
+- `TableScreen._settlement` 已由 `RoundEpoch` 门槛拒绝旧结算（`f401cd3`）；跨屏/跨局完整 UI 自动化仍待补
 - 新增字段时更新本表；没有登记的新缓存不得进入主线
+
+### 2026-12-19 更新
+
+- `MatchRuntime` 新增三个清理入口：`ClearPendingInteractions()`、`ClearRoundResults()`、`ClearPerceptionState()`，取代 `ResetAll` / `StartNewRoundInternal` / `ResetCounters` / `FinishRound` 里重复的散落清理。
+- 新增 `tests/Tiisu.App.Tests/RoundStateResetTests.cs`：
+  - 打完一局后 `ResetAll` 清空 `LastWinKind` / `LastSettlementDetails` / `RoundStats` / 压力 / 反应耗时；
+  - 上一场结束后 `StartMatch(4)` 在进入新手轮前不留上一场结算投影。
+- 全量测试：**447 passed**（Core 73 / Engine 207 / App 142 / DevTools 18 / Updater 7）。

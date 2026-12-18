@@ -1,13 +1,12 @@
 # Tiisu Mahjong 审计、减法路线图与验收报告
 
-日期：2026-12-16（更新版）
+日期：2026-12-19（更新版）
 分支：`feature/honor-limited`
-当前 HEAD：`9b50d1a`
-最近全量测试：445 passed（Core 73 / Engine 207 / App 140 / DevTools 18 / Updater 7）
+最近全量测试：447 passed（Core 73 / Engine 207 / App 142 / DevTools 18 / Updater 7）
 
 > 本报告解释“每部分是什么、为什么、现在做到哪”，不把未完成项写成完成。
 > `honor-limited` 是独立的规则边界/引擎性测试 feature，已冻结：本次审计与减法路线图没有继续修改它的实现。
-> 当前目标已由用户移除，时间线 `tree-3abc188fee737118` 保持 paused。
+> goal 与时间线 `tree-3abc188fee737118` 处于 active；训练方案只停在笔记，未授权实现。
 
 ---
 
@@ -128,7 +127,7 @@ P0 的核心：并发判和、UI 异常、后台任务失败不再无声。
 - Release：https://github.com/Pub-Polaris/Tiisu-Mahjong-CSharp/releases/tag/r8.3.1-dev-261216-105c721
 - 安装包：`TiisuMahjong-Setup-8.3.1-dev.exe`（56,025,069 bytes）
 - SHA-256：`F374FC785B96F2C570572E9BCF2F7DF6F4BC45FDB69E6FA7B82FAECCDB4A177B`
-- 全量测试：445 passed
+- 全量测试：447 passed
 - 对外说明已简化，只列用户可感知变化、预览版注意、安装信息与校验值
 - 仅推送 tag，未推送整个 feature 分支
 
@@ -138,7 +137,7 @@ P0 的核心：并发判和、UI 异常、后台任务失败不再无声。
 
 ### 已验证
 
-- 全量测试：445 passed
+- 全量测试：447 passed
 - 分支构建成功
 - 安装包构建成功（NSIS），安装版 exe 与 publish 哈希一致
 - 官方 cua 真实点击验证：
@@ -163,7 +162,8 @@ P0 的核心：并发判和、UI 异常、后台任务失败不再无声。
 2026-12-16 发现第 15 局九种九牌推牌流局结算页显示不存在的「未听返杠 −700」且分数未变。
 
 - 根因：`DeclarePushFlow` 没有清空 `LastFlowPenalties` / `LastFlowTransfers` / `LastFlowPenaltyAudit`，结算读取了上一局缓存
-- 立即修复：`DeclarePushFlow` 清空三份缓存；提交 `f0e0af7`；后续 `dff866e` 在 StartNewRound 清空、`8379f99`/`f3f26ee`/`48b659b` 补回归测试、`ff7f90b` 加账实零变化诊断；全量 445 passed；尚未重装安装版
+- 立即修复：`DeclarePushFlow` 清空三份缓存；提交 `f0e0af7`；后续 `dff866e` 在 StartNewRound 清空、`8379f99`/`f3f26ee`/`48b659b` 补回归测试、`ff7f90b` 加账实零变化诊断；全量 447 passed；尚未重装安装版
+- 2026-12-19：`MatchRuntime` 统一清理入口落地（`ClearPendingInteractions` / `ClearRoundResults` / `ClearPerceptionState`），接入 `ResetAll`、`StartNewRoundInternal`、`ResetCounters`、`FinishRound`；新增 `RoundStateResetTests` 2 条，App 140 → 142；全量 447 passed
 - 长期计划：`docs/SNAPSHOT-LTS-PLAN.md`
   - RoundEpoch / 快照纪元
   - 结算/罚项缓存登记表与统一清理
@@ -177,7 +177,9 @@ P0 的核心：并发判和、UI 异常、后台任务失败不再无声。
 
 ## 11. 当前暂停与剩余
 
-时间线 `tree-3abc188fee737118` 当前 paused；goal 已由用户移除；archive 任务 `goal-archive` 已记录完整目标与约束。
+时间线 `tree-3abc188fee737118` 与 goal 当前 active；archive 任务 `goal-archive` 已记录完整目标与约束。
+
+训练方案（`docs/AI-TRAINING-POPULATION-PROPOSAL.md`）已由用户定下：v4 暂不作教师；新 base 随机初始化纯自博弈 RL；新模型同时学弃牌与叫牌。按用户「先停在笔记」，本轮未写训练代码。
 
 剩余高风险结构项：
 
