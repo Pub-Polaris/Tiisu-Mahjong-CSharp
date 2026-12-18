@@ -989,6 +989,9 @@ internal static class DevCommands
         int wins = 0;
         int flows = 0;
         int completed = 0;
+        int ledgerMismatch = 0;
+        int ghostPenalty = 0;
+        int epochMismatch = 0;
         var samples = new System.Collections.Concurrent.ConcurrentBag<string>();
           int uiIssueTotal = 0;
           var uiSamples = new System.Collections.Concurrent.ConcurrentBag<string>();
@@ -1008,9 +1011,39 @@ internal static class DevCommands
             MatchRuntime? self = null;
             var runtime = new MatchRuntime(settings, new Mulberry32Random(seed), ev =>
                 {
-                    if (auditor is not null && ev is StateChangedEvent changed && self is not null)
+                    if (self is not null && ev is StateChangedEvent changed)
                     {
-                        auditor.Audit(self.Engine, changed.Snapshot);
+                        if (changed.Snapshot.RoundEpoch != self.Engine.RoundEpoch)
+                        {
+                            Interlocked.Increment(ref epochMismatch);
+                        }
+
+                        auditor?.Audit(self.Engine, changed.Snapshot);
+                    }
+                    else if (self is not null && ev is RoundEndEvent ended)
+                    {
+                        var result = ended.Result;
+                        if (result.RoundEpoch != self.Engine.RoundEpoch)
+                        {
+                            Interlocked.Increment(ref epochMismatch);
+                        }
+
+                        if (result.PenaltyAudit is { Count: > 0 })
+                        {
+                            Interlocked.Increment(ref ledgerMismatch);
+                            samples.Add($"ledger-mismatch round={result.Round} kind={result.Kind}");
+                        }
+
+                        bool specialFlowWithPenalty = result.Kind == "special_flow"
+                            && (result.Penalties is { Count: > 0 } || result.Transfers is { Count: > 0 });
+                        bool zeroDeltaTransfer = result.Transfers is { Count: > 0 }
+                            && result.ScoresBefore is { Count: 4 }
+                            && result.Scores.SequenceEqual(result.ScoresBefore);
+                        if (specialFlowWithPenalty || zeroDeltaTransfer)
+                        {
+                            Interlocked.Increment(ref ghostPenalty);
+                            samples.Add($"ghost-penalty round={result.Round} kind={result.Kind} reason={result.DrawReason ?? "-"}");
+                        }
                     }
                 },
                 saveStore: null, stats: null, roundLog: roundLog, matchSeed: seed)
@@ -1139,12 +1172,14 @@ internal static class DevCommands
         Console.WriteLine(L.T("tools.cli.devtools.AuditGames.4", ("p1", count - failed), ("p2", count), ("p3", failed), ("p4", totalRounds), ("p5", wins), ("p6", flows)));
         Console.WriteLine(L.T("tools.cli.devtools.AuditGames.5", ("p1", issueTotal)));
         Console.WriteLine(L.T("tools.cli.devtools.AuditGames.6", ("p1", uiIssueTotal)));
+        Console.WriteLine($"snapshot-lifetime: ledgerMismatch={ledgerMismatch} ghostPenalty={ghostPenalty} epochMismatch={epochMismatch}");
         foreach (string sample in samples.Take(10))
         {
             Console.WriteLine("   - " + sample);
         }
 
-        return issueTotal == 0 && uiIssueTotal == 0 && failed == 0 ? 0 : 1;
+        return issueTotal == 0 && uiIssueTotal == 0 && ledgerMismatch == 0
+            && ghostPenalty == 0 && epochMismatch == 0 && failed == 0 ? 0 : 1;
     }
 
     private static int SmokeRun(string[] args)

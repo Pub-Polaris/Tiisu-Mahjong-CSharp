@@ -168,7 +168,7 @@ P0 的核心：并发判和、UI 异常、后台任务失败不再无声。
 - 2026-12-19（SNAPSHOT-LTS-5）：新增 `SnapshotImmutabilityTests` 2 条，验证继续出牌/直接修改引擎后旧 `TableViewModel` 内容不变、新旧集合不共享；未改运行时逻辑，App 142 → 144；全量 456 passed
 - 2026-12-19（TableScreen 跨屏）：新增 `TableScreenEpochTests` 2 条，验证迟到旧纪元事件被拒绝、同纪元非结算状态清空旧结算、绘制前纪元不匹配不显示结算；未改运行时逻辑，App 144 → 146；全量 458 passed
 - 2026-12-19（SNAP-LTS-6 部分）：`TenpaiHintCache.Key` 补归一化 `Language` 与真实可选役 ID（取代哈希值），补全 `GetHashCode` 字段；`TenpaiHintCacheTests` 扩到 4 条（切语言失效、换局同牌形按纪元失效、四座位槽互不驱逐）；App 146 → 149；全量 461 passed
-- 2026-12-19（SNAP-LTS-7 首批）：`--audit-games 100 4 1 --jobs 4 --ui` 完成 100/100 场、409 小局（和牌 257 / 流局 154）、异常 0、结算自检 0、UI/提示自检 0；报告见 `docs/DSH/SNAPSHOT-LTS7-BATCH-AUDIT-261219.md`；独立幽灵罚项/纪元/缓存复用计数器待补
+- 2026-12-19（SNAP-LTS-7）：`--audit-games 100 4 1 --jobs 4 --ui` 完成 100/100 场、409 小局（和牌 257 / 流局 154）、异常 0、结算自检 0、UI/提示自检 0；增补 `ledgerMismatch/ghostPenalty/epochMismatch` 独立计数器纳入退出码并回扫仍全 0；报告见 `docs/DSH/SNAPSHOT-LTS7-BATCH-AUDIT-261219.md`；缓存复用计数与完整日志字段待补
 - 长期计划：`docs/SNAPSHOT-LTS-PLAN.md`
   - RoundEpoch / 快照纪元
   - 结算/罚项缓存登记表与统一清理
