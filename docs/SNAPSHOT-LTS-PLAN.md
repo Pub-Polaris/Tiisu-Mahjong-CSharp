@@ -145,7 +145,7 @@
 | SNAP-LTS-3 | 账实一致性自动检查 | P1 | 部分完成：转账非空且分数零变化写 error log；完整审计待做 |
 | SNAP-LTS-4 | 流局类型矩阵回归 | P1 | 完成（2026-12-19）：新增 7 条矩阵测试，覆盖荒牌有/无罚、连庄/过庄/本场、九种九牌、十三不靠、四风连打、三家和 |
 | SNAP-LTS-5 | 快照只读性 | P1 | 完成（2026-12-19）：Builder 为集合建新数组；`SnapshotImmutabilityTests` 2 条验证旧快照不随引擎/运行时后续修改变化 |
-| SNAP-LTS-6 | 缓存 invalidate 条件与字段所有权 | P1 | 待做 |
+| SNAP-LTS-6 | 缓存 invalidate 条件与字段所有权 | P1 | 部分完成（2026-12-19）：TenpaiHintCache 补语言与可选役真实 ID 键；剩余缓存登记/命名与失效审计 |
 | SNAP-LTS-7 | 日志与批量自走监控 | P2 | 待做 |
 
 ---
@@ -187,7 +187,7 @@ By DSH
 | `MatchRuntime._pendingRon` / `_pendingMeld` / `_pendingChiList` | 本局待决窗口 | 统一入口 `ClearPendingInteractions()`；`NextRound` / `StartNewRoundInternal` / `FinishRound` / `ResetCounters` 调用 | 已收口（2026-12-19） |
 | `MatchRuntime._tablePressure` / `_lastReactionMs` / `_humanTurnStartedAt` | 本局压力与公开反应 | 统一入口 `ClearPerceptionState()`；`StartNewRoundInternal` / `ResetCounters` 调用 | 已收口（2026-12-19） |
 | `TableScreen._settlement` | 当前显示结算 | `RoundEndEvent` 设置、`StateChangedEvent` 清理；已加 `RoundEpoch` 门槛 | 已验证旧 epoch 拒绝 |
-| `TenpaiHintCache._slots[].Epoch` | 本局提示缓存 | 每局 `engine.RoundEpoch` 变化即失效 | 已完成 |
+| `TenpaiHintCache._slots[]` | 本局提示缓存 | 每座位槽；同一引擎 + `RoundEpoch` + 手牌/副露/报听/风/规则/可选役/**语言**完全一致才复用 | 已完成（2026-12-19 补语言与真实 ID 键） |
 | `MahjongEngine.RoundEpoch` / `TableViewModel.RoundEpoch` / `RoundResult.RoundEpoch` | 局纪元 | 新局递增；快照/结算携带；旧 0 兼容 | 已落地，统一登记继续 |
 
 ### 待补
@@ -218,3 +218,9 @@ By DSH
   - 迟到的旧纪元 `RoundEndEvent` / `StateChangedEvent` 被拒绝；同一纪元进入非结算阶段清空 `_settlement`；新纪元重新接受本局结算；
   - `Draw` 只绘制与当前快照 `RoundEpoch` 匹配的结算（不匹配时结算覆盖层不出现）。
 - 全量测试：**458 passed**（Core 73 / Engine 214 / App 146 / DevTools 18 / Updater 7）。
+- SNAP-LTS-6 缓存失效：
+  - `TenpaiHintCache.Key` 增加归一化后的 `Language`，切换中/英/日时不再复用旧语言摘要；
+  - 可选役键从 `string.GetHashCode()` 改为真实 ID 数组，避免哈希碰撞误复用；
+  - `GetHashCode` 补齐首巡/暗杠/明杠/可选役字段。
+  - `TenpaiHintCacheTests` 由 1 条扩充到 4 条：同状态复用、切语言失效、换局同牌形按 `RoundEpoch` 失效、四座位槽互不驱逐。
+- 全量测试：**461 passed**（Core 73 / Engine 214 / App 149 / DevTools 18 / Updater 7）。

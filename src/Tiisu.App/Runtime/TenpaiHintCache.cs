@@ -4,6 +4,7 @@ using System.Linq;
 using Tiisu.App.Table;
 using Tiisu.Core;
 using Tiisu.Engine;
+using Tiisu.Localization;
 
 namespace Tiisu.App.Runtime;
 
@@ -69,10 +70,11 @@ public sealed class TenpaiHintCache
         private readonly int _ankan;
         private readonly int _minkan;
         private readonly int _ruleset;
-        private readonly int[] _optional;
+        private readonly string[] _optional;
+        private readonly string _language;
 
         private Key(int[] tiles, int[] melds, bool isCalled, bool firstTurn, int seatWind, int roundWind,
-            int ankan, int minkan, int ruleset, int[] optional)
+            int ankan, int minkan, int ruleset, string language, string[] optional)
         {
             _tiles = tiles;
             _melds = melds;
@@ -83,6 +85,7 @@ public sealed class TenpaiHintCache
             _ankan = ankan;
             _minkan = minkan;
             _ruleset = ruleset;
+            _language = language;
             _optional = optional;
         }
 
@@ -107,10 +110,10 @@ public sealed class TenpaiHintCache
 
             var optional = settings.OptionalYaku
                 .OrderBy(id => id, StringComparer.Ordinal)
-                .Select(id => id.GetHashCode(StringComparison.Ordinal))
                 .ToArray();
             return new Key(tiles, melds, player.IsCalled, player.FirstTurn, (int)player.SeatWind,
-                (int)engine.RoundWind, player.AnkanCount, player.MinkanCount, (int)settings.Ruleset, optional);
+                (int)engine.RoundWind, player.AnkanCount, player.MinkanCount, (int)settings.Ruleset,
+                L.Normalize(settings.Language), optional);
         }
 
         public bool Equals(Key other) =>
@@ -121,6 +124,7 @@ public sealed class TenpaiHintCache
             && _ankan == other._ankan
             && _minkan == other._minkan
             && _ruleset == other._ruleset
+            && string.Equals(_language, other._language, StringComparison.Ordinal)
             && _tiles.AsSpan().SequenceEqual(other._tiles)
             && _melds.AsSpan().SequenceEqual(other._melds)
             && _optional.AsSpan().SequenceEqual(other._optional);
@@ -134,6 +138,10 @@ public sealed class TenpaiHintCache
             hash.Add(_seatWind);
             hash.Add(_roundWind);
             hash.Add(_ruleset);
+            hash.Add(_language);
+            hash.Add(_firstTurn);
+            hash.Add(_ankan);
+            hash.Add(_minkan);
             foreach (int t in _tiles)
             {
                 hash.Add(t);
@@ -142,6 +150,11 @@ public sealed class TenpaiHintCache
             foreach (int m in _melds)
             {
                 hash.Add(m);
+            }
+
+            foreach (string id in _optional)
+            {
+                hash.Add(id);
             }
 
             return hash.ToHashCode();
