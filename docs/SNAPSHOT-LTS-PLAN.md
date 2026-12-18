@@ -146,7 +146,7 @@
 | SNAP-LTS-4 | 流局类型矩阵回归 | P1 | 完成（2026-12-19）：新增 7 条矩阵测试，覆盖荒牌有/无罚、连庄/过庄/本场、九种九牌、十三不靠、四风连打、三家和 |
 | SNAP-LTS-5 | 快照只读性 | P1 | 完成（2026-12-19）：Builder 为集合建新数组；`SnapshotImmutabilityTests` 2 条验证旧快照不随引擎/运行时后续修改变化 |
 | SNAP-LTS-6 | 缓存 invalidate 条件与字段所有权 | P1 | 部分完成（2026-12-19）：TenpaiHintCache 补语言与可选役真实 ID 键；剩余缓存登记/命名与失效审计 |
-| SNAP-LTS-7 | 日志与批量自走监控 | P2 | 部分完成（2026-12-19）：100 场半庄/409 小局批量自走扫描，结算/UI/账本/幽灵罚项/纪元自检均 0；缓存复用计数与完整日志字段待补 |
+| SNAP-LTS-7 | 日志与批量自走监控 | P2 | 部分完成（2026-12-19）：100 场半庄/409 小局，结算/UI/账本/幽灵罚项/纪元自检均 0；罚项日志含局号/阶段/类型/前后分数/转账；仅剩缓存复用计数 |
 
 ---
 
@@ -223,6 +223,7 @@ By DSH
   - 可选役键从 `string.GetHashCode()` 改为真实 ID 数组，避免哈希碰撞误复用；
   - `GetHashCode` 补齐首巡/暗杠/明杠/可选役字段。
   - `TenpaiHintCacheTests` 由 1 条扩充到 4 条：同状态复用、切语言失效、换局同牌形按 `RoundEpoch` 失效、四座位槽互不驱逐。
-- 全量测试：**461 passed**（Core 73 / Engine 214 / App 149 / DevTools 18 / Updater 7）。
+- 罚项诊断日志 `FormatFlowDiagnostic` 补齐 `hand / phase / kind / reason / scoresBefore / scores / transfers`；新增 `FlowDiagnosticTests` 1 条锁定字段完整性。
+- 全量测试：**462 passed**（Core 73 / Engine 214 / App 150 / DevTools 18 / Updater 7）。
 - SNAP-LTS-7 首轮批量自走：`--audit-games 100 4 1 --jobs 4 --ui` → 100/100 场完成、0 异常、409 小局（和牌 257 / 流局 154）、结算自检 0、UI/提示自检 0。报告见 `docs/DSH/SNAPSHOT-LTS7-BATCH-AUDIT-261219.md`；幽灵罚项/纪元不匹配/缓存复用的独立计数器仍待补。
 - `--audit-games` 增补 `snapshot-lifetime: ledgerMismatch / ghostPenalty / epochMismatch` 独立计数器并纳入退出码；重跑同参数仍为 100/100、409 小局，三项均为 0（`ghostPenalty` 覆盖特殊流局带罚项、转账非空但分数零变化）。跨局缓存误复用计数仍待补。

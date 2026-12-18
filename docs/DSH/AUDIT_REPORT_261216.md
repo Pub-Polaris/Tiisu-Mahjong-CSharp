@@ -2,7 +2,7 @@
 
 日期：2026-12-19（更新版）
 分支：`feature/honor-limited`
-最近全量测试：461 passed（Core 73 / Engine 214 / App 149 / DevTools 18 / Updater 7）
+最近全量测试：462 passed（Core 73 / Engine 214 / App 150 / DevTools 18 / Updater 7）
 
 > 本报告解释“每部分是什么、为什么、现在做到哪”，不把未完成项写成完成。
 > `honor-limited` 是独立的规则边界/引擎性测试 feature，已冻结：本次审计与减法路线图没有继续修改它的实现。
@@ -127,7 +127,7 @@ P0 的核心：并发判和、UI 异常、后台任务失败不再无声。
 - Release：https://github.com/Pub-Polaris/Tiisu-Mahjong-CSharp/releases/tag/r8.3.1-dev-261216-105c721
 - 安装包：`TiisuMahjong-Setup-8.3.1-dev.exe`（56,025,069 bytes）
 - SHA-256：`F374FC785B96F2C570572E9BCF2F7DF6F4BC45FDB69E6FA7B82FAECCDB4A177B`
-- 全量测试：461 passed
+- 全量测试：462 passed
 - 对外说明已简化，只列用户可感知变化、预览版注意、安装信息与校验值
 - 仅推送 tag，未推送整个 feature 分支
 
@@ -137,7 +137,7 @@ P0 的核心：并发判和、UI 异常、后台任务失败不再无声。
 
 ### 已验证
 
-- 全量测试：461 passed
+- 全量测试：462 passed
 - 分支构建成功
 - 安装包构建成功（NSIS），安装版 exe 与 publish 哈希一致
 - 官方 cua 真实点击验证：
@@ -168,7 +168,7 @@ P0 的核心：并发判和、UI 异常、后台任务失败不再无声。
 - 2026-12-19（SNAPSHOT-LTS-5）：新增 `SnapshotImmutabilityTests` 2 条，验证继续出牌/直接修改引擎后旧 `TableViewModel` 内容不变、新旧集合不共享；未改运行时逻辑，App 142 → 144；全量 456 passed
 - 2026-12-19（TableScreen 跨屏）：新增 `TableScreenEpochTests` 2 条，验证迟到旧纪元事件被拒绝、同纪元非结算状态清空旧结算、绘制前纪元不匹配不显示结算；未改运行时逻辑，App 144 → 146；全量 458 passed
 - 2026-12-19（SNAP-LTS-6 部分）：`TenpaiHintCache.Key` 补归一化 `Language` 与真实可选役 ID（取代哈希值），补全 `GetHashCode` 字段；`TenpaiHintCacheTests` 扩到 4 条（切语言失效、换局同牌形按纪元失效、四座位槽互不驱逐）；App 146 → 149；全量 461 passed
-- 2026-12-19（SNAP-LTS-7）：`--audit-games 100 4 1 --jobs 4 --ui` 完成 100/100 场、409 小局（和牌 257 / 流局 154）、异常 0、结算自检 0、UI/提示自检 0；增补 `ledgerMismatch/ghostPenalty/epochMismatch` 独立计数器纳入退出码并回扫仍全 0；报告见 `docs/DSH/SNAPSHOT-LTS7-BATCH-AUDIT-261219.md`；缓存复用计数与完整日志字段待补
+- 2026-12-19（SNAP-LTS-7）：`--audit-games 100 4 1 --jobs 4 --ui` 完成 100/100 场、409 小局（和牌 257 / 流局 154）、异常 0、结算自检 0、UI/提示自检 0；增补 `ledgerMismatch/ghostPenalty/epochMismatch` 独立计数器纳入退出码并回扫仍全 0；罚项诊断日志补齐局号/阶段/类型/前后分数/转账摘要（`FlowDiagnosticTests`），App 149 → 150；全量 462 passed；报告见 `docs/DSH/SNAPSHOT-LTS7-BATCH-AUDIT-261219.md`；仅剩缓存复用计数
 - 长期计划：`docs/SNAPSHOT-LTS-PLAN.md`
   - RoundEpoch / 快照纪元
   - 结算/罚项缓存登记表与统一清理

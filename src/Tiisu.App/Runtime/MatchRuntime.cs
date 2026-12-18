@@ -3025,7 +3025,8 @@ public sealed class MatchRuntime
             {
                 System.IO.File.AppendAllText(
                     System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tiisu-error.log"),
-                    DateTime.Now.ToString("HH:mm:ss.fff") + L.T("app.runtime.audit.flowPenaltyMismatch") +
+                    DateTime.Now.ToString("HH:mm:ss.fff") + L.T("app.runtime.audit.flowPenaltyMismatch")
+                    + FormatFlowDiagnostic(result, _phase, _engine.HandNumber) + " | " +
                     string.Join(" | ", result.PenaltyAudit) + Environment.NewLine);
             }
             catch
@@ -3043,7 +3044,7 @@ public sealed class MatchRuntime
                 System.IO.File.AppendAllText(
                     System.IO.Path.Combine(System.IO.Path.GetTempPath(), "tiisu-error.log"),
                     DateTime.Now.ToString("HH:mm:ss.fff")
-                    + $" flow-ledger-zero-delta hand={_engine.HandNumber} kind={result.Kind} transfers={result.Transfers.Count}"
+                    + " flow-ledger-zero-delta" + FormatFlowDiagnostic(result, _phase, _engine.HandNumber)
                     + Environment.NewLine);
             }
             catch
@@ -3103,6 +3104,20 @@ public sealed class MatchRuntime
 
         EmitState();
     }
+
+    /// <summary>局末诊断行：局号、阶段、结果类型、前后分数和转账摘要，便于从 tiisu-error.log 还原现场。</summary>
+    internal static string FormatFlowDiagnostic(RoundResult result, MatchPhase phase, int handNumber) =>
+        $" hand={handNumber} phase={phase} kind={result.Kind} reason={result.DrawReason ?? "-"}"
+        + $" scoresBefore=[{FormatScores(result.ScoresBefore)}] scores=[{FormatScores(result.Scores)}]"
+        + $" transfers=[{FormatTransfers(result.Transfers)}]";
+
+    private static string FormatScores(IReadOnlyList<int>? scores) =>
+        scores is null ? "-" : string.Join(",", scores);
+
+    private static string FormatTransfers(IReadOnlyList<ScoreTransfer>? transfers) =>
+        transfers is not { Count: > 0 }
+            ? "-"
+            : string.Join("; ", transfers.Select(t => $"{t.From}->{t.To}:{t.Amount}:{t.Reason}"));
 
     /// <summary>把本局结束时可见状态压成 A/B 用的 <see cref="RoundStat"/>（只读，不改引擎 / 事件流）。</summary>
     private RoundStat BuildRoundStat(RoundOutcome outcome, IReadOnlyList<SettlementDetail> details)

@@ -33,11 +33,11 @@ snapshot-lifetime: ledgerMismatch=0 ghostPenalty=0 epochMismatch=0
   - `ledgerMismatch`：结算 `PenaltyAudit` 非空（罚项账本与分数变化不一致）；
   - `ghostPenalty`：特殊流局仍带罚项/转账，或转账非空但分数与局前相同；
   - `epochMismatch`：快照或结算的 `RoundEpoch` 与当时引擎纪元不一致。
+- 罚项诊断日志已补齐：`hand / phase / kind / reason / scoresBefore / scores / transfers`，异常时可直接从 `tiisu-error.log` 还原现场。
 
 ## 限制（因此 SNAP-LTS-7 仍为部分完成）
 
 - 现有 `--audit-games` 尚无「跨局缓存误复用」的独立计数器。
-- `tiisu-error.log` 的零分账诊断目前记录局号、结果类型和转账数，未带阶段与前后分数全量明细。
 - 本次是命令行批量自走，不是安装版真实对局验收。
 
 By DSH
