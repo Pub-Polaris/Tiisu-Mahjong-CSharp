@@ -144,7 +144,7 @@
 | SNAP-LTS-2 | 结算/罚项缓存登记与统一清理 | P0 | 部分完成：推牌流局/StartNewRound 清理；MatchRuntime 增加统一清理 helper 并接入 ResetAll/StartNewRound/ResetCounters/FinishRound；App 回归测试 2 条；登记表继续维护 |
 | SNAP-LTS-3 | 账实一致性自动检查 | P1 | 部分完成：转账非空且分数零变化写 error log；完整审计待做 |
 | SNAP-LTS-4 | 流局类型矩阵回归 | P1 | 完成（2026-12-19）：新增 7 条矩阵测试，覆盖荒牌有/无罚、连庄/过庄/本场、九种九牌、十三不靠、四风连打、三家和 |
-| SNAP-LTS-5 | 快照只读性 | P1 | 待做 |
+| SNAP-LTS-5 | 快照只读性 | P1 | 完成（2026-12-19）：Builder 为集合建新数组；`SnapshotImmutabilityTests` 2 条验证旧快照不随引擎/运行时后续修改变化 |
 | SNAP-LTS-6 | 缓存 invalidate 条件与字段所有权 | P1 | 待做 |
 | SNAP-LTS-7 | 日志与批量自走监控 | P2 | 待做 |
 
@@ -209,3 +209,8 @@ By DSH
   - 四风连打 → 清空上一局罚项，不改分数/庄家/本场；
   - 三家和（不含庄家）→ 特殊流局清空上一局罚项，不改分数/庄家/本场。
 - 未改运行时逻辑；只补回归测试。全量测试：**454 passed**（Core 73 / Engine 214 / App 142 / DevTools 18 / Updater 7）。
+- 新增 `tests/Tiisu.App.Tests/SnapshotImmutabilityTests.cs` 2 条（SNAP-LTS-5）：
+  - 继续出牌后旧 `TableViewModel` 的座位手牌/牌河/山牌计数/Revision 保持原值，新快照使用新集合；
+  - 直接修改引擎手牌与牌河后，已产出的快照内容不变。
+  - 快照已携带 `RoundEpoch` 与 `Revision`；集合对外为 `IReadOnlyList`，底层为 Builder 新建的副本（不是强制不可变类型）。
+- 全量测试：**456 passed**（Core 73 / Engine 214 / App 144 / DevTools 18 / Updater 7）。
