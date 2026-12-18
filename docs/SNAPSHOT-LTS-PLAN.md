@@ -143,7 +143,7 @@
 | SNAP-LTS-1 | RoundEpoch / 快照纪元 | P0 | 部分完成：引擎/快照/TableViewModel/RoundResult/听牌缓存/TableScreen 纪元门槛；统一缓存登记仍待做 |
 | SNAP-LTS-2 | 结算/罚项缓存登记与统一清理 | P0 | 部分完成：推牌流局/StartNewRound 清理；MatchRuntime 增加统一清理 helper 并接入 ResetAll/StartNewRound/ResetCounters/FinishRound；App 回归测试 2 条；登记表继续维护 |
 | SNAP-LTS-3 | 账实一致性自动检查 | P1 | 部分完成：转账非空且分数零变化写 error log；完整审计待做 |
-| SNAP-LTS-4 | 流局类型矩阵回归 | P1 | 部分完成：推牌流局/特殊流局/新局清理用例；完整矩阵待做 |
+| SNAP-LTS-4 | 流局类型矩阵回归 | P1 | 完成（2026-12-19）：新增 7 条矩阵测试，覆盖荒牌有/无罚、连庄/过庄/本场、九种九牌、十三不靠、四风连打、三家和 |
 | SNAP-LTS-5 | 快照只读性 | P1 | 待做 |
 | SNAP-LTS-6 | 缓存 invalidate 条件与字段所有权 | P1 | 待做 |
 | SNAP-LTS-7 | 日志与批量自走监控 | P2 | 待做 |
@@ -201,4 +201,11 @@ By DSH
 - 新增 `tests/Tiisu.App.Tests/RoundStateResetTests.cs`：
   - 打完一局后 `ResetAll` 清空 `LastWinKind` / `LastSettlementDetails` / `RoundStats` / 压力 / 反应耗时；
   - 上一场结束后 `StartMatch(4)` 在进入新手轮前不留上一场结算投影。
-- 全量测试：**447 passed**（Core 73 / Engine 207 / App 142 / DevTools 18 / Updater 7）。
+- 新增 `tests/Tiisu.Engine.Tests/SnapshotFlowMatrixTests.cs`，7 条用例覆盖 SNAP-LTS-4：
+  - 荒牌流局无杠无罚 → 账本为空、过庄清零本场；
+  - 荒牌流局庄家有役听牌 → 连庄、本场 +1；
+  - 未听返杠 + 鸣牌后无役听牌同时发生 → 两套转账均入账并配平；
+  - 九种九牌 / 十三不靠推牌 → 不新增罚项并清空上一局罚项；
+  - 四风连打 → 清空上一局罚项，不改分数/庄家/本场；
+  - 三家和（不含庄家）→ 特殊流局清空上一局罚项，不改分数/庄家/本场。
+- 未改运行时逻辑；只补回归测试。全量测试：**454 passed**（Core 73 / Engine 214 / App 142 / DevTools 18 / Updater 7）。
