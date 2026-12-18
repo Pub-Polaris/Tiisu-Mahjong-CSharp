@@ -16,8 +16,12 @@ public sealed class UiInvariantAuditor
 {
     private readonly List<string> _samples = new();
     private int _count;
+    private int _tenpaiCacheMismatchCount;
 
     public int Count => _count;
+
+    /// <summary>快照内复用后的听牌提示与当场重算不一致的次数（可暴露跨局/跨语言缓存误复用）。</summary>
+    public int TenpaiCacheMismatchCount => _tenpaiCacheMismatchCount;
 
     public IReadOnlyList<string> Samples => _samples;
 
@@ -111,6 +115,17 @@ public sealed class UiInvariantAuditor
                         wire + " reason=" + (eval.Reason ?? "?"));
                 }
             }
+        }
+
+        // 不论手牌张数：快照里的听牌提示必须等于不听缓存、当场重算的结果。
+        var fresh = SnapshotBuilder.BuildTenpaiHints(engine, player);
+        bool sameHints = vm.TenpaiTiles.SequenceEqual(fresh.Tiles)
+            && vm.TenpaiFu.SequenceEqual(fresh.Fu)
+            && string.Equals(vm.TenpaiSummary, fresh.Summary, StringComparison.Ordinal);
+        if (!sameHints)
+        {
+            _tenpaiCacheMismatchCount++;
+            Report("tenpai-cache-mismatch", engine, vm, "cached hints differ from fresh build");
         }
     }
 

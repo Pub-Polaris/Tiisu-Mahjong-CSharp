@@ -995,6 +995,7 @@ internal static class DevCommands
         var samples = new System.Collections.Concurrent.ConcurrentBag<string>();
           int uiIssueTotal = 0;
           var uiSamples = new System.Collections.Concurrent.ConcurrentBag<string>();
+        int cacheReuseMismatch = 0;
         var clock = System.Diagnostics.Stopwatch.StartNew();
 
         void RunOne(int i)
@@ -1132,10 +1133,11 @@ internal static class DevCommands
                 samples.Add(issue);
             }
 
-              if (auditor is not null)
-              {
-                  Interlocked.Add(ref uiIssueTotal, auditor.Count);
-                  foreach (string issue in auditor.Samples)
+            if (auditor is not null)
+            {
+                Interlocked.Add(ref uiIssueTotal, auditor.Count);
+                Interlocked.Add(ref cacheReuseMismatch, auditor.TenpaiCacheMismatchCount);
+                foreach (string issue in auditor.Samples)
                   {
                       uiSamples.Add(issue);
                   }
@@ -1172,14 +1174,14 @@ internal static class DevCommands
         Console.WriteLine(L.T("tools.cli.devtools.AuditGames.4", ("p1", count - failed), ("p2", count), ("p3", failed), ("p4", totalRounds), ("p5", wins), ("p6", flows)));
         Console.WriteLine(L.T("tools.cli.devtools.AuditGames.5", ("p1", issueTotal)));
         Console.WriteLine(L.T("tools.cli.devtools.AuditGames.6", ("p1", uiIssueTotal)));
-        Console.WriteLine($"snapshot-lifetime: ledgerMismatch={ledgerMismatch} ghostPenalty={ghostPenalty} epochMismatch={epochMismatch}");
+        Console.WriteLine($"snapshot-lifetime: ledgerMismatch={ledgerMismatch} ghostPenalty={ghostPenalty} epochMismatch={epochMismatch} cacheReuseMismatch={cacheReuseMismatch}");
         foreach (string sample in samples.Take(10))
         {
             Console.WriteLine("   - " + sample);
         }
 
         return issueTotal == 0 && uiIssueTotal == 0 && ledgerMismatch == 0
-            && ghostPenalty == 0 && epochMismatch == 0 && failed == 0 ? 0 : 1;
+            && ghostPenalty == 0 && epochMismatch == 0 && cacheReuseMismatch == 0 && failed == 0 ? 0 : 1;
     }
 
     private static int SmokeRun(string[] args)

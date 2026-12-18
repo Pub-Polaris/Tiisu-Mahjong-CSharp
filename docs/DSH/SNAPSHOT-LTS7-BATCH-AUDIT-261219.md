@@ -19,7 +19,7 @@ audit-games: count=100 mode=4 start=1 jobs=4
   完成 100/100（异常 0）· 总小局 409（和牌 257 / 流局 154）
   结算自检问题: 0
   UI/提示自检问题: 0
-snapshot-lifetime: ledgerMismatch=0 ghostPenalty=0 epochMismatch=0
+snapshot-lifetime: ledgerMismatch=0 ghostPenalty=0 epochMismatch=0 cacheReuseMismatch=0
 ```
 
 退出码：0。
@@ -32,12 +32,12 @@ snapshot-lifetime: ledgerMismatch=0 ghostPenalty=0 epochMismatch=0
 - 新增独立计数器（归零才算通过）：
   - `ledgerMismatch`：结算 `PenaltyAudit` 非空（罚项账本与分数变化不一致）；
   - `ghostPenalty`：特殊流局仍带罚项/转账，或转账非空但分数与局前相同；
-  - `epochMismatch`：快照或结算的 `RoundEpoch` 与当时引擎纪元不一致。
+  - `epochMismatch`：快照或结算的 `RoundEpoch` 与当时引擎纪元不一致；
+  - `cacheReuseMismatch`：UI 审计器把快照中的听牌提示与当场绕过缓存重算的结果逐项对照，不一致即计数。
 - 罚项诊断日志已补齐：`hand / phase / kind / reason / scoresBefore / scores / transfers`，异常时可直接从 `tiisu-error.log` 还原现场。
 
-## 限制（因此 SNAP-LTS-7 仍为部分完成）
+## 限制
 
-- 现有 `--audit-games` 尚无「跨局缓存误复用」的独立计数器。
 - 本次是命令行批量自走，不是安装版真实对局验收。
 
 By DSH
