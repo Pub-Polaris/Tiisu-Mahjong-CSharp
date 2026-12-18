@@ -19,16 +19,6 @@ public sealed class SettingsScreen : Screen
 {
     private static readonly int[] ThinkChoices = { 5, 10, 15, 20, 30, 60 };
 
-    /// <summary>权重预设：默认 30/45/20/5，其余几组供 ←→ 循环。</summary>
-    private static readonly int[][] WeightPresets =
-    {
-        new[] { 30, 45, 20, 5 },
-        new[] { 50, 35, 15, 0 },
-        new[] { 10, 35, 40, 15 },
-        new[] { 0, 0, 100, 0 },
-        new[] { 0, 0, 0, 100 },
-    };
-
     private const float RowTop = 136f;
     private const float TabTop = 84f;
     private const float TabHeight = 30f;
@@ -474,66 +464,6 @@ public sealed class SettingsScreen : Screen
         }
     }
 
-    /// <summary>全桌统一难度：四家锁定值一致时显示档位；否则为自定义。</summary>
-    private int TableDifficultyTier()
-    {
-        var locks = _settings.AiSeatLocks;
-        if (locks is not { Length: 4 })
-        {
-            return -2;
-        }
-
-        int tier = locks[HumanSeat == 0 ? 1 : 0];
-        for (int i = 0; i < 4; i++)
-        {
-            if (i == HumanSeat)
-            {
-                continue;
-            }
-
-            if (locks[i] != tier)
-            {
-                return -2;
-            }
-        }
-
-        return tier;
-    }
-
-    private string TableDifficultyName() => TableDifficultyTier() switch
-    {
-        -2 => L.T("app.ui.settings.difficulty.custom"),
-        -1 => L.T("app.ui.settings.difficulty.random"),
-        0 => L.T("app.ui.settings.difficulty.easy"),
-        1 => L.T("app.ui.settings.difficulty.normal"),
-        2 => L.T("app.ui.settings.difficulty.hard"),
-        3 => L.T("app.ui.settings.difficulty.shura"),
-        4 => "7Neuu",
-        _ => L.T("app.ui.settings.difficulty.random"),
-    };
-
-    private void CycleTableDifficulty()
-    {
-        int[] tiers = { -1, 0, 1, 2, 3, 4 };
-        int current = TableDifficultyTier();
-        int index = Array.IndexOf(tiers, current);
-        int next = tiers[(index + 1 + tiers.Length) % tiers.Length];
-        _settings.AiSeatLocks = new[] { HumanSeat == 0 ? -1 : next, next, next, next };
-        if (HumanSeat != 0)
-        {
-            _settings.AiSeatLocks[HumanSeat] = -1;
-        }
-
-        Save();
-    }
-
-    /// <summary>权重展示：<c>30/45/20/5</c>（简单/普通/困难/修罗）。</summary>
-    private string WeightText()
-    {
-        var weights = _settings.AiWeights;
-        return weights is { Length: 4 } ? string.Join("/", weights) : "30/45/20/5";
-    }
-
     /// <summary>锁档名：-1 = 随机，0..3 = 简单 / 普通 / 困难 / 修罗，4 = 7Neuu。</summary>
     private static string LockName(int value) => value switch
     {
@@ -578,53 +508,6 @@ public sealed class SettingsScreen : Screen
         }
 
         return next < -1 ? 4 : next;
-    }
-
-    private void CycleWeights(int direction)
-    {
-        int index = -1;
-        var current = _settings.AiWeights;
-        if (current is { Length: 4 })
-        {
-            for (int i = 0; i < WeightPresets.Length; i++)
-            {
-                if (SameWeights(current, WeightPresets[i]))
-                {
-                    index = i;
-                    break;
-                }
-            }
-        }
-
-        if (index < 0)
-        {
-            index = direction >= 0 ? 0 : WeightPresets.Length - 1;
-        }
-        else
-        {
-            index = (index + direction + WeightPresets.Length) % WeightPresets.Length;
-        }
-
-        _settings.AiWeights = (int[])WeightPresets[index].Clone();
-        Save();
-    }
-
-    private static bool SameWeights(int[] a, int[] b)
-    {
-        if (a.Length != b.Length)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < a.Length; i++)
-        {
-            if (a[i] != b[i])
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -797,27 +680,6 @@ public sealed class SettingsScreen : Screen
           }
 
       }
-
-    private void SetVolume(bool bgm, int direction)
-    {
-        int step = direction >= 0 ? 10 : -10;
-        if (bgm)
-        {
-            _settings.BgmVolume = Math.Clamp(_settings.BgmVolume + step, 0, 100);
-            _sound?.BgmVolume = _settings.BgmVolume;
-        }
-        else
-        {
-            _settings.SfxVolume = Math.Clamp(_settings.SfxVolume + step, 0, 100);
-            _sound?.SfxVolume = _settings.SfxVolume;
-            if (_settings.SfxVolume > 0)
-            {
-                _sound?.Play(SoundEffects.Cue.Call);
-            }
-        }
-
-        Save();
-    }
 
     private void Save()
     {
