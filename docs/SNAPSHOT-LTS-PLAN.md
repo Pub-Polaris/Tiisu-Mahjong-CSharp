@@ -139,13 +139,13 @@
 
 | 编号 | 内容 | 优先级 | 状态 |
 |---|---|---|---|
-| SNAP-LTS-0 | 清空推牌流局残留 `LastFlow*` | P0 | 已完成 `f0e0af7`，待重装验收 |
-| SNAP-LTS-1 | RoundEpoch / 快照纪元 | P0 | 部分完成：引擎/快照/TableViewModel/RoundResult/听牌缓存/TableScreen 纪元门槛；统一缓存登记仍待做 |
-| SNAP-LTS-2 | 结算/罚项缓存登记与统一清理 | P0 | 部分完成：推牌流局/StartNewRound 清理；MatchRuntime 增加统一清理 helper 并接入 ResetAll/StartNewRound/ResetCounters/FinishRound；App 回归测试 2 条；登记表继续维护 |
-| SNAP-LTS-3 | 账实一致性自动检查 | P1 | 部分完成：转账非空且分数零变化写 error log；完整审计待做 |
+| SNAP-LTS-0 | 清空推牌流局残留 `LastFlow*` | P0 | 实现与测试完成 `f0e0af7`；安装版真实对局验收归 `verify` |
+| SNAP-LTS-1 | RoundEpoch / 快照纪元 | P0 | 完成：引擎/快照/TableViewModel/RoundResult/听牌缓存/TableScreen 纪元门槛与缓存登记（第 7/8 节） |
+| SNAP-LTS-2 | 结算/罚项缓存登记与统一清理 | P0 | 完成：统一清理 helper 接入 ResetAll/StartNewRound/ResetCounters/FinishRound；App 回归测试 2 条，登记表已收口 |
+| SNAP-LTS-3 | 账实一致性自动检查 | P1 | 完成：`AuditFlowTransfers`、零分账/罚项日志（含前后分数与转账）、`--audit-games` 生命周期计数均落地 |
 | SNAP-LTS-4 | 流局类型矩阵回归 | P1 | 完成（2026-12-19）：新增 7 条矩阵测试，覆盖荒牌有/无罚、连庄/过庄/本场、九种九牌、十三不靠、四风连打、三家和 |
 | SNAP-LTS-5 | 快照只读性 | P1 | 完成（2026-12-19）：Builder 为集合建新数组；`SnapshotImmutabilityTests` 2 条验证旧快照不随引擎/运行时后续修改变化 |
-| SNAP-LTS-6 | 缓存 invalidate 条件与字段所有权 | P1 | 部分完成（2026-12-19）：TenpaiHintCache 补语言与可选役真实 ID 键；剩余缓存登记/命名与失效审计 |
+| SNAP-LTS-6 | 缓存 invalidate 条件与字段所有权 | P1 | 完成（2026-12-19）：缓存登记与失效条件见第 8 节；TenpaiHintCache 补语言与可选役真实 ID 键 |
 | SNAP-LTS-7 | 日志与批量自走监控 | P2 | 完成（2026-12-19）：100 场半庄/409 小局；结算/UI/账本/幽灵罚项/纪元/缓存复用自检均 0；罚项日志含局号/阶段/类型/前后分数/转账 |
 
 ---
@@ -180,15 +180,15 @@ By DSH
 | `MahjongEngine.LastFlowPenalties` | 本局荒牌结果 | `Flow()` 覆盖；`DeclarePushFlow` / `DeclareSpecialFlow` / `StartNewRound` 清空 | 已验证 + 回归测试 |
 | `MahjongEngine.LastFlowTransfers` | 本局荒牌结果 | 同上 | 已验证 + 回归测试 |
 | `MahjongEngine.LastFlowPenaltyAudit` | 本局荒牌审计 | 同上 | 已验证 + 回归测试 |
-| `MahjongEngine._roundTransfers` | 本局行牌调整（拔厄/报听错和等） | `StartNewRound` 清空；`RoundTransfers` 只读投影 | 需继续逐项核对异常路径 |
-| `MatchRuntime._scoresAtRoundStart` | 本局结算基线 | `StartNewRoundInternal` / snapshot Resume 设置 | 已修续局基线；需核对特殊流局 |
+| `MahjongEngine._roundTransfers` | 本局行牌调整（拔厄/报听错和等） | `StartNewRound` 清空；`RoundTransfers` 只读投影 | 已核对（2026-12-19） |
+| `MatchRuntime._scoresAtRoundStart` | 本局结算基线 | `StartNewRoundInternal` / StartMatch / Resume / ResetAll 设置 | 已核对续局与特殊流局（2026-12-19） |
 | MatchRuntime._scoresBeforeWin | 和牌前分数快照 | FinishRound 清空；StartNewRoundInternal / ResetAll / ResetCounters 也清空 | 已补三处清理（1f2daba、ba05d71、77bd89d） |
 | `MatchRuntime._lastDetails` / `_lastOutcome` / `_scoresBeforeWin` | 本局结算结果投影 | 统一入口 `ClearRoundResults()`；`StartNewRoundInternal` / `ResetCounters`（含 ResetAll、StartMatch、Resume）调用；`FinishRound` 保留到展示结束 | 已收口（2026-12-19） |
 | `MatchRuntime._pendingRon` / `_pendingMeld` / `_pendingChiList` | 本局待决窗口 | 统一入口 `ClearPendingInteractions()`；`NextRound` / `StartNewRoundInternal` / `FinishRound` / `ResetCounters` 调用 | 已收口（2026-12-19） |
 | `MatchRuntime._tablePressure` / `_lastReactionMs` / `_humanTurnStartedAt` | 本局压力与公开反应 | 统一入口 `ClearPerceptionState()`；`StartNewRoundInternal` / `ResetCounters` 调用 | 已收口（2026-12-19） |
-| `TableScreen._settlement` | 当前显示结算 | `RoundEndEvent` 设置、`StateChangedEvent` 清理；已加 `RoundEpoch` 门槛 | 已验证旧 epoch 拒绝 |
+| `TableScreen._settlement` | 当前显示结算 | `RoundEndEvent` 设置、`StateChangedEvent` 清理；`RoundEpoch` 门槛 + Draw 纪元匹配 | 已验证（TableScreenEpochTests 2 条） |
 | `TenpaiHintCache._slots[]` | 本局提示缓存 | 每座位槽；同一引擎 + `RoundEpoch` + 手牌/副露/报听/风/规则/可选役/**语言**完全一致才复用 | 已完成（2026-12-19 补语言与真实 ID 键） |
-| `MahjongEngine.RoundEpoch` / `TableViewModel.RoundEpoch` / `RoundResult.RoundEpoch` | 局纪元 | 新局递增；快照/结算携带；旧 0 兼容 | 已落地，统一登记继续 |
+| `MahjongEngine.RoundEpoch` / `TableViewModel.RoundEpoch` / `RoundResult.RoundEpoch` | 局纪元 | 新局递增；快照/结算携带；旧 0 兼容 | 已登记 |
 
 ### 待补
 
@@ -228,3 +228,40 @@ By DSH
 - 全量测试：**462 passed**（Core 73 / Engine 214 / App 150 / DevTools 18 / Updater 7）。
 - SNAP-LTS-7 首轮批量自走：`--audit-games 100 4 1 --jobs 4 --ui` → 100/100 场完成、0 异常、409 小局（和牌 257 / 流局 154）、结算自检 0、UI/提示自检 0。报告见 `docs/DSH/SNAPSHOT-LTS7-BATCH-AUDIT-261219.md`；幽灵罚项/纪元不匹配/缓存复用的独立计数器仍待补。
 - `--audit-games` 增补 `snapshot-lifetime: ledgerMismatch / ghostPenalty / epochMismatch` 独立计数器并纳入退出码；重跑同参数仍为 100/100、409 小局，三项均为 0（`ghostPenalty` 覆盖特殊流局带罚项、转账非空但分数零变化）。跨局缓存误复用计数仍待补。
+
+---
+
+## 8. SNAP-LTS-6 缓存所有权与失效登记（2026-12-19）
+
+### 8.1 快照 / 结算范围
+
+| 对象 | 归属 | 失效 / 清理条件 | 验证 |
+|---|---|---|---|
+| `MahjongEngine.LastFlow*` | 本局荒牌结果 | `Flow()` 重建；推牌/特殊流局与 `StartNewRound` 清空 | `FlowPenaltyTests`、`SnapshotFlowMatrixTests` |
+| `MahjongEngine.RoundTransfers` | 本局行牌调整 | `StartNewRound` 清空；`RoundResult.Adjustments` 拷贝 | `StartNewRound` 清理 + 流局矩阵 |
+| `MatchRuntime._pendingRon/_pendingMeld/_pendingChiList` | 本局待决窗口 | `ClearPendingInteractions()`；`FinishRound` / `NextRound` / 新局 / Reset | `RoundStateResetTests` |
+| `MatchRuntime._lastOutcome/_lastDetails/_scoresBeforeWin` | 本局结算投影 | `ClearRoundResults()`；展示期保留，新局/重置/续局清空 | `RoundStateResetTests`、`MatchResumeTests` |
+| `MatchRuntime._scoresAtRoundStart` | 本局结算基线 | 新局、开局、续局与 ResetAll 重设；FinishRound 只读拷贝 | `MatchResumeTests`、`SnapshotFlowMatrixTests` |
+| `MatchRuntime._tablePressure/_lastReactionMs/_humanTurnStartedAt` | 本局压力与反应 | `ClearPerceptionState()`；新局/ResetCounters 清空 | `RoundStateResetTests` |
+| `MatchRuntime._roundStats` | 整场累计 | 只随 `ResetCounters` 清空；不在单局结束清空 | `AbAiRuntimeTests` |
+| `MatchRuntime._roundGate` | 本局确认闸门 | `NextRound` 确认后清；`FinishRound` / `StartNewRoundInternal` 重置 | 现有确认测试 |
+| `MatchRuntime._tenpaiCache` | 本局听牌提示 | 每座位槽；engine 引用 + `RoundEpoch` + Key（手牌、副露、报听、首巡、风、暗明杠、规则、语言、可选役 ID） | `TenpaiHintCacheTests` 4 条 |
+| `TableScreen._settlement` / `_lastRoundEpoch` | 当前显示结算 | 旧纪元事件拒绝；同纪元非结算状态清空；Draw 要求结算纪元匹配 | `TableScreenEpochTests` 2 条 |
+| `TableViewModel` 集合 | 单次快照 | Builder 每次新建数组/列表；旧快照不受引擎后续修改影响 | `SnapshotImmutabilityTests` 2 条 |
+
+### 8.2 渲染 / 语音缓存（不属于快照纪元）
+
+- `TableSceneSkia._centerInfo*`：按 `TableViewModel.Revision` + 当前 `L.Language` 失效；不跨快照复用旧分数/标题。
+- `TableLayoutSpec._handRectCache`：键含几何参数、座位、张数、摸牌位与手牌区矩形；LRU 上限 128；`TableLayoutCacheTests` 3 条。
+- `TableLayoutSpec._meldPlacements`：按座位槽缓存，命中要求 `ReferenceEquals` 到当前 `SeatView`；新快照换新 `SeatView`，旧牌面不会串到新局。
+- `StaticLayerCache<TKey>`：键为渲染指纹 + 几何；皮肤/布局切换时由调用方清理；不持有引擎状态。
+- `LocalVoiceCache`：按语音名缓存不可变 WAV 字节；与对局快照无关。
+- `PerfProbe`：纯测量统计，不参与任何业务快照。
+
+### 8.3 约定与结论
+
+- `Last*` 只表示「最近一次已完成结算的结果」，`_pending*` 只表示当前待决窗口；保持现名，不做无收益的大范围字段改名。
+- 快照/结算缓存都必须有显式生命周期或内容键；不得只凭对象引用判断有效（`TenpaiHintCache` 同时校验 engine 引用、Epoch 与完整 Key）。
+- 结论：SNAP-LTS-6 完成；后续新增缓存仍须登记到第 7/8 节。
+
+By DSH

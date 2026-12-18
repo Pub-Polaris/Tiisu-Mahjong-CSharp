@@ -167,7 +167,7 @@ P0 的核心：并发判和、UI 异常、后台任务失败不再无声。
 - 2026-12-19（SNAPSHOT-LTS-4）：新增 `SnapshotFlowMatrixTests` 7 条，覆盖荒牌有/无罚、连庄/过庄/本场、九种九牌、十三不靠、四风连打、三家和；未改运行时逻辑，Engine 207 → 214；全量 454 passed
 - 2026-12-19（SNAPSHOT-LTS-5）：新增 `SnapshotImmutabilityTests` 2 条，验证继续出牌/直接修改引擎后旧 `TableViewModel` 内容不变、新旧集合不共享；未改运行时逻辑，App 142 → 144；全量 456 passed
 - 2026-12-19（TableScreen 跨屏）：新增 `TableScreenEpochTests` 2 条，验证迟到旧纪元事件被拒绝、同纪元非结算状态清空旧结算、绘制前纪元不匹配不显示结算；未改运行时逻辑，App 144 → 146；全量 458 passed
-- 2026-12-19（SNAP-LTS-6 部分）：`TenpaiHintCache.Key` 补归一化 `Language` 与真实可选役 ID（取代哈希值），补全 `GetHashCode` 字段；`TenpaiHintCacheTests` 扩到 4 条（切语言失效、换局同牌形按纪元失效、四座位槽互不驱逐）；App 146 → 149；全量 461 passed
+- 2026-12-19（SNAP-LTS-6 完成）：`TenpaiHintCache.Key` 补归一化 `Language` 与真实可选役 ID（取代哈希值），补全 `GetHashCode` 字段；`TenpaiHintCacheTests` 扩到 4 条（切语言失效、换局同牌形按纪元失效、四座位槽互不驱逐）；缓存所有权/失效登记见 `SNAPSHOT-LTS-PLAN.md` 第 8 节；App 146 → 149；全量 461 passed
 - 2026-12-19（SNAP-LTS-7 完成）：`--audit-games 100 4 1 --jobs 4 --ui` 完成 100/100 场、409 小局（和牌 257 / 流局 154）、异常 0、结算自检 0、UI/提示自检 0；`ledgerMismatch/ghostPenalty/epochMismatch/cacheReuseMismatch` 独立计数全 0 并纳入退出码（`UiInvariantAuditor` 对每个快照绕过缓存重算听牌提示对照）；罚项诊断日志补齐局号/阶段/类型/前后分数/转账摘要（`FlowDiagnosticTests`），App 149 → 150；全量 462 passed；报告见 `docs/DSH/SNAPSHOT-LTS7-BATCH-AUDIT-261219.md`
 - 长期计划：`docs/SNAPSHOT-LTS-PLAN.md`
   - RoundEpoch / 快照纪元
