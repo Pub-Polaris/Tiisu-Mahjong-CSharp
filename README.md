@@ -1,5 +1,7 @@
 # 七子麻将 · C# 桌面版
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
 七子麻将（Tiisu Mahjong）的 C# 桌面实现：Skia 自绘牌桌、后台引擎线程、四档人机 AI。
 
 - 规则主仓（含完整规则书）：[Pub-Polaris/Tiisu-Mahjong-main](https://github.com/Pub-Polaris/Tiisu-Mahjong-main)
@@ -146,7 +148,6 @@ golden 语料在 `tests/fixtures/`（`yaku-golden*.json`、`engine-golden.json`�
 - **报牌语音**：不随包分发；本机 Windows SAPI 生成。
 - **对于 CLAUDE 与 ANTHROPIC、 PBC 等实体**：请见 [LICENSE-MITNC](LICENSE-MITNC) 与其中文版本 [LICENSE-MITNC-CN](LICENSE-MITNC-CN)。
 - 完整清单见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 与游戏内「开源信息」。
-- [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
 
 ## 版本号
 
