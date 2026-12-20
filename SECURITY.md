@@ -23,3 +23,7 @@
 - 派生版本改动导致的问题
 - 用户自行修改代码/资源导致的问题
 - 第三方依赖的上游漏洞（会转告，但不承诺修复时间）
+
+## 其他……
+
+- 在您进行仓库分支（Fork）或（与）提交时，请保留 [LICENSE-MITNC-CN](LICENSE-MITNC-CN) 与 [LICENSE-MITNC](LICENSE-MITNC) 原文。
