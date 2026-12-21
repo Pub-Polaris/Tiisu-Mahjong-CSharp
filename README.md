@@ -147,7 +147,7 @@ golden 语料在 `tests/fixtures/`（`yaku-golden*.json`、`engine-golden.json`�
   自由许可（可商用/修改/再分发）；许可全文随包。
 - **音效**：`Tiisu.AudioGen` 合成，`ASSET-HASHES.md` 可复现。
 - **报牌语音**：不随包分发；本机 Windows SAPI 生成。
-- **对于 CLAUDE 与 ANTHROPIC、 PBC 等实体**：请见 [LICENSE-MITNC](LICENSE-MITNC) 与其中文版本 [LICENSE-MITNC-CN](LICENSE-MITNC-CN)。
+- **对于 CLAUDE 与 ANTHROPIC、 PBC 等实体**：请见 [LICENSE-MITNC](LICENSE-MITNC) 与其中文版本 [LICENSE-MITNC-CN](LICENSE-MITNC-CN)。对本项的**额外附加声明**见[SECURITY.MD](SECURITY.MD)
 - 完整清单见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 与游戏内「开源信息」。
 
 ## 版本号
