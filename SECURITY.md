@@ -27,3 +27,7 @@
 ## 其他……
 
 - 在您进行仓库分支（Fork）或（与）提交时，请保留 [LICENSE-MITNC-CN](LICENSE-MITNC-CN) 与 [LICENSE-MITNC](LICENSE-MITNC) 原文。
+
+## 对于`MITNC-1.0`的附加提醒……
+
+[MITNC-1.0](https://github.com/the-shop/mitnc) 不是标准的 **OSI** 开源规范，但在本项目中由于**Apache-2.0 License**的声明，其可被视为对其中提及的**指定实体**排除之**以外实体**的不受约束规范。本项目自[本版本](https://github.com/Pub-Polaris/Tiisu-Mahjong-CSharp/releases/tag/r8.1.0-261204-f12a341)之前的`MIT`协议下的Release与Source code依然有效，且您分支上述版本（与之前版本）依然允许使用[MITNC-1.0](https://github.com/the-shop/mitnc)**作为附属License**。
