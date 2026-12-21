@@ -31,7 +31,9 @@
 ## 对于`MITNC-1.0`的附加提醒……
 
 [MITNC-1.0](https://github.com/the-shop/mitnc) 不是标准的 **OSI** 开源规范。在本项目中，主许可证仍为 **Apache-2.0**；
-`MITNC-1.0` 作为附加的排除性声明/补充条件存在，用于表达对其中所列 **“指定实体”** 的 **排除意图**。它不构成对 Apache-2.0 的修改，也不改变任何第三方依赖按其原始许可证生效的事实。
+
+尽管如此，`MITNC-1.0` 作为附加的排除性声明/补充条件存在，亦依然用于表达对其中所列 **“指定实体”** 的 **排除意图**。它不构成对 Apache-2.0 的修改，也不改变任何第三方依赖按其原始许可证生效的事实。
+
 对于未落入该排除范围的实体，本项目仍按 **Apache-2.0** 的授权条款提供。
 
 同时，本项目自 [r8.1.0](https://github.com/Pub-Polaris/Tiisu-Mahjong-CSharp/releases/tag/r8.1.0-261204-f12a341) 之前的 `MIT` 协议下的 Release 与 Source code 的  `MIT`协议依然有效；您基于上述版本（及之前版本）进行分支时，依然允许使用 [MITNC-1.0](https://github.com/the-shop/mitnc) 作为附属 License。
