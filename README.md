@@ -1,7 +1,9 @@
 # 七子麻将 · C# 桌面版
 
-[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![declauded](https://raw.githubusercontent.com/delip/declauded/main/declauded.svg)](https://github.com/delip/declauded)
+
+AI 使用立场：[作者声明](AI-STANCE.md)。这是不改变许可证的立场表达，不是附加许可条款。
 
 七子麻将（Tiisu Mahjong）的 C# 桌面实现：Skia 自绘牌桌、后台引擎线程、四档人机 AI。
 
@@ -135,10 +137,11 @@ golden 语料在 `tests/fixtures/`（`yaku-golden*.json`、`engine-golden.json`�
 
 ## 授权
 
-代码采用 [Apache License 2.0](LICENSE)，并保留 [NOTICE](NOTICE)。旧版本仍按发布时的 MIT 许可证生效。
+代码采用 [Apache License 2.0](LICENSE)，并保留 [NOTICE](NOTICE)。旧版本仍按发布时的 MIT 或 Apache-2.0 许可证生效。
 
 - **派生版本**：允许 hard fork；分发修改版必须保留许可证/NOTICE、声明来源并换名，详见 [FORK_POLICY.md](FORK_POLICY.md) 与 [TRADEMARKS.md](TRADEMARKS.md)。派生版的闭源内容、引入其他许可证授权的内容所引发的其他问题，本仓库及持有者不负责；派生版本的支持与维护由派生版本的作者自行承担与负责。
 - **治理**：项目所有权、发布权与支持边界见 [GOVERNANCE.md](GOVERNANCE.md)、[SUPPORT.md](SUPPORT.md)。
+- **AI 使用立场**：作者反对 Anthropic PBC 及其关联方将本项目原创内容用于模型训练等用途。详见 [AI-STANCE.md](AI-STANCE.md)。这是作者立场声明，不是许可证条款，不改变 Apache-2.0 或任何第三方许可。
 
 - **字体**：文渊圆体 v1.110 完整字体，SIL OFL 1.1；可选霞鹜新晰黑＋ v1.309，IPA Font License 1.0。许可证随包。
 - **BGM**：`Assets/bgm/lobby.wav` 为 Kevin MacLeod《Parisian》，
@@ -147,7 +150,6 @@ golden 语料在 `tests/fixtures/`（`yaku-golden*.json`、`engine-golden.json`�
   自由许可（可商用/修改/再分发）；许可全文随包。
 - **音效**：`Tiisu.AudioGen` 合成，`ASSET-HASHES.md` 可复现。
 - **报牌语音**：不随包分发；本机 Windows SAPI 生成。
-- **对于 CLAUDE 与 ANTHROPIC、 PBC 等实体**：请见 [LICENSE-MITNC](LICENSE-MITNC) 与其中文版本 [LICENSE-MITNC-CN](LICENSE-MITNC-CN)。对本项的**额外附加声明**见[SECURITY.md](SECURITY.md)
 - 完整清单见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 与游戏内「开源信息」。
 
 ## 版本号
